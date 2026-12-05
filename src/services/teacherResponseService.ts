@@ -1309,6 +1309,18 @@ export function buildGeneralKnowledgeFallback(
   prevContext?: ConversationContext,
 ): TeacherResponse {
   const name = context.persona?.name ?? 'AI先生';
+  // Guests cannot read Knowledge (RPC/BM5 views are authenticated-only), so a
+  // "not found in the textbook" message would be misleading. Say why instead.
+  if (!context.userId) {
+    const text = `${name}です。知識についてのご質問には、ヨガ図鑑などの教材をもとにお答えしています。ログインすると、教材を使ってお答えできます。`;
+    return {
+      text,
+      knowledgeUsed: false,
+      knowledgeSource: 'none',
+      responseSource: 'knowledge',
+      updatedContext: { ...prevContext, lastUserMessage: userMessage, lastTeacherText: text, lastAssistantMode: 'general_explanation', lastKnowledgeSource: 'none' },
+    };
+  }
   const domain = classifyBM5Domain(userMessage);
   if (domain === 'breathwork') {
     const text = buildBM5Fallback(name, normalizeQuery(userMessage), []);
