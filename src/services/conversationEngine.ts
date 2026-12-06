@@ -1,6 +1,6 @@
 import type { TeacherContext } from './teacherContextService';
 import type { ConversationContext, TeacherResponse } from './teacherResponseService';
-import type { ConversationTurn } from './conversationHistory';
+import { buildSourceLabel, GENERAL_EXPLANATION_LABEL, type ConversationTurn } from './conversationHistory';
 import type { AITeacherLLMRequest, LLMKnowledgeItem, LLMPersona, LLMSessionContext } from '../types/aiTeacherLLM';
 import { fetchLLMExplanation } from './llmExplanationService';
 import { classifyIntent, resolveEntity, isConversationRepair } from './safetyAndIntent';
@@ -96,11 +96,16 @@ export async function generateConversationResponse(
     updateConversationTrace({ outcome: 'llm', httpStatus: llmResult.httpStatus });
     // Keep existing explicit practice actions without using their template text.
     const metadata = knowledgeItems.length > 0 && (intent === 'practice_request' || intent === 'knowledge_question') ? getPracticeMetadata(userMessage, context, prevContext) : undefined;
+    // Footer is added by the app, not the LLM: cite the Knowledge passed in, or
+    // say plainly that a knowledge answer is general (no textbook item matched).
+    const footer = knowledgeItems.length > 0
+      ? buildSourceLabel(knowledgeItems.map((k) => k.title))
+      : intent === 'knowledge_question' ? GENERAL_EXPLANATION_LABEL : '';
     return {
       action: metadata?.action,
       knowledgeUsed: knowledgeItems.length > 0,
       knowledgeSource: knowledgeItems.length > 0 ? 'yoga_knowledge' : undefined,
-      text: llmResult.text,
+      text: footer ? `${llmResult.text}\n\n${footer}` : llmResult.text,
       responseSource: 'llm',
       updatedContext: {
         ...prevContext,

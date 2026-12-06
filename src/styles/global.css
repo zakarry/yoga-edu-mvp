@@ -5961,7 +5961,7 @@ h1 {
   border: 1px solid rgba(201,165,76,.2);
 }
 .chat-role { font-size: 12px; font-weight: 800; color: var(--muted); }
-.chat-message p { font-size: 14px; line-height: 1.6; color: var(--text); }
+.chat-message p { font-size: 14px; line-height: 1.6; color: var(--text); white-space: pre-line; }
 .chat-knowledge-badge {
   display: inline-block;
   margin-top: 6px;
