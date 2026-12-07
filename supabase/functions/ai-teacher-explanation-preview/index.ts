@@ -453,7 +453,7 @@ Deno.serve(async (req: Request) => {
     const currentTurn = assessCurrentTurn(body.userMessage);
     if (currentTurn.safety !== 'none') {
       return new Response(JSON.stringify({ text:safetyMessage(currentTurn.safety), fallback:false, safety:true,
-        evidence:{promptRevision:'conversation-quality-v22',openaiCalled:false,usageRecorded:false,knowledgeItems:0,safety:currentTurn.safety} }),
+        evidence:{promptRevision:'conversation-quality-v22.1',openaiCalled:false,usageRecorded:false,knowledgeItems:0,safety:currentTurn.safety} }),
         {status:200,headers:{...corsHeaders,"Content-Type":"application/json"}});
     }
 
@@ -506,7 +506,7 @@ Deno.serve(async (req: Request) => {
     // Request-local evidence, with no token, account ID, prompt or secret.
     const evidence = {
       version: 'conversation-v2-evidence-1',
-      promptRevision: 'conversation-quality-v22',
+      promptRevision: 'conversation-quality-v22.1',
       openaiCalled: llmResult.providerStatus !== undefined,
       openaiStatus: llmResult.providerStatus ?? null,
       completionId: llmResult.completionId ?? null,
