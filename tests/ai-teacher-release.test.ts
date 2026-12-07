@@ -47,3 +47,18 @@ for (const name of ['ai-teacher-explanation', 'ai-teacher-explanation-preview'])
   }
  });
 }
+
+// Bolt deploys only the function's own index.ts (../_shared was not bundled → HTTP 503 on 2026-09-26).
+// Each entrypoint must stay a single self-contained file, with the inlined policy identical to _shared.
+for (const name of ['ai-teacher-explanation', 'ai-teacher-explanation-preview']) {
+ Deno.test(`${name}: self-contained entrypoint with policy identical to _shared`, async () => {
+  const src = await Deno.readTextFile(`supabase/functions/${name}/index.ts`);
+  const shared = (await Deno.readTextFile('supabase/functions/_shared/currentTurnPolicy.ts')).trimEnd();
+  const relative = src.match(/^\s*(?:import|export)[^;]*from\s+["']\.{1,2}\//m);
+  if (relative) throw new Error(`Relative import in ${name}: ${relative[0]}`);
+  if (/import\s*\(\s*["']\.{1,2}\//.test(src)) throw new Error(`Relative dynamic import in ${name}`);
+  const m = src.match(/\/\/ BEGIN inlined from \.\.\/_shared\/currentTurnPolicy\.ts[^\n]*\n\/\/[^\n]*\n([\s\S]*?)\n\/\/ END inlined/);
+  if (!m) throw new Error(`Inlined policy block missing in ${name}`);
+  if (m[1] !== shared) throw new Error(`Inlined policy in ${name} differs from _shared/currentTurnPolicy.ts`);
+ });
+}
