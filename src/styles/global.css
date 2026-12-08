@@ -7370,7 +7370,8 @@ button:disabled {
   }
 }
 @media (max-width: 768px) {
-  .top-hero-brushed {
+  .top-hero-brushed,
+  .top-hero-brushed.hero-panel {
     border-radius: 16px;
     min-height: 0;
   }
