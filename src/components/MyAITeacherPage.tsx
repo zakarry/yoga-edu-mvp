@@ -402,12 +402,15 @@ function resolvePosesFromProgram(prog: TodayProgram | null): ConcretePose[] {
 export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onOpenProYoga, latestDiagnosis, initialMinutes, initialPoseId, initialKnowledgeContext, entryTarget, openChat }: MyAITeacherPageProps) {
   const auth = useAuth();
   const [step, setStep] = useState<StepId>(openChat ? 'step5' : 'home');
-  const chatPanelRef = useRef<HTMLElement | null>(null);
+  // Every step change (and the direct-chat entry) brings the opened step into view;
+  // on a phone the step panel is far below the buttons that open it.
+  const stepScrollArmed = useRef(Boolean(openChat));
   useEffect(() => {
-    if (!openChat) return;
-    const t = setTimeout(() => chatPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+    if (!stepScrollArmed.current) { stepScrollArmed.current = true; return; }
+    if (step === 'home') return;
+    const t = setTimeout(() => document.querySelector('.ai-teacher-step-panel')?.scrollIntoView({ block: 'start' }), 80);
     return () => clearTimeout(t);
-  }, [openChat]);
+  }, [step]);
   const [persona, setPersona] = useState<AITeacherPersona | null>(null);
   const [program, setProgram] = useState<TodayProgram | null>(null);
   const [growth, setGrowth] = useState<AITeacherGrowth>(loadGrowth());
@@ -791,7 +794,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
     setCurrentPoseIdx(0);
     setPosePhase('list');
     setStep('step2');
-  }, [safetyBlocked, auth.user, growth, conversationContext, testPlanMode, testPlanCompositeMode, todayContext, todayCheckResult]);
+  }, [safetyBlocked, memoryLoaded, memoryConcerns, auth.user, growth, conversationContext, testPlanMode, testPlanCompositeMode, todayContext, todayCheckResult]);
 
   const handleSavePersona = useCallback(() => {
     const newPersona: AITeacherPersona = {
@@ -1999,7 +2002,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
 
       {/* STEP 5: Chat */}
       {step === 'step5' && (
-        <section className="panel ai-teacher-step-panel" ref={chatPanelRef}>
+        <section className="panel ai-teacher-step-panel">
           <h3>STEP 5 — 先生と対話</h3>
           <div className="ai-teacher-chat">
             <div className="ai-teacher-chat-messages">
