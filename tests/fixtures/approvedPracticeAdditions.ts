@@ -3,6 +3,9 @@
 // block is removed before hashing, and the new practice is checked by its own tests.
 // - 2026-12-09 (approved by the owner in chat): クンバカ入門 (kumbhaka-intro),
 //   a 4-4-8 breath-retention entry that reuses the recorded Box phase audio.
+// - 2026-12-09 (approved by the owner in chat): 注意 text (`cautions`) for the six
+//   existing breathwork entries. Only the cautions array and the 注意 row it fills
+//   may differ from the baseline; everything else in those outputs is still guarded.
 import { readFileSync } from 'node:fs';
 
 export const APPROVED_NEW_PRACTICE_IDS: ReadonlyArray<string> = ['kumbhaka-intro'];
@@ -21,8 +24,23 @@ const CAUTIONS_MAPPING: readonly [approved: string, original: string] = [
   '    generalCautions: [],\n',
 ];
 
+export const APPROVED_CAUTION_IDS: ReadonlyArray<string> = [
+  'box-breathing', 'abdominal-breathing', 'thoracic-breathing', 'complete-yoga-breathing', 'brahmari', 'anuloma-viloma',
+];
+const CAUTIONS_ARRAY = /    cautions: \[\n(?:      '[^'\n]+',\n)+    \],\n/g;
+
+/** Returns the output row as it was before the approved 注意 text was added. */
+export function revertApprovedCautions<T>(row: T): T {
+  const copy = JSON.parse(JSON.stringify(row));
+  if (copy?.kind === 'breath' && APPROVED_CAUTION_IDS.includes(copy.entry?.id)) {
+    delete copy.entry.cautions;
+    if (copy.concrete) copy.concrete.caution = '';
+  }
+  return copy;
+}
+
 export function revertApprovedPracticeAdditions(path: string, source: string): string {
-  if (path === 'src/lib/breathworkCatalog.ts') return source.replace(KUMBHAKA_BLOCK, '').replace(...CAUTIONS_FIELD);
+  if (path === 'src/lib/breathworkCatalog.ts') return source.replace(KUMBHAKA_BLOCK, '').replace(CAUTIONS_ARRAY, '').replace(...CAUTIONS_FIELD);
   if (path === 'src/lib/poseCatalog.ts') return source.replace(...CAUTIONS_MAPPING);
   return source;
 }
