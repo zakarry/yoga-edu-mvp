@@ -187,6 +187,13 @@ export const SPORTS_YOGA_PAGES: SportsYogaPage[] = [
     kumbhaka: 'Box Breathing。打席やマウンドに向かう前のルーティンにし、息を保つ間で心を落ち着けます。',
     meditation: '1分。まず数息観で、ベンチの待ち時間に自分の息へ心を集めます。次に、前の打席への想念を評価せずに流し、一球ごとに今に戻ります。',
     meditationLink: MINDFUL1,
+
+    voice: {
+      title: 'メジャーリーガーの言葉 — カイル・ヘンドリックス',
+      text: 'シカゴ・カブスの投手カイル・ヘンドリックスは、春季キャンプでヨガを始め、投げる日以外は毎日続けるようになりました。マウンドでは落ち着いているつもりでも、呼吸を意識したことはなかった。今はピンチの場面で一瞬だけ息に意識を向け、ゆっくり吸ってゆっくり吐く。ヨガは心の面で大きな道具になっている——と語っています。',
+      sourceLabel: 'MLB.com（Carrie Muskat、2017年3月25日）',
+      sourceHref: 'https://www.mlb.com/news/cubs-kyle-hendricks-finds-strength-in-yoga-c220896142',
+    },
   },
   {
     id: 'tennis',
