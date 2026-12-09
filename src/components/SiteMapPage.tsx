@@ -32,6 +32,7 @@ export function SiteMapPage({ onNavigate, onOpenSearchWithType }: SiteMapPagePro
         { label: 'Pranayama（呼吸法）', page: 'ai-teacher' },
         { label: 'Dhyana（瞑想）', page: 'ai-teacher' },
         { label: '太陽礼拝（スーリヤ・ナマスカーラ）', page: 'surya-namaskar' },
+        { label: '目的別ヨガ（スポーツ・武道・歌）', page: 'sports-yoga' },
       ],
     },
     {
