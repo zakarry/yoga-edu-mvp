@@ -1135,6 +1135,7 @@ export default function App() {
   const [mapFilterType, setMapFilterType] = useState<FilterType>('all');
   const [aiTeacherMinutes, setAiTeacherMinutes] = useState<number | undefined>(undefined);
   const [aiTeacherInitialPoseId, setAiTeacherInitialPoseId] = useState<string | null>(null);
+  const [aiTeacherOpenChat, setAiTeacherOpenChat] = useState(false);
   const [aiTeacherKnowledgeContext, setAiTeacherKnowledgeContext] = useState<{ title: string; knowledgeId: string } | null>(null);
   const [testMode, setTestMode] = useState<string | null>(null);
   const [entryTarget, setEntryTarget] = useState<string | null>(null);
@@ -1242,6 +1243,8 @@ export default function App() {
       clearSuryaAccountTarget();
       setSuryaAccountTarget(null);
     }
+    // The direct-chat entry applies only to the visit it started; any other page resets it.
+    if (next !== 'ai-teacher') setAiTeacherOpenChat(false);
     setMobileMenuOpen(false);
     setMobileNavOpen(false);
     setPage(next);
@@ -1250,6 +1253,14 @@ export default function App() {
 
   const moveToAITeacher = (minutes?: number) => {
     setAiTeacherMinutes(minutes);
+    setAiTeacherOpenChat(false);
+    moveTo('ai-teacher');
+  };
+
+  // Home "AI先生と話す": open the AI先生 page directly on the chat step.
+  const moveToAITeacherChat = () => {
+    setAiTeacherMinutes(undefined);
+    setAiTeacherOpenChat(true);
     moveTo('ai-teacher');
   };
 
@@ -1489,7 +1500,7 @@ export default function App() {
                     <p className="hero-subcopy">AI先生があなたに合う今日のプログラムを一緒に考えます。</p>
                   </div>
                   <div className="hero-actions wrap top-hero-actions top-hero-actions-logged-in">
-                    <button className="primary-button hero-primary-cta hero-cta-ai-teacher" onClick={() => moveTo('ai-teacher')}>
+                    <button className="primary-button hero-primary-cta hero-cta-ai-teacher" onClick={moveToAITeacherChat}>
                       <span className="hero-cta-icon">🧘</span>
                       <span>AI先生と話す</span>
                     </button>
@@ -2049,6 +2060,7 @@ export default function App() {
             initialPoseId={aiTeacherInitialPoseId}
             initialKnowledgeContext={aiTeacherKnowledgeContext}
             entryTarget={entryTarget}
+            openChat={aiTeacherOpenChat}
           />
         )}
         {page === 'breathing-meditation' && (

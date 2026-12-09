@@ -56,6 +56,8 @@ interface MyAITeacherPageProps {
   initialPoseId?: string | null;
   initialKnowledgeContext?: { title: string; knowledgeId: string } | null;
   entryTarget?: string | null;
+  /** Open directly on the chat step (home "AI先生と話す"). */
+  openChat?: boolean;
 }
 
 type StepId = 'home' | 'step1' | 'step2' | 'step3' | 'step4' | 'step5' | 'step6' | 'step7' | 'step8';
@@ -397,9 +399,15 @@ function resolvePosesFromProgram(prog: TodayProgram | null): ConcretePose[] {
   return poses;
 }
 
-export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onOpenProYoga, latestDiagnosis, initialMinutes, initialPoseId, initialKnowledgeContext, entryTarget }: MyAITeacherPageProps) {
+export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onOpenProYoga, latestDiagnosis, initialMinutes, initialPoseId, initialKnowledgeContext, entryTarget, openChat }: MyAITeacherPageProps) {
   const auth = useAuth();
-  const [step, setStep] = useState<StepId>('home');
+  const [step, setStep] = useState<StepId>(openChat ? 'step5' : 'home');
+  const chatPanelRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!openChat) return;
+    const t = setTimeout(() => chatPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+    return () => clearTimeout(t);
+  }, [openChat]);
   const [persona, setPersona] = useState<AITeacherPersona | null>(null);
   const [program, setProgram] = useState<TodayProgram | null>(null);
   const [growth, setGrowth] = useState<AITeacherGrowth>(loadGrowth());
@@ -1547,15 +1555,15 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
         </div>
         <div className="ai-teacher-hero-kpis">
           <div className="ai-teacher-hero-kpi">
-            <strong>DIAGNOSIS</strong>
-            <span>{latestDiagnosis ? '済み' : '未受診'}</span>
+            <strong>AI診断</strong>
+            <span>{latestDiagnosis ? '済み' : 'まだ'}</span>
           </div>
           <div className="ai-teacher-hero-kpi">
-            <strong>PRACTICE</strong>
+            <strong>実践</strong>
             <span>{practiceCount}回</span>
           </div>
           <div className="ai-teacher-hero-kpi">
-            <strong>MEMORY</strong>
+            <strong>覚えたこと</strong>
             <span>{growth.facts.length}件</span>
           </div>
         </div>
@@ -1991,7 +1999,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
 
       {/* STEP 5: Chat */}
       {step === 'step5' && (
-        <section className="panel ai-teacher-step-panel">
+        <section className="panel ai-teacher-step-panel" ref={chatPanelRef}>
           <h3>STEP 5 — 先生と対話</h3>
           <div className="ai-teacher-chat">
             <div className="ai-teacher-chat-messages">
