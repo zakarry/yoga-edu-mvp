@@ -1106,8 +1106,8 @@ export default function App() {
   const [meditationScrollTick, setMeditationScrollTick] = useState(0);
   useEffect(() => {
     if (!meditationScrollTick) return;
-    const t = setTimeout(() => document.getElementById('meditation-practice')?.scrollIntoView({ block: 'start' }), 120);
-    return () => clearTimeout(t);
+    // Right after the commit (no timer), so it never moves the page while someone is already using the player.
+    document.getElementById('meditation-practice')?.scrollIntoView({ block: 'start' });
   }, [meditationScrollTick]);
   const [teacherList, setTeacherList] = useState<Teacher[]>(initialTeachers);
   const [schoolList, setSchoolList] = useState<School[]>(initialSchools);
