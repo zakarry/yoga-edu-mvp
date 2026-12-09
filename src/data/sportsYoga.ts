@@ -151,6 +151,12 @@ export const SPORTS_YOGA_PAGES: SportsYogaPage[] = [
     kumbhaka: 'Box Breathing。PKやセットプレーの前に呼吸を整える型として、普段から練習します。',
     meditation: '1分。まず数息観で、自分の息に心を集めます。次に、観客の声や前のプレーへの想念を評価せずに流し、今の1つの目標に戻ります。',
     meditationLink: MINDFUL1,
+    voice: {
+      title: 'レジェンドの言葉 — ライアン・ギグス',
+      text: 'マンチェスター・ユナイテッドで40歳までプレーしたライアン・ギグスは、ハムストリング（太ももの裏）のけがをくり返したことをきっかけに、29〜30歳でヨガを始めました。ヨガは頭からつま先まで、体のすみずみを感じさせてくれる。そして、40歳までプレーを続けられたのは、ヨガが大きな助けになったからだ——と語っています。',
+      sourceLabel: 'RISING（rsng.com）ライアン・ギグスのインタビュー',
+      sourceHref: 'https://rsng.com/categories/movement-fuel/articles/ryan-giggs-reveals-how-yoga-helped-him-become-the-most-successful-british-footballer-in-history',
+    },
   },
   {
     id: 'american-football',
