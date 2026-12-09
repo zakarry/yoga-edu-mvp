@@ -5,6 +5,8 @@ import { MapView } from './MapView';
 import { TopBackLink } from './TopBackLink';
 import { BreathworkVisual, buildPhasesFromPattern, type BreathPhase } from './BreathworkVisual';
 import { getBreathworkEntry, type BreathworkCatalogEntry, type BreathworkPattern } from '../lib/breathworkCatalog';
+import { getCatalogEntry } from '../lib/poseCatalog';
+import { getMeditationEntry } from '../lib/meditationCatalog';
 import { unlockAudioContext } from '../lib/voiceGuide';
 import { createPracticeAudioRuntime, type RuntimeEvent } from '../lib/practiceAudioRuntime';
 import { buildBreathworkCues } from '../lib/breathworkCueBuilder';
@@ -403,7 +405,10 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
     catalogId: pose.poseId,
     typeHint: pose.type,
   });
-  const poseAvailable = pose.poseId != null && resolution.catalogId != null && resolution.catalogId !== undefined;
+  // A practice that exists in the catalogs is available even when the knowledge resolver has no entry for it (e.g. ブラーマリー).
+  const catalogId = resolution.catalogId ?? (pose.poseId && (getBreathworkEntry(pose.poseId) || getCatalogEntry(pose.poseId) || getMeditationEntry(pose.poseId)) ? pose.poseId : null);
+  const poseAvailable = pose.poseId != null && catalogId != null;
+  const hasListings = result.allRecommendedItems.length > 0;
   const hasKnowledge = resolution.status === 'exact' || resolution.status === 'high_confidence';
   const isAsana = pose.type === 'asana';
   const isPranayama = pose.type === 'pranayama';
@@ -413,9 +418,9 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
   const handleGuideClick = () => {
     if (!poseAvailable) return;
     if (isPranayama) {
-      onOpenBreathworkGuide(resolution.catalogId!);
+      onOpenBreathworkGuide(catalogId!);
     } else {
-      onOpenPoseGuide(resolution.catalogId ?? null);
+      onOpenPoseGuide(catalogId ?? null);
     }
   };
 
@@ -565,13 +570,24 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
         </section>
       )}
 
+      {!hasListings && (
+        <section className="panel result-section">
+          <div className="result-section-heading">
+            <span className="result-step-badge">教室・先生</span>
+            <h3>近くの教室・先生・イベント</h3>
+            <p className="result-section-copy">掲載の準備中です。掲載が始まったら、診断結果に合う教室・先生・イベントをここでご案内します。</p>
+          </div>
+        </section>
+      )}
+
+      {hasListings && (<>
       {/* 3. おすすめスクール */}
       <CardList
         title="おすすめスクール"
         items={result.recommendedSchools}
         onDetail={onDetail}
         variant="prioritySchool"
-        stepLabel="STEP 3"
+        stepLabel="スクール"
         description="まずここを確認すればOKです。あなたに合う学びの入口として、スクールを最優先で大きく表示しています。"
       />
 
@@ -580,7 +596,7 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
         title="おすすめ先生"
         items={result.recommendedTeachers}
         onDetail={onDetail}
-        stepLabel="STEP 4"
+        stepLabel="先生"
         description="スクール候補の次に、相性の良い先生を確認できます。"
       />
 
@@ -589,7 +605,7 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
         title="おすすめイベント"
         items={result.recommendedEvents}
         onDetail={onDetail}
-        stepLabel="STEP 5"
+        stepLabel="イベント"
         description="体験参加や短期参加から始めたい方に向くイベントです。"
       />
 
@@ -606,16 +622,17 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
         title="おすすめヨガクラブ"
         items={result.recommendedClubs}
         onDetail={onDetail}
-        stepLabel="STEP 7"
+        stepLabel="ヨガクラブ"
         description="地域で継続しやすい交流先やコミュニティ候補です。"
       />
+      </>)}
 
       {/* 8. プロYoga検定 */}
       <section className="panel result-section pro-yoga-guide-panel">
         <div className="section-inline-header tight">
           <div className="result-section-heading">
-            <span className="result-step-badge">STEP 8</span>
-            <h3>プロYoga検定導線</h3>
+            <span className="result-step-badge">学びを深める</span>
+            <h3>プロYoga検定</h3>
             <p className="result-section-copy">本格的に学びたい方や資格に関心がある方は、次にこちらを確認してください。</p>
           </div>
         </div>
@@ -667,7 +684,7 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
             <button type="button" className="primary-button" onClick={onRestart}>もう一度診断する</button>
           </div>
           <p className="rediscovery-note">
-            直近の診断結果はマイページに保存されます。将来的には、履歴をさらに蓄積しながら変化を見比べられる構造へ広げやすい形を想定しています。
+            直近の診断結果はマイページに保存されます。
           </p>
         </article>
       </section>
