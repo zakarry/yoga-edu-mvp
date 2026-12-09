@@ -43,6 +43,8 @@ import { MyTeacherSection } from './components/MyTeacherSection';
 import { AITeacherMemorySection } from './components/AITeacherMemorySection';
 import { MyAITeacherPage } from './components/MyAITeacherPage';
 import { SiteMapPage } from './components/SiteMapPage';
+import { SportsYogaPage } from './components/SportsYogaPage';
+import { SPORTS_YOGA_PAGES } from './data/sportsYoga';
 import { BM5AdminPage } from './components/BM5AdminPage';
 import AdminDashboardPage from './components/AdminDashboardPage';
 import { useAuth, getLastAuthEvent } from './lib/auth';
@@ -57,7 +59,7 @@ import { MeditationExperience } from './components/MeditationExperience';
 import { SuryaNamaskarExperience } from './components/SuryaNamaskarExperience';
 import { getActiveSequences } from './lib/sequenceCatalog';
 
-type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin';
+type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga';
 
 type FilterType = SearchItem['type'] | 'all';
 
@@ -1098,6 +1100,7 @@ export default function App() {
       ? 'surya-namaskar' : 'home');
   const [suryaAccountTarget, setSuryaAccountTarget] = useState<SuryaAccountTarget | null>(() => readSuryaAccountTarget());
   const [breathworkEntryId, setBreathworkEntryId] = useState<string | null>(null);
+  const [sportsYogaId, setSportsYogaId] = useState<string | null>(null);
   const [meditationEntryId, setMeditationEntryId] = useState<string | null>(null);
   const [teacherList, setTeacherList] = useState<Teacher[]>(initialTeachers);
   const [schoolList, setSchoolList] = useState<School[]>(initialSchools);
@@ -1185,6 +1188,7 @@ export default function App() {
     diagnosis: 'diagnosis',
     sacred: 'sacred-sites',
     'surya-namaskar': 'surya-namaskar',
+    sports: 'sports-yoga',
   };
 
   useEffect(() => {
@@ -1192,6 +1196,7 @@ export default function App() {
     setEntryNavigated(true);
     const target = ENTRY_PAGE_MAP[entryTarget];
     if (target) {
+      if (target === 'sports-yoga') setSportsYogaId(entrySection);
       moveTo(target);
       if (entrySection) {
         let attempts = 0;
@@ -1540,6 +1545,21 @@ export default function App() {
                   </div>
                   <p className="top-daily-status">実践履歴はmyYOGAカルテに記録されます</p>
                 </section>
+
+                {/* 目的別ヨガ */}
+                <section className="panel top-sports-panel">
+                  <div className="section-inline-header">
+                    <div>
+                      <h3>目的別ヨガ</h3>
+                      <p className="top-section-sub">スポーツ・武道・歌のための、アーサナ・呼吸・瞑想。</p>
+                    </div>
+                  </div>
+                  <div className="sports-yoga-chips">
+                    {SPORTS_YOGA_PAGES.map((p) => (
+                      <button key={p.id} className="sports-yoga-chip" onClick={() => { setSportsYogaId(p.id); moveTo('sports-yoga'); }}>{p.name}</button>
+                    ))}
+                  </div>
+                </section>
               </>
             ) : (
               /* === LOGGED-OUT HERO: diagnosis as primary CTA === */
@@ -1628,6 +1648,21 @@ export default function App() {
                       <strong>AI先生</strong>
                       <span>AI先生と今日のプログラムを</span>
                     </button>
+                  </div>
+                </section>
+
+                {/* 目的別ヨガ */}
+                <section className="panel top-sports-panel">
+                  <div className="section-inline-header">
+                    <div>
+                      <h3>目的別ヨガ</h3>
+                      <p className="top-section-sub">スポーツ・武道・歌のための、アーサナ・呼吸・瞑想。</p>
+                    </div>
+                  </div>
+                  <div className="sports-yoga-chips">
+                    {SPORTS_YOGA_PAGES.map((p) => (
+                      <button key={p.id} className="sports-yoga-chip" onClick={() => { setSportsYogaId(p.id); moveTo('sports-yoga'); }}>{p.name}</button>
+                    ))}
                   </div>
                 </section>
 
@@ -2231,6 +2266,17 @@ export default function App() {
             </section>
             </SuryaMemberGate>
           </div>
+        )}
+        {page === 'sports-yoga' && (
+          <SportsYogaPage
+            key={sportsYogaId ?? 'none'}
+            initialSportId={sportsYogaId}
+            onBackHome={() => moveTo('home')}
+            onOpenSurya={() => moveTo('surya-namaskar')}
+            onOpenBreath={(id) => { setBreathworkEntryId(id); moveTo('breathwork-practice'); }}
+            onOpenMeditation={(id) => { setMeditationEntryId(id); moveTo('meditation'); }}
+            onOpenTeacher={() => moveToAITeacher()}
+          />
         )}
         {page === 'site-map' && (
           <SiteMapPage

@@ -10907,3 +10907,33 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
     scroll-margin-block: 84px;
   }
 }
+
+/* 目的別ヨガ */
+.sports-yoga-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.sports-yoga-chip { border: 1px solid rgba(80, 140, 110, 0.35); background: #fff; color: #234; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.sports-yoga-chip:hover { background: #eef6f1; }
+.sports-yoga-chip.is-active { background: #6fae8c; border-color: #6fae8c; color: #fff; }
+.sports-yoga-flow { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 16px 0 0; counter-reset: syflow; }
+.sports-yoga-flow li { counter-increment: syflow; font-size: 13px; color: #456; background: #f3f6f4; border-radius: 8px; padding: 6px 10px; }
+.sports-yoga-flow li::before { content: counter(syflow) ". "; font-weight: 700; color: #4d8f6c; }
+.sports-yoga-detail h3 { scroll-margin-top: 80px; }
+.sports-yoga-block { margin-top: 18px; }
+.sports-yoga-block h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 16px; }
+.sports-yoga-block p { margin: 0 0 8px; line-height: 1.8; }
+.sports-yoga-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: #6fae8c; color: #fff; font-size: 13px; flex: none; }
+.sports-yoga-steps { margin: 4px 0 8px; padding-left: 1.4em; line-height: 1.8; }
+.sports-yoga-practice-btn { margin-top: 4px; }
+.sports-yoga-btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.sports-yoga-poses { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 12px; }
+.sports-yoga-pose { border: 1px solid rgba(0, 0, 0, 0.06); border-radius: 14px; background: #fbfcfb; overflow: hidden; }
+.sports-yoga-pose img { display: block; width: 100%; height: 180px; object-fit: contain; background: #fff; }
+.sports-yoga-pose > div { padding: 10px 12px 12px; }
+.sports-yoga-pose strong { display: block; font-size: 15px; }
+.sports-yoga-sanskrit { display: block; font-size: 12px; font-style: italic; color: #789; margin-bottom: 4px; }
+.sports-yoga-pose p { margin: 0; font-size: 14px; line-height: 1.7; }
+.sports-yoga-note { margin-top: 16px; padding: 10px 12px; border-radius: 10px; background: #fff4f0; line-height: 1.7; }
+.sports-yoga-safety { margin-top: 16px; padding: 10px 12px; border-radius: 10px; background: #fffbeb; }
+.sports-yoga-safety ul { margin: 6px 0 0; padding-left: 1.2em; line-height: 1.8; font-size: 14px; }
+.sports-yoga-quote { margin: 16px 0 0; padding: 10px 14px; border-left: 3px solid #6fae8c; background: #f6faf7; line-height: 1.8; font-size: 14px; }
+.sports-yoga-disclaimer, .sports-yoga-sources { font-size: 12px; color: #667; line-height: 1.7; margin-top: 10px; }
+.sports-yoga-sources a { color: #4d8f6c; }
