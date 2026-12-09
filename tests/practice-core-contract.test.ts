@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import before from './fixtures/practice-core-before-05666f4.json';
 import q05Approved from './fixtures/q05-approved-source-hashes.json';
 import { revertApprovedAiTeacherEdits } from './fixtures/approvedAiTeacherEdits';
+import { APPROVED_NEW_PRACTICE_IDS, APPROVED_NEW_BREATH_ACTIVE, revertApprovedPracticeAdditions } from './fixtures/approvedPracticeAdditions';
 import { collectPracticeOutputs, collectPracticeInventory } from '../scripts/audit-practice-core';
 import { defineAbdominalPractice, validatePracticeDefinitions, type PracticeDefinition } from '../src/lib/practiceDefinition';
 import { getBreathworkEntry } from '../src/lib/breathworkCatalog';
@@ -19,10 +20,12 @@ const definition = () => {
 };
 
 test('all 24 effective catalog outputs equal the pre-change main baseline, including UI, cues, visuals, safety and Knowledge', () => {
-  const outputs = collectPracticeOutputs();
+  // User-approved additions (fixtures/approvedPracticeAdditions.ts) are checked by their own tests.
+  const outputs = collectPracticeOutputs().filter(row => !APPROVED_NEW_PRACTICE_IDS.includes(row.entry.id));
   assert.deepEqual(outputs.map(row => ({ practiceId: row.entry.id, sha256: hash(JSON.stringify(row)) })), before.outputs);
   assert.deepEqual(JSON.parse(JSON.stringify(outputs.find(r => r.entry.id === 'abdominal-breathing'))), before.abdominal);
-  assert.deepEqual(collectPracticeInventory().summary, { asana: { total: 12, active: 11 }, breath: { total: 7, active: 6 }, meditation: { total: 5, active: 5 } });
+  const added = APPROVED_NEW_PRACTICE_IDS.length;
+  assert.deepEqual(collectPracticeInventory().summary, { asana: { total: 12, active: 11 }, breath: { total: 7 + added, active: 6 + APPROVED_NEW_BREATH_ACTIVE }, meditation: { total: 5, active: 5 } });
 });
 
 test('protected sources match their original or explicit Q-05 repair baseline; all 211 assets remain byte-equivalent', () => {
@@ -34,6 +37,7 @@ test('protected sources match their original or explicit Q-05 repair baseline; a
       .replace('return defineTreePractice(entry, cues).guide.cues;', 'return cues;');
     // User-approved edits only (see fixtures/approvedAiTeacherEdits.ts); preserve the original practice source hash.
     if (path === 'src/components/MyAITeacherPage.tsx') source = revertApprovedAiTeacherEdits(source);
+    source = revertApprovedPracticeAdditions(path, source);
     assert.equal(hash(source), (q05Approved as Record<string, string>)[path] ?? expected, path);
   }
   for (const [path, expected] of Object.entries(before.assetHashes)) assert.equal(hash(readFileSync(`public${path}`)), expected, path);
