@@ -408,8 +408,8 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
   useEffect(() => {
     if (!stepScrollArmed.current) { stepScrollArmed.current = true; return; }
     if (step === 'home') return;
-    const t = setTimeout(() => document.querySelector('.ai-teacher-step-panel')?.scrollIntoView({ block: 'start' }), 80);
-    return () => clearTimeout(t);
+    // Right after the commit (no timer), so the page never moves while someone is already using the step.
+    document.querySelector('.ai-teacher-step-panel')?.scrollIntoView({ block: 'start' });
   }, [step]);
   const [persona, setPersona] = useState<AITeacherPersona | null>(null);
   const [program, setProgram] = useState<TodayProgram | null>(null);
