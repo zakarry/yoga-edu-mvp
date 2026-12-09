@@ -10937,3 +10937,6 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 .sports-yoga-quote { margin: 16px 0 0; padding: 10px 14px; border-left: 3px solid #6fae8c; background: #f6faf7; line-height: 1.8; font-size: 14px; }
 .sports-yoga-disclaimer, .sports-yoga-sources { font-size: 12px; color: #667; line-height: 1.7; margin-top: 10px; }
 .sports-yoga-sources a { color: #4d8f6c; }
+.sports-yoga-voice { margin-top: 18px; padding: 12px 14px; border-radius: 12px; background: #eef5fb; border-left: 3px solid #5b8fc0; }
+.sports-yoga-voice p { margin: 6px 0; line-height: 1.8; font-size: 14px; }
+.sports-yoga-voice a { font-size: 12px; color: #4a78a6; }

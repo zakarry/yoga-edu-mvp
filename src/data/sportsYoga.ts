@@ -28,6 +28,8 @@ export interface SportsYogaPage {
   meditation: string;
   meditationLink: SportsPracticeLink;
   finishing?: { text: string; link: SportsPracticeLink };
+  /** 実在の人物の言葉（出典つき・要約） */
+  voice?: { title: string; text: string; sourceLabel: string; sourceHref: string };
   note?: string;
 }
 
@@ -94,6 +96,12 @@ export const SPORTS_YOGA_PAGES: SportsYogaPage[] = [
     kumbhaka: 'Box Breathing。息を保つ感覚を、必ず陸の上で身につけます。',
     meditation: 'まず数息観で、パドリングで乱れた息に心を集めます。次に、波の音や風、体の感覚を評価せずにそのまま眺め、波を待つ時間そのものを瞑想にします。',
     meditationLink: MINDFUL1,
+    voice: {
+      title: 'レジェンドの言葉 — ジェリー・ロペス',
+      text: '伝説的サーファーのジェリー・ロペスは、1968年、ハワイ大学の学生時代にヨガと出会い、サーフィンに取り入れてきました。呼吸はたいへん重要で、ヨガで呼吸を学べば呼吸をコントロールできると語っています。ワイプアウトして水中に長くとどまり、息ができないとき——ヨガが教えてくれるのは、どれだけ長く息を止められるかだけでなく、その場面で心を落ち着ける方法でもある、と。',
+      sourceLabel: 'スポーツナビ（THE SURF NEWS配信、2020年2月17日）',
+      sourceHref: 'https://sports.yahoo.co.jp/column/detail/202002170056-spnavido',
+    },
     note: '息を止める練習は、海の中では絶対に行わないでください。',
   },
   {

@@ -137,6 +137,14 @@ export function SportsYogaPage({ initialSportId, onBackHome, onOpenSurya, onOpen
             </div>
           )}
 
+          {sport.voice && (
+            <aside className="sports-yoga-voice">
+              <strong>{sport.voice.title}</strong>
+              <p>{sport.voice.text}</p>
+              <a href={sport.voice.sourceHref} target="_blank" rel="noopener noreferrer">出典：{sport.voice.sourceLabel}</a>
+            </aside>
+          )}
+
           {sport.note && <p className="sports-yoga-note"><strong>このページの注意</strong>　{sport.note}</p>}
 
           <div className="sports-yoga-safety">
