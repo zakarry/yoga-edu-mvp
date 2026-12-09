@@ -10948,3 +10948,8 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 }
 .result-score-max { font-size: 0.5em; font-weight: 600; color: #789; }
 .result-score-band { display: inline-block; align-self: flex-start; width: fit-content; margin: 2px 0 6px; padding: 2px 10px; border-radius: 999px; background: #eef6f1; color: #3f7d5c; font-size: 12px; font-weight: 700; }
+.result-focus-line { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: #fff7e6; border: 1px solid #f0d9a8; line-height: 1.7; font-size: 15px; }
+.result-focus-line strong { color: #a0661a; }
+.result-score-card.is-focus { border: 2px solid #e2a84a; background: #fffaf0; }
+.result-score-focus-badge { display: inline-block; align-self: flex-start; width: fit-content; margin-bottom: 4px; padding: 2px 10px; border-radius: 999px; background: #e2a84a; color: #fff; font-size: 12px; font-weight: 700; }
+.result-focus-num { white-space: nowrap; }

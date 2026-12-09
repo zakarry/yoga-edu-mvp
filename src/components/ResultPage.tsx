@@ -415,6 +415,9 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
   const guideLabel = isAsana ? 'お手本を見る' : isPranayama ? '呼吸ガイドを見る' : '瞑想ガイドを見る';
   const preparingLabel = isAsana ? 'このポーズのお手本は現在準備中です。' : isPranayama ? 'この呼吸法のガイドは現在準備中です。' : 'この瞑想ガイドは現在準備中です。';
   const categoryLabel = isAsana ? 'アーサナ' : isPranayama ? '呼吸法' : '瞑想';
+  // The lowest of the five scores is the one place to grow first; say it in one line at the top.
+  const focusScore = scoreSummary.length > 0 ? scoreSummary.reduce((low, item) => (item.value < low.value ? item : low)) : null;
+  const focusMatchesPractice = focusScore != null && ((focusScore.key === 'breath' && isPranayama) || (focusScore.key === 'body' && isAsana) || (focusScore.key === 'mind' && !isAsana && !isPranayama));
   const handleGuideClick = () => {
     if (!poseAvailable) return;
     if (isPranayama) {
@@ -442,6 +445,12 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
         </div>
 
         <div className="result-hero-aside">
+          {focusScore && (
+            <p className="result-focus-line">
+              あなたの伸ばしどころは<strong>「{focusScore.label}」</strong><span className="result-focus-num">（{focusScore.value} / 100）</span>。
+              {focusMatchesPractice ? `だから今日は「${pose.title}」から始めましょう。` : `まずは「${pose.title}」から始めましょう。`}
+            </p>
+          )}
           <div className="result-focus-card">
             <span className="result-focus-label">まずはこれをやってみましょう</span>
             <strong>{pose.title}</strong>
@@ -553,7 +562,8 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
 
           <div className="result-score-summary-grid">
             {scoreSummary.map((item) => (
-              <article key={item.key} className="result-score-card">
+              <article key={item.key} className={`result-score-card${item.key === focusScore?.key ? ' is-focus' : ''}`}>
+                {item.key === focusScore?.key && <span className="result-score-focus-badge">伸ばしどころ</span>}
                 <span className="result-score-label">{item.label}</span>
                 <strong>{item.value}<small className="result-score-max"> / 100</small></strong>
                 <span className="result-score-band">{item.value >= 70 ? 'よく育っている' : item.value >= 50 ? '育ちつつある' : 'これから伸ばせる'}</span>
