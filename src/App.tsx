@@ -1,6 +1,6 @@
 import { DirectoryDemoContext } from './lib/DirectoryDemoContext';
 import { visibleDirectoryItems, isDemoDirectoryItem } from './lib/directoryVisibility';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AREAS,
   Club,
@@ -925,7 +925,6 @@ function buildResult(input: StudentDiagnosisInput, items: SearchItem[]): Diagnos
   let internationalSupportNotes = [
     '各候補の詳細で、対応言語や外国人対応の状況を確認できます。',
     '日本語以外のサポートが必要になったときも、後から比較しやすい構成です。',
-    '今回のおすすめ順位や推薦ロジック自体は変えず、見やすい位置だけを後ろに整理しています。',
   ];
 
   if (wantsInternational) {
@@ -963,7 +962,7 @@ function buildResult(input: StudentDiagnosisInput, items: SearchItem[]): Diagnos
     allRecommendedItems: [...recommendedSchools, ...recommendedTeachers, ...recommendedEvents, ...recommendedClubs],
     shouldShowBoxBreathing: input.goals.includes('ストレス軽減') || input.goals.includes('睡眠改善') || input.bodyConditions.includes('自律神経の乱れ'),
     shouldHighlightProYoga: wantsCertification,
-    shouldShowInternationalSupport: true,
+    shouldShowInternationalSupport: wantsInternational,
     internationalSupportTitle,
     internationalSupportSummary,
     internationalSupportNotes,
@@ -1250,7 +1249,26 @@ export default function App() {
     });
   }, [allItems, searchArea, searchFeatures, searchKeyword, searchLevels, searchPurposes, searchType]);
 
-  const moveTo = (next: PageKey) => {
+  // Phone back button (incl. the LINE in-app browser): every page move is a history entry,
+  // so "back" returns to the previous page instead of leaving the site.
+  const pageRef = useRef(page);
+  pageRef.current = page;
+  const moveToRef = useRef<(next: PageKey, opts?: { fromHistory?: boolean }) => void>(() => {});
+  useEffect(() => {
+    window.history.replaceState({ ...(window.history.state ?? {}), yogaPage: pageRef.current }, '');
+    const onPop = (e: PopStateEvent) => {
+      const st = e.state as { yogaPage?: PageKey; step6?: boolean; detailDrawer?: boolean } | null;
+      // Entries pushed by the AI先生 practice guard and the search detail drawer belong to those pages.
+      const target: PageKey | null = st?.yogaPage ?? (st?.step6 ? 'ai-teacher' : st?.detailDrawer ? 'search' : null);
+      if (!target || target === pageRef.current) return;
+      moveToRef.current(target, { fromHistory: true });
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const moveTo = (next: PageKey, opts?: { fromHistory?: boolean }) => {
+    if (!opts?.fromHistory && next !== pageRef.current) window.history.pushState({ yogaPage: next }, '');
     if (page === 'surya-namaskar' && next !== 'surya-namaskar') {
       clearSuryaAccountTarget();
       setSuryaAccountTarget(null);
@@ -1260,8 +1278,9 @@ export default function App() {
     setMobileMenuOpen(false);
     setMobileNavOpen(false);
     setPage(next);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: opts?.fromHistory ? 'auto' : 'smooth' });
   };
+  moveToRef.current = moveTo;
 
   const moveToAITeacher = (minutes?: number) => {
     setAiTeacherMinutes(minutes);
