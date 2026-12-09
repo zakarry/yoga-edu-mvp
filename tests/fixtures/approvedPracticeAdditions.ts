@@ -6,12 +6,16 @@
 // - 2026-12-09 (approved by the owner in chat): 注意 text (`cautions`) for the six
 //   existing breathwork entries. Only the cautions array and the 注意 row it fills
 //   may differ from the baseline; everything else in those outputs is still guarded.
+// - 2026-12-09 (approved by the owner in chat): 椅子のポーズ (utkatasana), 戦士のポーズII
+//   (virabhadrasana-2) and 花輪のポーズ (malasana), with owner-supplied illustrations.
 import { readFileSync } from 'node:fs';
 
-export const APPROVED_NEW_PRACTICE_IDS: ReadonlyArray<string> = ['kumbhaka-intro'];
-export const APPROVED_NEW_BREATH_ACTIVE = 1;
+export const APPROVED_NEW_PRACTICE_IDS: ReadonlyArray<string> = ['kumbhaka-intro', 'utkatasana', 'virabhadrasana-2', 'malasana'];
+export const APPROVED_NEW_BREATH = { total: 1, active: 1 };
+export const APPROVED_NEW_ASANA = { total: 3, active: 3 };
 
 const KUMBHAKA_BLOCK = readFileSync(new URL('./approved-kumbhaka-intro.block.txt', import.meta.url), 'utf8');
+const STRONG_ASANAS_BLOCK = readFileSync(new URL('./approved-strong-asanas.block.txt', import.meta.url), 'utf8');
 
 // The optional `cautions` field lets a breathwork entry fill the existing 注意 row;
 // entries without it keep the previous empty value, so their outputs are unchanged.
@@ -41,6 +45,6 @@ export function revertApprovedCautions<T>(row: T): T {
 
 export function revertApprovedPracticeAdditions(path: string, source: string): string {
   if (path === 'src/lib/breathworkCatalog.ts') return source.replace(KUMBHAKA_BLOCK, '').replace(CAUTIONS_ARRAY, '').replace(...CAUTIONS_FIELD);
-  if (path === 'src/lib/poseCatalog.ts') return source.replace(...CAUTIONS_MAPPING);
+  if (path === 'src/lib/poseCatalog.ts') return source.replace(STRONG_ASANAS_BLOCK, '').replace(...CAUTIONS_MAPPING);
   return source;
 }
