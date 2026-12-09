@@ -766,7 +766,7 @@ function breathworkEntryToPoseEntry(bw: BreathworkCatalogEntry): PoseCatalogEntr
     defaultDurationMin: bw.defaultDurationMin,
     beginnerInstructions: [...bw.instructions.intro, ...bw.instructions.firstRound],
     breathingInstructions: bw.breathing.recommendNasalBreathing ? [bw.breathing.nasalCue ?? ''] : [],
-    generalCautions: [],
+    generalCautions: bw.cautions ?? [],
     voiceGuide: {
       intro: bw.voiceGuide.intro[0]?.text ?? `${bw.nameJa}を始めます。`,
       introAudioKey: bw.voiceGuide.intro[0]?.audioKey,

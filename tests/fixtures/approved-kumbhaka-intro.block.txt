@@ -1,0 +1,79 @@
+  {
+    id: 'kumbhaka-intro',
+    nameJa: 'クンバカ入門',
+    nameSanskrit: 'Kumbhaka',
+    nameEn: 'Breath Retention for Beginners',
+    aliases: ['クンバカ', '保息', 'kumbhaka'],
+    category: 'pranayama',
+    defaultDurationMin: 2,
+    pattern: {
+      inhaleSec: 4,
+      holdAfterInhaleSec: 4,
+      exhaleSec: 8,
+      holdAfterExhaleSec: 0,
+      rounds: 4,
+    },
+    visual: {
+      type: 'circle',
+    },
+    instructions: {
+      intro: [
+        '楽な姿勢で座り、背すじを伸ばす（椅子でも床でもOK）',
+        '4秒吸う → 4秒息を保つ → 8秒かけて吐く。保つ間は体の芯（ムーラ・バンダ）を軽く意識する',
+        '慣れてきたら、保つ時間を8秒、12秒と少しずつ延ばす',
+      ],
+      firstRound: [
+        '4秒吸って、4秒保って、8秒かけて吐きます',
+        '無理のない範囲で行いましょう',
+      ],
+      repeatRound: [
+        '吸います',
+        '保ちます',
+        'ゆっくり吐きます',
+      ],
+      completion: [
+        '最後の呼吸です',
+        'お疲れさまでした。自然な呼吸に戻しましょう',
+      ],
+    },
+    breathing: {
+      recommendNasalBreathing: true,
+      nasalCue: '苦しくなければ、鼻からゆっくり吸って、鼻から吐きます。',
+    },
+    safety: {
+      beginnerFriendly: true,
+      gentleAllowed: false,
+    },
+    knowledge: {
+      verified: false,
+      professionalYogaRelated: null,
+    },
+    voiceGuide: {
+      intro: [
+        { at: 0, text: 'クンバカ入門を始めます。4秒吸って、4秒息を保ち、8秒かけて吐きます。' },
+        { at: 6, text: '息を保つ間は、体の芯を軽く意識します。苦しくなったら、すぐに普通の呼吸に戻りましょう。' },
+      ],
+      phaseCues: {
+        '吸う': '鼻からゆっくり吸います。',
+        '止める': '息を止めます。',
+        '吐く': '鼻からゆっくり吐きます。',
+      },
+      phaseAudioKeys: {
+        '吸う': 'voice-box-inhale',
+        '止める': 'voice-box-hold',
+        '吐く': 'voice-box-exhale',
+      },
+      completion: [
+        { at: 0, text: '最後の呼吸です。', audioKey: 'voice-box-final' },
+        { at: 3, text: 'お疲れさまでした。自然な呼吸に戻しましょう。' },
+      ],
+    },
+    cautions: [
+      '息を止める前に、速く大きな呼吸（過呼吸）をしない',
+      'バンダは力いっぱい締めず、軽く意識するところから始める',
+      'めまい・しびれ・息苦しさが出たら、すぐにやめて普通の呼吸に戻る',
+      '水の中・入浴中・運転中には行わない',
+      '高血圧・心臓の病気・妊娠中の方は、医師に相談してから行う',
+    ],
+    status: 'active',
+  },
