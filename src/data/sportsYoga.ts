@@ -30,6 +30,8 @@ export interface SportsYogaPage {
   finishing?: { text: string; link: SportsPracticeLink };
   /** 実在の人物の言葉（出典つき・要約） */
   voice?: { title: string; text: string; sourceLabel: string; sourceHref: string };
+  /** 現場での取り入れ方（出典つき・要約） */
+  field?: { title: string; text: string; sources: { label: string; href: string }[] };
   note?: string;
 }
 
@@ -157,6 +159,15 @@ export const SPORTS_YOGA_PAGES: SportsYogaPage[] = [
       sourceLabel: 'RISING（rsng.com）ライアン・ギグスのインタビュー',
       sourceHref: 'https://rsng.com/categories/movement-fuel/articles/ryan-giggs-reveals-how-yoga-helped-him-become-the-most-successful-british-footballer-in-history',
     },
+    field: {
+      title: 'ギグスのヨガDVDと、次の世代',
+      text: 'ギグスは37歳だった2011年、ヨガをもとにした練習DVD「Giggs Fitness」を出しました。インストラクターのサラ・ラムスデンとつくったもので、柔軟性・体幹・バランス・全身の力を育てる内容です。20代半ばのギグスは、太ももの裏と腰の不調でシーズンに10〜12試合を欠場していました。のちにアーセナルのDFになるロブ・ホールディングは、子どものころ母親からこのDVDを贈られ、ヨガがギグスの選手生活を長くしたという話を聞いて自分もやろうと決め、その後も続けています。アーセナルでは、6人ほどの選手とフレドリック・ユングベリがヨガに取り組んでいたと語っています。',
+      sources: [
+        { label: 'Irish Examiner（DVD発売の記事）', href: 'https://www.irishexaminer.com/world/arid-20140935.html' },
+        { label: 'Sports Yoga（Sarah Ramsden）「Giggs Fitness」', href: 'https://www.sportsyoga.co.uk/yoga-for-athletes/giggs-fitness/' },
+        { label: 'Arsenal.com（ロブ・ホールディングのインタビュー）', href: 'https://www.arsenal.com/node/55296' },
+      ],
+    },
   },
   {
     id: 'american-football',
@@ -175,6 +186,21 @@ export const SPORTS_YOGA_PAGES: SportsYogaPage[] = [
     kumbhaka: 'Box Breathing。ハドルの短い時間に1回、呼吸のリズムを戻す型として使います。',
     meditation: '5分。まず数息観で、自分の息に心を集めます。次に、一点にとらわれず周り全体を眺める段階へ進みます。毎日続けることが大切です。上の研究でも、練習をよく続けた選手ほど結果がよかったとされています。',
     meditationLink: MINDFUL5,
+
+    voice: {
+      title: 'NFLの言葉 — エディ・ジョージ',
+      text: 'ハイズマン賞を受け、NFLのオールプロに選ばれたランニングバックのエディ・ジョージは、1997年、テネシー・オイラーズ（現タイタンズ）でのルーキーシーズンからヨガを続けてきました。ヨガは、リーグで長くプレーし、あのポジションをあれだけ長く務められたことに本当に役立ったと思う——と語っています。',
+      sourceLabel: 'STACK（エディ・ジョージのインタビュー記事）',
+      sourceHref: 'https://www.stack.com/?p=223308',
+    },
+    field: {
+      title: 'NFL選手とつくったヨガのプログラム',
+      text: 'エディ・ジョージは、多くのトップ選手を指導してきたヨガ指導者ケント・カティッチと、映像プログラム「Yoga for Strength with Eddie George」（2015年）をつくりました。4つの練習でできていて、太陽礼拝で体を温める練習、呼吸のコントロールで持久力をつくり、股関節を開くポーズと立位のポーズで脚を強くする練習、立位のポーズで土台とバランスをつくる練習、そして締めくくりのクールダウンです。動きと呼吸から入り、最後は静かに終える流れになっています。',
+      sources: [
+        { label: 'Athletic Yoga（Kent Katich）各回の説明', href: 'https://athleticyoga.vhx.tv/packages/athletic-yoga-yoga-for-strength-with-eddie-george/videos/eddie-george-core-strength-endurance' },
+        { label: 'Apple TV「Yoga for Strength with Eddie George」', href: 'https://tv.apple.com/us/show/yoga-for-strength-with-eddie-george/umc.cmc.2zok8a7j097f5xvupocz4i0e8' },
+      ],
+    },
   },
   {
     id: 'baseball',
@@ -199,6 +225,14 @@ export const SPORTS_YOGA_PAGES: SportsYogaPage[] = [
       text: 'シカゴ・カブスの投手カイル・ヘンドリックスは、春季キャンプでヨガを始め、投げる日以外は毎日続けるようになりました。マウンドでは落ち着いているつもりでも、呼吸を意識したことはなかった。今はピンチの場面で一瞬だけ息に意識を向け、ゆっくり吸ってゆっくり吐く。ヨガは心の面で大きな道具になっている——と語っています。',
       sourceLabel: 'MLB.com（Carrie Muskat、2017年3月25日）',
       sourceHref: 'https://www.mlb.com/news/cubs-kyle-hendricks-finds-strength-in-yoga-c220896142',
+    },
+    field: {
+      title: 'メジャーリーグのクラブハウスでは',
+      text: 'MLBの球団でも、ヨガは体づくりに取り入れられています。ボルティモア・オリオールズでは、ヨガ指導者トレーシー・ヘイズの機能的ヨガが球団のプログラムになり、横隔膜を使った効率のよい呼吸も教えています。2020年の夏には、MLB全体で股関節の動き・体幹・呼吸を中心にしたクラスが行われました。投球の指導と研究で知られるドライブライン・ベースボールは、踏み出した足が着いた瞬間に腰は開き、上半身はまだ閉じている「捻転差」と、胸椎（背中の中ほど）を回せることが投球に大切だとしています。そのための動きとして、猫と牛のポーズ、鳩のポーズ、橋のポーズ、座って行う90/90の股関節回旋などが紹介されています。',
+      sources: [
+        { label: 'MLB.com（Logan Jones、2020年9月23日）', href: 'https://www.mlb.com/news/featured/yoga-baseball-balancing-the-power-of-the-mind-and-body' },
+        { label: 'Driveline Baseball（Kyle Rogers、2017年5月12日）', href: 'https://drivelinebaseball.com/blogs/blog/mobility-pitching-mechanics' },
+      ],
     },
   },
   {
