@@ -1102,6 +1102,13 @@ export default function App() {
   const [breathworkEntryId, setBreathworkEntryId] = useState<string | null>(null);
   const [sportsYogaId, setSportsYogaId] = useState<string | null>(null);
   const [meditationEntryId, setMeditationEntryId] = useState<string | null>(null);
+  // Bump to bring the chosen meditation's player into view (it sits below the list on a phone).
+  const [meditationScrollTick, setMeditationScrollTick] = useState(0);
+  useEffect(() => {
+    if (!meditationScrollTick) return;
+    const t = setTimeout(() => document.getElementById('meditation-practice')?.scrollIntoView({ block: 'start' }), 120);
+    return () => clearTimeout(t);
+  }, [meditationScrollTick]);
   const [teacherList, setTeacherList] = useState<Teacher[]>(initialTeachers);
   const [schoolList, setSchoolList] = useState<School[]>(initialSchools);
   const [eventList, setEventList] = useState<EventItem[]>(initialEvents);
@@ -2041,7 +2048,7 @@ export default function App() {
         )}
         {page === 'pro-yoga' && <ProYogaPage onStartDiagnosis={() => moveTo('diagnosis')} onBackHome={() => moveTo('home')} onOpenDrill={() => moveTo('pro-drill')} />}
         {page === 'pro-drill' && <ProDrillPage onBackHome={() => moveTo('home')} />}
-        {page === 'diagnosis-v2' && <DiagnosisV2Page onMoveToSearch={() => moveTo('search')} onSaved={() => moveTo('my-page')} />}
+        {page === 'diagnosis-v2' && <DiagnosisV2Page onMoveToSearch={() => moveTo('search')} onSaved={() => moveTo('my-page')} onOpenBreathing={() => guardDictionary('https://yogaorg.jp/breathing/', '呼吸図鑑')} onOpenProYoga={() => moveTo('pro-yoga')} />}
         {page === 'learn' && (
           <LearnHubPage
             onBackHome={() => moveTo('home')}
@@ -2199,7 +2206,7 @@ export default function App() {
                         className="meditation-select-card-btn"
                         onClick={() => {
                           setMeditationEntryId(m.id);
-                          moveTo('meditation');
+                          setMeditationScrollTick((v) => v + 1);
                         }}
                       >
                         瞑想を始める
@@ -2213,7 +2220,7 @@ export default function App() {
               const entry = getMeditationEntry(meditationEntryId);
               if (!entry) return null;
               return (
-                <section className="panel">
+                <section className="panel" id="meditation-practice">
                   <MeditationExperience entry={entry} />
                 </section>
               );
@@ -2274,7 +2281,7 @@ export default function App() {
             onBackHome={() => moveTo('home')}
             onOpenSurya={() => moveTo('surya-namaskar')}
             onOpenBreath={(id) => { setBreathworkEntryId(id); moveTo('breathwork-practice'); }}
-            onOpenMeditation={(id) => { setMeditationEntryId(id); moveTo('meditation'); }}
+            onOpenMeditation={(id) => { setMeditationEntryId(id); moveTo('meditation'); setMeditationScrollTick((v) => v + 1); }}
             onOpenTeacher={() => moveToAITeacher()}
           />
         )}
