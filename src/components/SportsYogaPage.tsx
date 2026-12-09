@@ -145,6 +145,15 @@ export function SportsYogaPage({ initialSportId, onBackHome, onOpenSurya, onOpen
             </aside>
           )}
 
+          {sport.field && (
+            <aside className="sports-yoga-voice sports-yoga-field">
+              <strong>{sport.field.title}</strong>
+              <p>{sport.field.text}</p>
+              {sport.field.sources.map((src) => (
+                <a key={src.href} href={src.href} target="_blank" rel="noopener noreferrer">出典：{src.label}</a>
+              ))}
+            </aside>
+          )}
           {sport.note && <p className="sports-yoga-note"><strong>このページの注意</strong>　{sport.note}</p>}
 
           <div className="sports-yoga-safety">

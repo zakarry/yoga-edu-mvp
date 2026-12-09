@@ -30,6 +30,8 @@ export interface SportsYogaPage {
   finishing?: { text: string; link: SportsPracticeLink };
   /** 実在の人物の言葉（出典つき・要約） */
   voice?: { title: string; text: string; sourceLabel: string; sourceHref: string };
+  /** 現場での取り入れ方（出典つき・要約） */
+  field?: { title: string; text: string; sources: { label: string; href: string }[] };
   note?: string;
 }
 
@@ -199,6 +201,14 @@ export const SPORTS_YOGA_PAGES: SportsYogaPage[] = [
       text: 'シカゴ・カブスの投手カイル・ヘンドリックスは、春季キャンプでヨガを始め、投げる日以外は毎日続けるようになりました。マウンドでは落ち着いているつもりでも、呼吸を意識したことはなかった。今はピンチの場面で一瞬だけ息に意識を向け、ゆっくり吸ってゆっくり吐く。ヨガは心の面で大きな道具になっている——と語っています。',
       sourceLabel: 'MLB.com（Carrie Muskat、2017年3月25日）',
       sourceHref: 'https://www.mlb.com/news/cubs-kyle-hendricks-finds-strength-in-yoga-c220896142',
+    },
+    field: {
+      title: 'メジャーリーグのクラブハウスでは',
+      text: 'MLBの球団でも、ヨガは体づくりに取り入れられています。ボルティモア・オリオールズでは、ヨガ指導者トレーシー・ヘイズの機能的ヨガが球団のプログラムになり、横隔膜を使った効率のよい呼吸も教えています。2020年の夏には、MLB全体で股関節の動き・体幹・呼吸を中心にしたクラスが行われました。投球の指導と研究で知られるドライブライン・ベースボールは、踏み出した足が着いた瞬間に腰は開き、上半身はまだ閉じている「捻転差」と、胸椎（背中の中ほど）を回せることが投球に大切だとしています。そのための動きとして、猫と牛のポーズ、鳩のポーズ、橋のポーズ、座って行う90/90の股関節回旋などが紹介されています。',
+      sources: [
+        { label: 'MLB.com（Logan Jones、2020年9月23日）', href: 'https://www.mlb.com/news/featured/yoga-baseball-balancing-the-power-of-the-mind-and-body' },
+        { label: 'Driveline Baseball（Kyle Rogers、2017年5月12日）', href: 'https://drivelinebaseball.com/blogs/blog/mobility-pitching-mechanics' },
+      ],
     },
   },
   {
