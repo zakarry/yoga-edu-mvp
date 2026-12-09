@@ -108,13 +108,14 @@ function buildWellnessScores(input: StudentDiagnosisInput): WellnessScores {
   scores.yogaActivity += Math.round(experienceBoost * 0.9);
   scores.lifestyle += Math.round(experienceBoost * 0.5);
 
-  if (input.exerciseHabit === '習慣的にしている') {
+  // Values from the diagnosis form: ほとんどない / 週1回程度 / 週2-3回 / 日常的にある
+  if (input.exerciseHabit === '日常的にある' || input.exerciseHabit === '週2-3回') {
     scores.flexibility += 8;
     scores.strengthStability += 14;
     scores.postureBalance += 10;
     scores.yogaActivity += 6;
     scores.lifestyle += 8;
-  } else if (input.exerciseHabit === 'たまにしている') {
+  } else if (input.exerciseHabit === '週1回程度') {
     scores.flexibility += 4;
     scores.strengthStability += 7;
     scores.postureBalance += 5;
@@ -918,7 +919,14 @@ function buildResult(input: StudentDiagnosisInput, items: SearchItem[]): Diagnos
   const wantsPosture = input.goals.includes('姿勢改善') || input.bodyConditions.some((item) => ['肩こり', '首こり', '腰痛'].includes(item));
 
   let typeName = '初心者リラックス型';
-  let summary = '安心して続けられるスクールと、やさしい先生・イベントから始めると相性が良いタイプです。';
+  let summary = 'まずは呼吸と、やさしいポーズから始めるのが合うタイプです。1日数分の練習から、無理なく続けていきましょう。';
+  if (input.yogaExperience === '深く学んでいる') {
+    typeName = '探求・深化型';
+    summary = 'ヨガを深く学んでいるタイプです。アーサナ・呼吸法（クンバカ）・瞑想を古典の順序でつなぎ、学びを体系的に深めていく段階です。';
+  } else if (input.yogaExperience === '継続中') {
+    typeName = '実践継続型';
+    summary = 'ヨガを続けているタイプです。呼吸法と瞑想を加えて、いまの練習の質を一段深めていく段階です。';
+  }
 
   let internationalSupportTitle = '必要に応じて国際対応も確認できます';
   let internationalSupportSummary = '優先順位の高い候補を見たあとで、対応言語や外国人対応のしやすさも最後に確認できるようにしています。';

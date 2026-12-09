@@ -535,7 +535,7 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
               <span className="result-step-badge">スコア</span>
               <h3>今の状態を5つでチェック</h3>
               <p className="result-section-copy">
-                初心者でも見やすいように、身体・心・呼吸・理解・実践の5つにまとめています。より細かな8項目の見直しはマイページで確認できます。
+                診断で答えた経験・運動習慣・目標・体の状態から計算した、0〜100の目安です。数字が高いほど、その面がすでに育っている（または今の目標と重なっている）ことを表します。低いところは「これから伸ばせるところ」です。体力測定や医学的な検査ではありません。
               </p>
               <details className="result-score-explanation">
                 <summary>このスコアは？</summary>
@@ -555,7 +555,8 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
             {scoreSummary.map((item) => (
               <article key={item.key} className="result-score-card">
                 <span className="result-score-label">{item.label}</span>
-                <strong>{item.value}</strong>
+                <strong>{item.value}<small className="result-score-max"> / 100</small></strong>
+                <span className="result-score-band">{item.value >= 70 ? 'よく育っている' : item.value >= 50 ? '育ちつつある' : 'これから伸ばせる'}</span>
                 <p>{item.description}</p>
                 <div className="result-score-bar" aria-hidden="true">
                   <span style={{ width: `${item.value}%` }} />
