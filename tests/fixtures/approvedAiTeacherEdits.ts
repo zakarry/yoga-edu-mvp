@@ -9,6 +9,8 @@
 //   buttons changed the step far below the screen, so nothing seemed to happen.
 //   Any step change now scrolls the opened step panel into view. 今日のヨガ also kept a stale
 //   "memory still loading" value and returned silently; its callback now tracks memoryLoaded/memoryConcerns.
+//   The same full check added the other values that practice callbacks/effects read but did not track
+//   (pose timer, browser back, 完了して記録する name/duration).
 const APPROVED_EDITS: ReadonlyArray<readonly [approved: string, original: string]> = [
   ['                  <p><a className="primary-button" href="/?entry=surya-namaskar" target="_blank" rel="noopener noreferrer">練習前に公式動画を見る（別タブ）</a></p>\n', ''],
   ['  entryTarget?: string | null;\n  /** Open directly on the chat step (home "AI先生と話す"). */\n  openChat?: boolean;\n}', '  entryTarget?: string | null;\n}'],
@@ -18,6 +20,9 @@ const APPROVED_EDITS: ReadonlyArray<readonly [approved: string, original: string
   ['            <strong>実践</strong>\n            <span>{practiceCount}回</span>', '            <strong>PRACTICE</strong>\n            <span>{practiceCount}回</span>'],
   ['            <strong>覚えたこと</strong>\n            <span>{growth.facts.length}件</span>', '            <strong>MEMORY</strong>\n            <span>{growth.facts.length}件</span>'],
   ['  }, [safetyBlocked, memoryLoaded, memoryConcerns, auth.user, growth, conversationContext, testPlanMode, testPlanCompositeMode, todayContext, todayCheckResult]);', '  }, [safetyBlocked, auth.user, growth, conversationContext, testPlanMode, testPlanCompositeMode, todayContext, todayCheckResult]);'],
+  ["    return () => window.clearInterval(tick);\n  }, [timerRunning, practicePaused, concretePoses, currentPoseIdx]);\n", "    return () => window.clearInterval(tick);\n  }, [timerRunning, practicePaused]);\n"],
+  ["  }, [step, practiceActive, practicePhase, confirmPracticeExit, getPracticeReturnStep]);\n", "  }, [step, practiceActive, practicePhase, confirmPracticeExit]);\n"],
+  ["  }, [practiceType, program, practiceDuration, moodBefore, moodAfter, practiceNote, auth, growth, formSpecialty, teacherContext, conversationContext, selectedGuide, practicePhase, practiceAborted, sessionStartedAt, isSavingPractice, practiceSessionId, activePracticeName, concretePoses.length, poseElapsedTotal, practiceMode, voiceEngine]);\n", "  }, [practiceType, program, practiceDuration, moodBefore, moodAfter, practiceNote, auth, growth, formSpecialty, teacherContext, conversationContext, selectedGuide, practicePhase, practiceAborted, sessionStartedAt, isSavingPractice, practiceSessionId]);\n"],
 ];
 
 export function revertApprovedAiTeacherEdits(source: string): string {

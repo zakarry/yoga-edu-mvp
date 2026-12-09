@@ -10937,3 +10937,8 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 .sports-yoga-quote { margin: 16px 0 0; padding: 10px 14px; border-left: 3px solid #6fae8c; background: #f6faf7; line-height: 1.8; font-size: 14px; }
 .sports-yoga-disclaimer, .sports-yoga-sources { font-size: 12px; color: #667; line-height: 1.7; margin-top: 10px; }
 .sports-yoga-sources a { color: #4d8f6c; }
+
+/* Phone: keep the footer links (利用規約・プライバシーポリシー etc.) above the fixed bottom nav. */
+@media (max-width: 768px) {
+  .site-footer { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+}

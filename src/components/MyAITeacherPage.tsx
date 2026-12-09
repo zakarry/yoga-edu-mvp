@@ -976,7 +976,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
       }
     }, 100);
     return () => window.clearInterval(tick);
-  }, [timerRunning, practicePaused]);
+  }, [timerRunning, practicePaused, concretePoses, currentPoseIdx]);
 
   const getPracticeReturnStep = useCallback((): StepId => {
     if (practiceEntrySource && practiceEntrySource !== 'step6') return practiceEntrySource;
@@ -1124,7 +1124,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
     return () => {
       window.removeEventListener('popstate', onPop);
     };
-  }, [step, practiceActive, practicePhase, confirmPracticeExit]);
+  }, [step, practiceActive, practicePhase, confirmPracticeExit, getPracticeReturnStep]);
 
   const startVoiceGuide = useCallback((pose: ConcretePose) => {
     if (!voiceGuideOn) return;
@@ -1320,7 +1320,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
     setPracticeMode('program');
     setIsSavingPractice(false);
     setStep('step7');
-  }, [practiceType, program, practiceDuration, moodBefore, moodAfter, practiceNote, auth, growth, formSpecialty, teacherContext, conversationContext, selectedGuide, practicePhase, practiceAborted, sessionStartedAt, isSavingPractice, practiceSessionId]);
+  }, [practiceType, program, practiceDuration, moodBefore, moodAfter, practiceNote, auth, growth, formSpecialty, teacherContext, conversationContext, selectedGuide, practicePhase, practiceAborted, sessionStartedAt, isSavingPractice, practiceSessionId, activePracticeName, concretePoses.length, poseElapsedTotal, practiceMode, voiceEngine]);
 
   const handleRetrySync = useCallback(async () => {
     if (!auth.user || syncInProgressRef.current) return;
