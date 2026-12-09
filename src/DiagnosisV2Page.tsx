@@ -591,7 +591,7 @@ function buildMirror(reasons, issue, goal) {
   return { line1, line2 };
 }
 
-export default function DiagnosisV2Page({ onMoveToSearch, onSaved }: { onMoveToSearch?: () => void; onSaved?: () => void }) {
+export default function DiagnosisV2Page({ onMoveToSearch, onSaved, onOpenBreathing, onOpenProYoga }: { onMoveToSearch?: () => void; onSaved?: () => void; onOpenBreathing?: () => void; onOpenProYoga?: () => void }) {
   const [stage, setStage] = useState("intro");
   const [ans, setAns] = useState({ reason: [] });
   const [demoReturning, setDemoReturning] = useState(false);
@@ -896,7 +896,7 @@ export default function DiagnosisV2Page({ onMoveToSearch, onSaved }: { onMoveToS
         {stage === "result" && (
           ans.primaryWish === "lose_weight"
             ? <WeightResult ans={ans} onSave={() => setStage("wall")} onMoveToSearch={onMoveToSearch} />
-            : <Result ans={ans} track={track} onSave={() => setStage("wall")} onMoveToSearch={onMoveToSearch} />
+            : <Result ans={ans} track={track} onSave={() => setStage("wall")} onMoveToSearch={onMoveToSearch} onOpenBreathing={onOpenBreathing} />
         )}
 
         {stage === "wall" && (
@@ -968,7 +968,7 @@ export default function DiagnosisV2Page({ onMoveToSearch, onSaved }: { onMoveToS
           <Baseline onDone={(vals) => { merge({ baseline: vals }); setStage("p_analyzing"); }} />
         )}
         {stage === "p_analyzing" && <Analyzing onDone={() => setStage("p_result")} />}
-        {stage === "p_result" && <PracticeResult ans={ans} onSave={() => setStage("p_wall")} />}
+        {stage === "p_result" && <PracticeResult ans={ans} onSave={() => setStage("p_wall")} onOpenBreathing={onOpenBreathing} />}
         {stage === "p_wall" && (
           <Wall onRegister={() => {
             const profile = buildPracticeProfile(ans);
@@ -997,7 +997,7 @@ export default function DiagnosisV2Page({ onMoveToSearch, onSaved }: { onMoveToS
           </Screen>
         )}
         {stage === "teach_bridge" && (
-          <TeachBridge ans={ans} onReset={reset} />
+          <TeachBridge ans={ans} onReset={reset} onOpenProYoga={onOpenProYoga} />
         )}
       </div>
     </div>
@@ -1110,7 +1110,7 @@ function Analyzing({ onDone }) {
   );
 }
 
-function Result({ ans, track, onSave, onMoveToSearch }) {
+function Result({ ans, track, onSave, onMoveToSearch, onOpenBreathing }) {
   const style = pickStyle(track, ans.pref);
   const issue = ISSUE_LABEL[ans.current_issue];
   const reasons = (ans.reason || []).map((r) => REASON_LABEL[r]).filter(Boolean);
@@ -1180,7 +1180,7 @@ function Result({ ans, track, onSave, onMoveToSearch }) {
       <div style={{ background: C.saffronSoft, borderRadius: 14, padding: "18px 20px", marginBottom: 28 }}>
         <p style={{ fontSize: 11, color: C.indigo, letterSpacing: "0.1em", margin: "0 0 8px", fontWeight: 600 }}>呼吸が、すべての土台</p>
         <p style={{ fontSize: 14, color: C.indigoDeep, lineHeight: 1.85, margin: "0 0 12px" }}>{style.breath}</p>
-        <a href="#" onClick={(e) => e.preventDefault()}
+        <a href="#" onClick={(e) => { e.preventDefault(); onOpenBreathing?.(); }}
           style={{ fontSize: 13.5, color: C.indigo, fontWeight: 600, textDecoration: "underline", cursor: "pointer" }}>
           なぜ呼吸が土台なのか、もっと知る →
         </a>
@@ -1291,7 +1291,7 @@ function Row({ date, issue, style, match, latest }) {
 }
 
 // 先生候補ルートの受け渡し(判定しない・案内のみ)
-function TeachBridge({ ans, onReset }) {
+function TeachBridge({ ans, onReset, onOpenProYoga }) {
   const mirror = TEACH_MIRROR[ans.teaching_status] || "伝えることに関心をお持ちなのですね。";
   return (
     <div className="fade">
@@ -1318,7 +1318,7 @@ function TeachBridge({ ans, onReset }) {
         </p>
       </div>
 
-      <Primary onClick={() => {}}>ヨガ検定図鑑を見てみる</Primary>
+      <Primary onClick={() => onOpenProYoga?.()}>ヨガ検定図鑑を見てみる</Primary>
       <button onClick={onReset} style={{ marginTop: 18, width: "100%", background: "none", border: "none", color: C.muted, fontSize: 13, cursor: "pointer", fontFamily: sans }}>
         最初に戻る
       </button>
@@ -1357,7 +1357,7 @@ function Baseline({ onDone }) {
   );
 }
 
-function PracticeResult({ ans, onSave }) {
+function PracticeResult({ ans, onSave, onOpenBreathing }) {
   const styles = (ans.practiceStyleIds || []).map((s) => P_STYLE_LABEL[s]).filter(Boolean);
   const styleText = styles.length ? styles.join("・") : "ヨガ";
   const setting = P_SETTING_LABEL[ans.practiceSetting] || "";
@@ -1396,7 +1396,7 @@ function PracticeResult({ ans, onSave }) {
         <p style={{ fontSize: 14, color: C.indigoDeep, lineHeight: 1.85, margin: "0 0 12px" }}>
           続けていて変化が見えにくいときこそ、呼吸を記録の軸にすると、動きの上達より先に「落ち着き」の変化に気づけます。
         </p>
-        <a href="#" onClick={(e) => e.preventDefault()}
+        <a href="#" onClick={(e) => { e.preventDefault(); onOpenBreathing?.(); }}
           style={{ fontSize: 13.5, color: C.indigo, fontWeight: 600, textDecoration: "underline", cursor: "pointer" }}>
           なぜ呼吸が土台なのか、もっと知る →
         </a>
