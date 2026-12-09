@@ -161,6 +161,12 @@ export const BREATHWORK_CATALOG: BreathworkCatalogEntry[] = [
         { at: 3, text: 'お疲れさまでした。自然な呼吸に戻しましょう。' },
       ],
     },
+    cautions: [
+      '息を止める前に、速く大きな呼吸（過呼吸）をしない',
+      'めまい・しびれ・息苦しさが出たら、すぐにやめて普通の呼吸に戻る',
+      '水の中・入浴中・運転中には行わない',
+      '高血圧・心臓の病気・妊娠中の方は、医師に相談してから行う',
+    ],
     status: 'active',
   },
   {
@@ -245,6 +251,11 @@ export const BREATHWORK_CATALOG: BreathworkCatalogEntry[] = [
         { at: 3, text: '自然な呼吸に戻しましょう。' },
       ],
     },
+    cautions: [
+      'お腹を力でふくらませたり、へこませたりしない',
+      '食後すぐは避け、少し時間をあけて行う',
+      '苦しさやめまいを感じたら、自然な呼吸に戻る',
+    ],
     status: 'active',
   },
   {
@@ -328,6 +339,11 @@ export const BREATHWORK_CATALOG: BreathworkCatalogEntry[] = [
         { at: 3, text: '自然な呼吸に戻しましょう。' },
       ],
     },
+    cautions: [
+      '肩をすくめたり、胸を力で大きく広げようとしたりしない',
+      '胸や肋骨に痛みがあるときは行わない',
+      '苦しさやめまいを感じたら、自然な呼吸に戻る',
+    ],
     status: 'active',
   },
   {
@@ -403,6 +419,11 @@ export const BREATHWORK_CATALOG: BreathworkCatalogEntry[] = [
         { at: 0, text: 'お疲れさまでした。自然な呼吸に戻しましょう。' },
       ],
     },
+    cautions: [
+      '吸いきろうと力まず、無理のない深さで満たす',
+      '食後すぐは避け、少し時間をあけて行う',
+      '苦しさやめまいを感じたら、自然な呼吸に戻る',
+    ],
     status: 'active',
   },
   {
@@ -478,6 +499,11 @@ export const BREATHWORK_CATALOG: BreathworkCatalogEntry[] = [
         { at: 6, text: '自然な呼吸に戻しましょう。', audioKey: 'voice-bhramari-outro' },
       ],
     },
+    cautions: [
+      'ハミングは小さな声で行い、喉に力を入れない',
+      '耳に痛みや病気があるときは行わない',
+      'めまいを感じたら、自然な呼吸に戻る',
+    ],
     status: 'active',
   },
   {
@@ -562,6 +588,11 @@ export const BREATHWORK_CATALOG: BreathworkCatalogEntry[] = [
         { at: 6, text: '自然な呼吸に戻しましょう。', audioKey: 'voice-nadi-outro' },
       ],
     },
+    cautions: [
+      '鼻づまりがひどいときは無理に行わない',
+      '鼻を強く押さえすぎない',
+      '苦しさやめまいを感じたら、自然な呼吸に戻る',
+    ],
     status: 'active',
   },
   {

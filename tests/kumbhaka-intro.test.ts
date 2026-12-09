@@ -42,3 +42,12 @@ test('kumbhaka-intro shows its safety guidance in the 注意 row and states the 
   assert.match(entry().instructions.intro[1], /軽く意識/);
   assert.equal(entry().knowledge.verified, false);
 });
+
+test('every active breathwork entry shows 注意 text, and the existing ones stop on dizziness', () => {
+  for (const bw of getActiveBreathwork()) {
+    const caution = getPoseById(bw.id)?.caution ?? '';
+    assert.ok(caution.length > 0, bw.id);
+    assert.match(caution, /めまい/, bw.id);
+  }
+  assert.match(getPoseById('box-breathing')?.caution ?? '', /過呼吸/);
+});

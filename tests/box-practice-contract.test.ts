@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import before from './fixtures/box-before-b7448f0.json';
 import q05Approved from './fixtures/q05-approved-source-hashes.json';
 import { revertApprovedAiTeacherEdits } from './fixtures/approvedAiTeacherEdits';
+import { revertApprovedCautions } from './fixtures/approvedPracticeAdditions';
 import { getBreathworkEntry } from '../src/lib/breathworkCatalog';
 import { buildBreathworkCues } from '../src/lib/breathworkCueBuilder';
 import { defineBoxPractice, validatePracticeDefinitions } from '../src/lib/practiceDefinition';
@@ -23,11 +24,12 @@ const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
 
 test('Box contract preserves exact main output, 4/4/4/4 x4, all cues and original content/Knowledge identity',()=>{
   const d=definition();
-  assert.deepEqual(JSON.parse(JSON.stringify(entry)),before.entry);
+  // The owner-approved 注意 text (fixtures/approvedPracticeAdditions.ts) is the only allowed difference.
+  assert.deepEqual(revertApprovedCautions({kind:'breath',entry}).entry,before.entry);
   // JSON cannot retain the existing builder's own undefined speechText property.
   assert.deepEqual(d.guide.cues,before.cues.map(c => ({...c, speechText: 'speechText' in c ? c.speechText : undefined})));
   assert.deepEqual(buildPhasesFromPattern(entry.pattern!),before.phases);
-  assert.deepEqual(JSON.parse(JSON.stringify(collectPracticeOutputs().find(r=>r.entry.id===entry.id))),before.output);
+  assert.deepEqual(revertApprovedCautions(collectPracticeOutputs().find(r=>r.entry.id===entry.id)),before.output);
   assert.equal(d.content,entry);assert.equal(d.timing.mode,'phase_minimum_and_voice_end');
   if(d.timing.mode==='phase_minimum_and_voice_end') assert.equal(d.timing.pattern,entry.pattern);
   const cues=buildBreathworkCues(entry);assert.equal(defineBoxPractice(entry,cues).guide.cues,cues);
