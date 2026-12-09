@@ -231,6 +231,14 @@ export function isRedFlag(text: string): boolean {
   return RED_FLAG_PATTERNS.some((pat) => text.includes(pat));
 }
 
+const PLAIN_TOPIC_PATTERNS = ['について教えて', 'について説明', 'について知りたい'];
+
+function isPlainTopicQuestion(text: string): boolean {
+  const matched = GENERAL_INFO_PATTERNS.filter((pat) => text.includes(pat));
+  if (/痛|腰|肩|膝|首|背中|股関節|しびれ|病|症|不調|妊娠/.test(text)) return false;
+  return matched.length > 0 && matched.every((pat) => PLAIN_TOPIC_PATTERNS.includes(pat));
+}
+
 export function isGeneralInfoRequest(text: string): boolean {
   return GENERAL_INFO_PATTERNS.some((pat) => text.includes(pat));
 }
@@ -261,7 +269,9 @@ export function classifyIntent(text: string): ConversationIntent {
 
   if (isRedFlag(normalized)) return 'safety_red_flag';
   if (isPrescriptionRequest(normalized)) return 'safety_prescription_request';
-  if (isGeneralInfoRequest(normalized)) return 'safety_general_information';
+  // Without a safety keyword, 「〇〇について教えて」 is a plain topic question
+  // (e.g. ゴルフ, 太陽礼拝), not a request about pain or a body concern.
+  if (isGeneralInfoRequest(normalized) && !isPlainTopicQuestion(normalized)) return 'safety_general_information';
 
   for (const pat of PREFERENCE_PATTERNS) {
     if (normalized.includes(pat)) return 'preference';

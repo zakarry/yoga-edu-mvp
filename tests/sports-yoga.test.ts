@@ -25,3 +25,13 @@ test('sports pages make no cure or record promises', () => {
   const text = JSON.stringify(SPORTS_YOGA_PAGES);
   assert.doesNotMatch(text, /治る|治す|改善します|飛距離が伸び|タイムが縮/);
 });
+
+test('「〇〇について教えて」は話題の質問として扱い、体の不安の質問だけ安全な一般説明へ回す', async () => {
+  const { classifyIntent } = await import('../src/services/safetyAndIntent');
+  for (const q of ['ゴルフについて教えて', 'サッカーについて教えて', '太陽礼拝について教えてください', '腹式呼吸について知りたい']) {
+    assert.equal(classifyIntent(q), 'knowledge_question', q);
+  }
+  for (const q of ['腰痛について教えて', '肩の痛みについて知りたい', '膝が気になる人について教えて', '腰痛の人に向いているヨガ']) {
+    assert.equal(classifyIntent(q), 'safety_general_information', q);
+  }
+});

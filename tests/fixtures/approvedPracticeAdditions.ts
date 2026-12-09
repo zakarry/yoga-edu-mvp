@@ -10,6 +10,7 @@
 //   (virabhadrasana-2) and 花輪のポーズ (malasana), with owner-supplied illustrations.
 import { readFileSync } from 'node:fs';
 import { revertApprovedResultPageEdits } from './approvedResultPageEdits';
+import { revertApprovedIntentEdits } from './approvedIntentEdits';
 
 export const APPROVED_NEW_PRACTICE_IDS: ReadonlyArray<string> = ['kumbhaka-intro', 'utkatasana', 'virabhadrasana-2', 'malasana'];
 export const APPROVED_NEW_BREATH = { total: 1, active: 1 };
@@ -48,5 +49,6 @@ export function revertApprovedPracticeAdditions(path: string, source: string): s
   if (path === 'src/lib/breathworkCatalog.ts') return source.replace(KUMBHAKA_BLOCK, '').replace(CAUTIONS_ARRAY, '').replace(...CAUTIONS_FIELD);
   if (path === 'src/lib/poseCatalog.ts') return source.replace(STRONG_ASANAS_BLOCK, '').replace(...CAUTIONS_MAPPING);
   if (path === 'src/components/ResultPage.tsx') return revertApprovedResultPageEdits(source);
+  if (path === 'src/services/safetyAndIntent.ts') return revertApprovedIntentEdits(source);
   return source;
 }
