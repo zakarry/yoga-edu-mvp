@@ -10945,3 +10945,5 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 @media (max-width: 768px) {
   .site-footer { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 }
+.result-score-max { font-size: 0.5em; font-weight: 600; color: #789; }
+.result-score-band { display: inline-block; align-self: flex-start; width: fit-content; margin: 2px 0 6px; padding: 2px 10px; border-radius: 999px; background: #eef6f1; color: #3f7d5c; font-size: 12px; font-weight: 700; }

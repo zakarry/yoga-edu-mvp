@@ -3,6 +3,8 @@
 //   the recommended practice's guide showed 準備中 although it exists (ブラーマリー),
 //   empty listing sections (all 0件) filled the page, STEP numbers skipped, and an
 //   internal design note was visible. Each pair is [approved text, original text].
+// - 2026-12-09 ("この数字の意味が解らない"): the score section explains the 0-100 scale in plain
+//   words, and each card shows " / 100" and a band (これから伸ばせる / 育ちつつある / よく育っている).
 export const APPROVED_RESULT_PAGE_EDITS: ReadonlyArray<readonly [string, string]> = [
   ["import { getBreathworkEntry, type BreathworkCatalogEntry, type BreathworkPattern } from '../lib/breathworkCatalog';\nimport { getCatalogEntry } from '../lib/poseCatalog';\nimport { getMeditationEntry } from '../lib/meditationCatalog';\n", "import { getBreathworkEntry, type BreathworkCatalogEntry, type BreathworkPattern } from '../lib/breathworkCatalog';\n"],
   ["  // A practice that exists in the catalogs is available even when the knowledge resolver has no entry for it (e.g. ブラーマリー).\n  const catalogId = resolution.catalogId ?? (pose.poseId && (getBreathworkEntry(pose.poseId) || getCatalogEntry(pose.poseId) || getMeditationEntry(pose.poseId)) ? pose.poseId : null);\n  const poseAvailable = pose.poseId != null && catalogId != null;\n  const hasListings = result.allRecommendedItems.length > 0;\n", "  const poseAvailable = pose.poseId != null && resolution.catalogId != null && resolution.catalogId !== undefined;\n"],
@@ -14,6 +16,8 @@ export const APPROVED_RESULT_PAGE_EDITS: ReadonlyArray<readonly [string, string]
   ["        stepLabel=\"ヨガクラブ\"\n        description=\"地域で継続しやすい交流先やコミュニティ候補です。\"\n      />\n      </>)}\n", "        stepLabel=\"STEP 7\"\n        description=\"地域で継続しやすい交流先やコミュニティ候補です。\"\n      />\n"],
   ["            <span className=\"result-step-badge\">学びを深める</span>\n            <h3>プロYoga検定</h3>", "            <span className=\"result-step-badge\">STEP 8</span>\n            <h3>プロYoga検定導線</h3>"],
   ["            直近の診断結果はマイページに保存されます。\n", "            直近の診断結果はマイページに保存されます。将来的には、履歴をさらに蓄積しながら変化を見比べられる構造へ広げやすい形を想定しています。\n"],
+  ["                診断で答えた経験・運動習慣・目標・体の状態から計算した、0〜100の目安です。数字が高いほど、その面がすでに育っている（または今の目標と重なっている）ことを表します。低いところは「これから伸ばせるところ」です。体力測定や医学的な検査ではありません。\n", "                初心者でも見やすいように、身体・心・呼吸・理解・実践の5つにまとめています。より細かな8項目の見直しはマイページで確認できます。\n"],
+  ["                <span className=\"result-score-label\">{item.label}</span>\n                <strong>{item.value}<small className=\"result-score-max\"> / 100</small></strong>\n                <span className=\"result-score-band\">{item.value >= 70 ? 'よく育っている' : item.value >= 50 ? '育ちつつある' : 'これから伸ばせる'}</span>\n", "                <span className=\"result-score-label\">{item.label}</span>\n                <strong>{item.value}</strong>\n"],
 ];
 
 export function revertApprovedResultPageEdits(source: string): string {
