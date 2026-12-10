@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../lib/auth';
 import { isSupabaseConfigured } from '../lib/supabase';
+import { diagnosisResultLabel } from '../lib/diagnosisLabels';
 import { getDiagnosisHistory, deleteDiagnosis, deleteAllDiagnoses, type DiagnosisRecord } from '../services/diagnosisService';
 
 function formatDateTime(iso: string): string {
@@ -50,7 +51,7 @@ export function SavedRecordsManager({ onDeleted }: { onDeleted?: (deletedAt: str
         <ul className="saved-records-list">
           {records.map((r) => (
             <li key={r.id}>
-              <span>{formatDateTime(r.created_at)}・{r.result_type ?? '診断'}{r.contains_health_data ? '・健康情報を含む' : ''}</span>
+              <span>{formatDateTime(r.created_at)}・{diagnosisResultLabel(r.result_type)}{r.contains_health_data ? '・健康情報を含む' : ''}</span>
               <button type="button" className="text-link-button" onClick={() => removeOne(r.id)}>削除</button>
             </li>
           ))}
