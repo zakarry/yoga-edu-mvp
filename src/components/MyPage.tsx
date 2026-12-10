@@ -183,7 +183,7 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
   if (!latest) {
     return (
       <div className="page-shell mypage-shell">
-        <PageHeader eyebrow="myYOGAカルテ" title="myYOGAカルテ" subtitle="診断結果をこの端末に保存し、前回との違いを見返せるページです。身体だけでなく、心・呼吸・理解・実践までまとめて確認できます。まだ履歴がないため、まずは無料診断から始めてみましょう。" onBackHome={onBackHome} />
+        <PageHeader eyebrow="myYOGAカルテ" title="myYOGAカルテ" subtitle="診断結果を保存し、前回との違いを見返せるページです。身体だけでなく、心・呼吸・理解・実践までまとめて確認できます。まだ履歴がないため、まずは無料診断から始めてみましょう。ログインして「AI診断を保存する」をオンにすると、別のスマホでも同じ結果が見られます。" onBackHome={onBackHome} />
         <SectionToc items={[
           { id: 'profile', label: 'プロフィール' },
           { id: 'yoga-memory', label: 'Yoga Memory' },
@@ -355,7 +355,7 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
         <div className="mypage-storage-copy">
           <strong>この端末に診断履歴を保存しています</strong>
           <p>
-            この端末には直近 {history.length} 件を保持しています。医療評価ではなく、日々の感覚や変化を見返すための体験用メモとして使えます。
+            直近 {history.length} 件を表示しています。医療評価ではなく、日々の感覚や変化を見返すための体験用メモとして使えます。
           </p>
         </div>
         <div className="mypage-storage-actions">
@@ -378,7 +378,7 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
         <div className="mypage-storage-copy">
           <strong>この端末に診断履歴を保存しています</strong>
           <p>
-            この端末には直近 {history.length} 件を保持しています。医療評価ではなく、日々の感覚や変化を見返すための体験用メモとして使えます。
+            直近 {history.length} 件を表示しています。医療評価ではなく、日々の感覚や変化を見返すための体験用メモとして使えます。
           </p>
         </div>
         <div className="mypage-storage-actions">
