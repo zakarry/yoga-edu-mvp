@@ -37,7 +37,7 @@ export interface SaveDiagnosisParams {
 }
 
 const SENSITIVE_KEYS = new Set([
-  'bodyCondition', 'mentalCondition', 'breathEase', 'energyLevel',
+  'bodyCondition', 'bodyConditions', 'mentalCondition', 'breathEase', 'energyLevel',
   'baseline', 'safetyFlags', 'safetyOutcome', 'weightFocus',
   'current_issue', 'life', 'teaching_status',
 ]);

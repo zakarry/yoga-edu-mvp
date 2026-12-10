@@ -58,6 +58,9 @@ import { getActiveMeditations, getMeditationEntry } from './lib/meditationCatalo
 import { MeditationExperience } from './components/MeditationExperience';
 import { SuryaNamaskarExperience } from './components/SuryaNamaskarExperience';
 import { getActiveSequences } from './lib/sequenceCatalog';
+import { saveDiagnosis, getDiagnosisHistory } from './services/diagnosisService';
+import { toStorableDiagnosisInput } from './lib/healthData';
+import { getBreathworkEntry } from './lib/breathworkCatalog';
 
 type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga';
 
@@ -301,6 +304,22 @@ function loadDiagnosisHistory(): DiagnosisHistoryRecord[] {
   } catch {
     return [];
   }
+}
+
+// The free diagnosis form (DiagnosisForm) saved only to this browser, so カルテ was empty on another phone.
+// When the member has turned on 「AI診断を保存する」, it is also saved to the account and read back from there.
+const STUDENT_FORM_SCHEMA = 'student-form-v1';
+
+function mergeDiagnosisHistory(a: DiagnosisHistoryRecord[], b: DiagnosisHistoryRecord[]): DiagnosisHistoryRecord[] {
+  const all = [...a, ...b].sort((x, y) => y.createdAt.localeCompare(x.createdAt));
+  const out: DiagnosisHistoryRecord[] = [];
+  for (const rec of all) {
+    const t = Date.parse(rec.createdAt);
+    // The same diagnosis exists locally and in the account with timestamps a few seconds apart.
+    if (out.some((o) => Math.abs(Date.parse(o.createdAt) - t) < 120000 && o.result.typeName === rec.result.typeName)) continue;
+    out.push(rec);
+  }
+  return out.slice(0, 2);
 }
 
 function persistDiagnosisHistory(history: DiagnosisHistoryRecord[]) {
@@ -1297,6 +1316,47 @@ export default function App() {
   };
 
   // Home "AI先生と話す": open the AI先生 page directly on the chat step.
+  // Read the member's saved diagnoses so カルテ and ホーム show the same 「今のあなた」 on every device.
+  useEffect(() => {
+    const userId = auth.user?.id;
+    if (!userId || !auth.privacy?.save_diagnosis) return;
+    let cancelled = false;
+    void getDiagnosisHistory(userId).then(({ data }) => {
+      if (cancelled || !data) return;
+      const cloud: DiagnosisHistoryRecord[] = data
+        .filter((row) => row.diagnosis_type === 'student' && row.schema_version === STUDENT_FORM_SCHEMA && row.answers_json)
+        .slice(0, 2)
+        .map((row) => {
+          const saved = row.answers_json as Partial<StudentDiagnosisInput>;
+          const input: StudentDiagnosisInput = { ...initialDiagnosis, ...saved };
+          return { id: row.id, createdAt: row.created_at, input, scores: buildWellnessScores(input), result: buildResult(input, allItems) };
+        });
+      if (cloud.length === 0) return;
+      setDiagnosisHistory((prev) => {
+        const next = mergeDiagnosisHistory(cloud, prev);
+        persistDiagnosisHistory(next);
+        return next;
+      });
+    });
+    return () => { cancelled = true; };
+  }, [auth.user?.id, auth.privacy?.save_diagnosis]);
+
+  const latestDiagnosis = diagnosisHistory[0] ?? null;
+  const todayFocus = latestDiagnosis
+    ? buildResultScoreSummary(latestDiagnosis.scores).reduce((low, item) => (item.value < low.value ? item : low))
+    : null;
+  const openTodayPractice = () => {
+    const pose = latestDiagnosis?.result.recommendedYogaPose;
+    if (!pose) return;
+    if (pose.type === 'pranayama' && pose.poseId && getBreathworkEntry(pose.poseId)) {
+      setBreathworkEntryId(pose.poseId);
+      moveTo('breathwork-practice');
+      return;
+    }
+    setAiTeacherInitialPoseId(pose.poseId ?? null);
+    moveTo('ai-teacher');
+  };
+
   const moveToAITeacherChat = () => {
     setAiTeacherMinutes(undefined);
     setAiTeacherOpenChat(true);
@@ -1359,6 +1419,19 @@ export default function App() {
       persistDiagnosisHistory(next);
       return next;
     });
+
+    if (auth.user && auth.privacy?.save_diagnosis) {
+      // Health answers (体の状態) are stored only with the separate health consent. Without it, the type and
+      // scores saved to the account are computed without them too, so nothing derived from them is stored.
+      const { storable } = toStorableDiagnosisInput(input, auth.privacy.allow_sensitive_data_storage === true);
+      void saveDiagnosis(auth.user.id, auth.privacy, {
+        diagnosis_type: 'student',
+        schema_version: STUDENT_FORM_SCHEMA,
+        answers_json: { ...storable } as unknown as Record<string, unknown>,
+        result_type: buildResult(storable, allItems).typeName,
+        score_json: { ...buildWellnessScores(storable) } as unknown as Record<string, unknown>,
+      });
+    }
 
     moveTo('results');
   };
@@ -1538,8 +1611,29 @@ export default function App() {
                     <h1>今日のヨガを始めましょう</h1>
                     <p className="hero-subcopy">AI先生があなたに合う今日のプログラムを一緒に考えます。</p>
                   </div>
+                  {/* あなたの今日: the latest diagnosis is the shared base for ホーム, AI先生 and カルテ. */}
+                  <div className="top-today-card" data-testid="top-today-card">
+                    <span className="top-today-kicker">あなたの今日</span>
+                    {latestDiagnosis && todayFocus ? (
+                      <>
+                        <p className="top-today-main">
+                          伸ばしどころは<strong>「{todayFocus.label}」</strong>。今日は<strong>「{latestDiagnosis.result.recommendedYogaPose.title}」</strong>から。
+                        </p>
+                        <button type="button" className="primary-button top-today-start" onClick={openTodayPractice}>今日の実践を始める</button>
+                        <p className="top-today-meta">
+                          前回の診断：{latestDiagnosis.result.typeName}（{new Date(latestDiagnosis.createdAt).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}）
+                          <button type="button" className="text-link-button" onClick={() => moveTo('diagnosis')}>もう一度診断する</button>
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="top-today-main">まず1分の診断で、今のあなたの伸ばしどころを見つけましょう。</p>
+                        <button type="button" className="primary-button top-today-start" onClick={() => moveTo('diagnosis')}>無料診断を始める</button>
+                      </>
+                    )}
+                  </div>
                   <div className="hero-actions wrap top-hero-actions top-hero-actions-logged-in">
-                    <button className="primary-button hero-primary-cta hero-cta-ai-teacher" onClick={moveToAITeacherChat}>
+                    <button className={`${latestDiagnosis ? 'ghost-button' : 'primary-button'} hero-primary-cta hero-cta-ai-teacher`} onClick={moveToAITeacherChat}>
                       <span className="hero-cta-icon">🧘</span>
                       <span>AI先生と話す</span>
                     </button>
