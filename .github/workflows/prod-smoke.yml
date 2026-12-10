@@ -1,0 +1,33 @@
+name: Production smoke check
+# Every morning, open the live site (https://yogai.net) as a logged-out visitor and check the main
+# journeys, that no sound starts by itself, and that no page error appears. GitHub e-mails the repository
+# owner when a scheduled run fails. Run it by hand from the Actions tab right after a Bolt Publish.
+on:
+  schedule:
+    - cron: '43 21 * * *' # 06:43 JST
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prod-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/browser/prod-smoke.spec.ts tests/browser/guard-no-autoplay.spec.ts
+        env:
+          PRACTICE_BASE_URL: https://yogai.net
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prod-smoke-results
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
