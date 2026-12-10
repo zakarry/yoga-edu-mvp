@@ -45,7 +45,24 @@ export function revertApprovedCautions<T>(row: T): T {
   return copy;
 }
 
+// 2026-12-10 (owner: 「ほかも直さないと困るよね」): every first-side instruction of an asana is spoken at any length,
+// and second-side cues fire after the switch (scheduledAtSec counts remaining seconds). Pairs are [approved, original].
+const ASANA_CUE_BUILDER_EDITS: ReadonlyArray<readonly [string, string]> = [
+  ["    // Every first-side instruction is spoken (in order) so the pose is fully explained.\n    for (const cue of vg.firstRound) {\n      add({ type: 'voice', displayText: cue.text, speechText: cue.text, audioKey: cue.audioKey });\n    }", "    for (const cue of vg.firstRound) {\n      if (cue.at < halfSec - 5) {\n        add({ type: 'voice', displayText: cue.text, speechText: cue.text, audioKey: cue.audioKey });\n      }\n    }"],
+  ["    // scheduledAtSec counts REMAINING seconds: rc.at seconds after the switch is halfSec - rc.at.\n    // (It was halfSec + rc.at, which fired second-side instructions before the switch.)\n    const secondRound = vg.secondRound ?? [];\n    for (const rc of secondRound) {\n      const at = halfSec - rc.at;\n      if (at > 16) {", "    const secondRound = vg.secondRound ?? [];\n    for (const rc of secondRound) {\n      const at = halfSec + rc.at;\n      if (at < totalSeconds - 15) {"],
+  ["  // Every instruction of the pose is spoken in order, whatever the practice length.\n  for (const cue of vg.firstRound) {\n    add({ type: 'voice', displayText: cue.text, speechText: cue.text, audioKey: cue.audioKey });\n  }", "  for (const cue of vg.firstRound) {\n    if (cue.at < totalSeconds - 35) {\n      add({ type: 'voice', displayText: cue.text, speechText: cue.text, audioKey: cue.audioKey });\n    }\n  }"],
+];
+
+/** Practice outputs that changed with the edit above: the previously skipped instructions are now spoken. */
+export const APPROVED_OUTPUT_HASHES: Readonly<Record<string, string>> = {
+  'uttanasana': 'f64df59310519735ff1968bea70e6650fec419504cc1fc20a70757a5e77c02d0',
+  'setu-bandhasana': 'f06aa4802979069ec9d9a3b0518f472588e870871f1bc394da9085d23d763d54',
+  'bhujangasana': 'f6b93e1f0b2417b3592e3c56de3e8f8710e04ca3d896ad3a668012de18148a81',
+  'trikonasana': 'f2f2d19749441b4f128d064eb3ad83d2fba659813a0113d109368ed87654ba88',
+};
+
 export function revertApprovedPracticeAdditions(path: string, source: string): string {
+  if (path === 'src/lib/asanaCueBuilder.ts') return ASANA_CUE_BUILDER_EDITS.reduce((src, [approved, original]) => src.replace(approved, original), source);
   if (path === 'src/lib/breathworkCatalog.ts') return source.replace(KUMBHAKA_BLOCK, '').replace(CAUTIONS_ARRAY, '').replace(...CAUTIONS_FIELD);
   if (path === 'src/lib/poseCatalog.ts') return source.replace(STRONG_ASANAS_BLOCK, '').replace(...CAUTIONS_MAPPING);
   if (path === 'src/components/ResultPage.tsx') return revertApprovedResultPageEdits(source);

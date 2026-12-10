@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import before from './fixtures/practice-core-before-05666f4.json';
 import q05Approved from './fixtures/q05-approved-source-hashes.json';
 import { revertApprovedAiTeacherEdits } from './fixtures/approvedAiTeacherEdits';
-import { APPROVED_NEW_PRACTICE_IDS, APPROVED_NEW_BREATH, APPROVED_NEW_ASANA, revertApprovedPracticeAdditions, revertApprovedCautions } from './fixtures/approvedPracticeAdditions';
+import { APPROVED_NEW_PRACTICE_IDS, APPROVED_NEW_BREATH, APPROVED_NEW_ASANA, revertApprovedPracticeAdditions, revertApprovedCautions, APPROVED_OUTPUT_HASHES } from './fixtures/approvedPracticeAdditions';
 import { collectPracticeOutputs, collectPracticeInventory } from '../scripts/audit-practice-core';
 import { defineAbdominalPractice, validatePracticeDefinitions, type PracticeDefinition } from '../src/lib/practiceDefinition';
 import { getBreathworkEntry } from '../src/lib/breathworkCatalog';
@@ -22,7 +22,9 @@ const definition = () => {
 test('all 24 effective catalog outputs equal the pre-change main baseline, including UI, cues, visuals, safety and Knowledge', () => {
   // User-approved additions (fixtures/approvedPracticeAdditions.ts) are checked by their own tests.
   const outputs = collectPracticeOutputs().filter(row => !APPROVED_NEW_PRACTICE_IDS.includes(row.entry.id)).map(revertApprovedCautions);
-  assert.deepEqual(outputs.map(row => ({ practiceId: row.entry.id, sha256: hash(JSON.stringify(row)) })), before.outputs);
+  // Owner-approved output changes (fixtures/approvedPracticeAdditions.ts APPROVED_OUTPUT_HASHES) replace their baseline hash.
+  const expectedOutputs = before.outputs.map((o: { practiceId: string; sha256: string }) => ({ practiceId: o.practiceId, sha256: APPROVED_OUTPUT_HASHES[o.practiceId] ?? o.sha256 }));
+  assert.deepEqual(outputs.map(row => ({ practiceId: row.entry.id, sha256: hash(JSON.stringify(row)) })), expectedOutputs);
   assert.deepEqual(JSON.parse(JSON.stringify(outputs.find(r => r.entry.id === 'abdominal-breathing'))), before.abdominal);
   assert.deepEqual(collectPracticeInventory().summary, { asana: { total: 12 + APPROVED_NEW_ASANA.total, active: 11 + APPROVED_NEW_ASANA.active }, breath: { total: 7 + APPROVED_NEW_BREATH.total, active: 6 + APPROVED_NEW_BREATH.active }, meditation: { total: 5, active: 5 } });
 });
