@@ -60,6 +60,7 @@ import { SuryaNamaskarExperience } from './components/SuryaNamaskarExperience';
 import { getActiveSequences } from './lib/sequenceCatalog';
 import { saveDiagnosis, getDiagnosisHistory } from './services/diagnosisService';
 import { toStorableDiagnosisInput } from './lib/healthData';
+import { explainScores, SCORE_GROW_HINTS } from './lib/scoreExplain';
 import { recordConsentEvent, hasConsentDecision } from './lib/consentService';
 import type { PrivacySettings } from './lib/auth';
 import { DiagnosisSavePrompt } from './components/DiagnosisSavePrompt';
@@ -2043,7 +2044,12 @@ export default function App() {
         {page === 'results' && diagnosisResult && (
           <ResultPage
             result={diagnosisResult}
-            scoreSummary={buildResultScoreSummary(diagnosisHistory[0]?.scores ?? buildWellnessScores(diagnosisInput))}
+            scoreSummary={(() => {
+              const shownInput = diagnosisHistory[0]?.input ?? diagnosisInput;
+              const reasons = explainScores(shownInput, buildWellnessScores, buildResultScoreSummary as never);
+              return buildResultScoreSummary(diagnosisHistory[0]?.scores ?? buildWellnessScores(diagnosisInput))
+                .map((item) => ({ ...item, reasons: reasons[item.key], growHint: SCORE_GROW_HINTS[item.key] }));
+            })()}
             onRestart={() => moveTo('diagnosis')}
             onOpenSearch={() => openSearchWithType('all', true)}
             onBackHome={() => moveTo('home')}

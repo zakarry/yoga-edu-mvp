@@ -46,6 +46,10 @@ export interface ResultScoreSummaryItem {
   label: string;
   description: string;
   value: number;
+  /** answers that raised / lowered this score */
+  reasons?: { up: string[]; down: string[] };
+  /** 「伸ばすには」 */
+  growHint?: string;
 }
 
 interface ResultPageProps {
@@ -571,6 +575,13 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
                 <div className="result-score-bar" aria-hidden="true">
                   <span style={{ width: `${item.value}%` }} />
                 </div>
+                {item.reasons && (item.reasons.up.length > 0 || item.reasons.down.length > 0) && (
+                  <p className="result-score-reasons">
+                    {item.reasons.up.length > 0 && <span>上げた答え：{item.reasons.up.join('、')}</span>}
+                    {item.reasons.down.length > 0 && <span>下げた答え：{item.reasons.down.join('、')}</span>}
+                  </p>
+                )}
+                {item.growHint && <p className="result-score-grow"><strong>伸ばすには</strong>{item.growHint}</p>}
               </article>
             ))}
           </div>
