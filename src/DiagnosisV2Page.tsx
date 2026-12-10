@@ -535,7 +535,7 @@ function pickStyleId(track, pref) {
 function pickStyle(track, pref) {
   return STYLES[pickStyleId(track, pref)];
 }
-const STYLES = {
+export const STYLES = {
   ashtanga: { name: "アシュタンガ / パワーヨガ", match: 93, lead: "呼吸に、力強い動きを重ねるヨガ",
     body: "決まった流れを呼吸に合わせて続ける、運動量の高いスタイル。しっかり動いて汗をかきたいあなたに。",
     first: "太陽礼拝（Surya Namaskara A）", breath: "激しい動きこそ、呼吸が乱れを整える錨になります。" },

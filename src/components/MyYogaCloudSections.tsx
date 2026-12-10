@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../lib/auth';
+import { diagnosisResultLabel } from '../lib/diagnosisLabels';
 import { isSupabaseConfigured } from '../lib/supabase';
 import {
   getDiagnosisHistory, isSixMonthsPast,
@@ -93,7 +94,7 @@ export function CloudDiagnosisSection({ onStartDiagnosis }: { onStartDiagnosis: 
         <span className="eyebrow">最新AI診断</span>
         <strong>{formatDate(latest.created_at)}</strong>
         <p>診断タイプ: {latest.diagnosis_type === 'student' ? '生徒' : '先生'}</p>
-        {latest.result_type && <p>結果: {latest.result_type}</p>}
+        {latest.result_type && <p>結果: {diagnosisResultLabel(latest.result_type)}</p>}
         {latest.safety_state !== 'normal' && (
           <p className="safety-badge" data-state={latest.safety_state}>
             安全状態: {latest.safety_state === 'caution' ? '注意' : '実践停止・専門家相談推奨'}

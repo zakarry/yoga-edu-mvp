@@ -1411,6 +1411,14 @@ export default function App() {
     moveTo('ai-teacher');
   };
 
+  // Bottom-nav AI先生: the first time, show the AI先生 introduction; after that, open the conversation directly.
+  const AI_TEACHER_INTRO_SEEN_KEY = 'yogai-ai-teacher-intro-seen-v1';
+  const openAITeacherFromNav = () => {
+    let seen = false;
+    try { seen = window.localStorage.getItem(AI_TEACHER_INTRO_SEEN_KEY) === '1'; window.localStorage.setItem(AI_TEACHER_INTRO_SEEN_KEY, '1'); } catch { /* storage unavailable: show the intro */ }
+    if (seen) moveToAITeacherChat(); else moveTo('ai-teacher');
+  };
+
   const moveToAITeacherChat = () => {
     setAiTeacherMinutes(undefined);
     setAiTeacherOpenChat(true);
@@ -2073,7 +2081,20 @@ export default function App() {
 
         {page === 'search' && (
           <div className="page-shell search-page-shell">
-            <PageHeader eyebrow="ヨガを探す" title="先生・スクール・イベント・ヨガクラブを探す" subtitle="Googleマップで候補を地図から見つけて、条件で絞り込めます。" onBackHome={() => moveTo('home')} />
+            <PageHeader eyebrow="ヨガを探す" title="先生・スクール・イベント・ヨガクラブを探す" subtitle={allItems.length === 0 ? "地域や目的から、先生・スクール・イベント・ヨガクラブを探せるページです。" : "Googleマップで候補を地図から見つけて、条件で絞り込めます。"} onBackHome={() => moveTo('home')} />
+            {allItems.length === 0 && (
+              <section className="panel search-empty-start" data-testid="search-empty-start">
+                <h3>先生・スクール・イベントの掲載を準備中です</h3>
+                <p>掲載が始まったら、ここで地域や目的から探せるようになります。それまでは、ここから始められます。</p>
+                <div className="search-empty-actions">
+                  <button type="button" className="primary-button" onClick={moveToAITeacherChat}>AI先生と今日のヨガを始める</button>
+                  <button type="button" className="secondary-button" onClick={() => moveTo('sports-yoga')}>目的別ヨガ（スポーツ・武道・歌）</button>
+                  <button type="button" className="secondary-button" onClick={() => moveTo('learn')}>ヨガ図鑑・呼吸図鑑・検定</button>
+                  <button type="button" className="ghost-button" onClick={() => moveTo('listing-select')}>先生・スクールの方：掲載する</button>
+                </div>
+              </section>
+            )}
+            {allItems.length > 0 && (<>
             <section className="panel search-input-panel">
               <div className="search-row">
                 <input value={searchKeyword} onChange={(e) => setSearchKeyword(e.target.value)} placeholder="名前・説明・タグで検索" />
@@ -2165,6 +2186,7 @@ export default function App() {
               )}
             </div>
             <CardList title="検索結果一覧" items={filteredItems} onDetail={setDetailItem} onAddTeacher={handleAddTeacher} emptyMessage="条件に合う候補が見つかりませんでした。フィルターを少し減らしてみてください。" />
+            </>)}
           </div>
         )}
 
@@ -2636,7 +2658,7 @@ export default function App() {
       <nav className={`mobile-bottom-nav ${mobileNavOpen ? 'is-open' : ''}`} aria-label="モバイルナビ">
         <button onClick={() => moveTo('home')} className={page === 'home' ? 'mbn-active' : ''}><span className="mbn-icon">🏠</span><span className="mbn-label">ホーム</span></button>
         <button onClick={() => openSearchWithType('all')} className={page === 'search' ? 'mbn-active' : ''}><span className="mbn-icon">🔍</span><span className="mbn-label">探す</span></button>
-        <button onClick={() => moveTo('ai-teacher')} className={`mbn-center ${page === 'ai-teacher' ? 'mbn-active' : ''}`}><span className="mbn-icon">🧘</span><span className="mbn-label">AI先生</span></button>
+        <button onClick={openAITeacherFromNav} className={`mbn-center ${page === 'ai-teacher' ? 'mbn-active' : ''}`}><span className="mbn-icon">🧘</span><span className="mbn-label">AI先生</span></button>
         <button onClick={() => moveTo('my-page')} className={page === 'my-page' ? 'mbn-active' : ''}><span className="mbn-icon">📋</span><span className="mbn-label">カルテ</span></button>
         <button onClick={() => setMobileNavOpen((v) => !v)}><span className="mbn-icon">☰</span><span className="mbn-label">メニュー</span></button>
       </nav>
