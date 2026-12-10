@@ -23,6 +23,10 @@ export interface PrivacySettings {
   allow_ai_memory: boolean;
   allow_teacher_sharing: boolean;
   allow_sensitive_data_storage: boolean;
+  /** 統計・サービス改善への利用（2026-12 追加。未設定はOFF扱い） */
+  allow_analytics?: boolean;
+  /** AIモデルの学習への利用（2026-12 追加。未設定はOFF扱い） */
+  allow_model_training?: boolean;
   updated_at: string;
 }
 
