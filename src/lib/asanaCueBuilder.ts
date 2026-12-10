@@ -35,10 +35,9 @@ export function buildAsanaCues(entry: PoseCatalogEntry, totalMinutes: number): P
     const halfSec = Math.floor(totalSeconds / 2);
     add({ type: 'voice', displayText: 'まず右側から行います。', speechText: 'まず右側から行います。' });
 
+    // Every first-side instruction is spoken (in order) so the pose is fully explained.
     for (const cue of vg.firstRound) {
-      if (cue.at < halfSec - 5) {
-        add({ type: 'voice', displayText: cue.text, speechText: cue.text, audioKey: cue.audioKey });
-      }
+      add({ type: 'voice', displayText: cue.text, speechText: cue.text, audioKey: cue.audioKey });
     }
 
     if (vg.breathingCue) {
@@ -47,10 +46,12 @@ export function buildAsanaCues(entry: PoseCatalogEntry, totalMinutes: number): P
 
     add({ type: 'voice', displayText: '反対側に変えましょう。今度は左側です。', speechText: '反対側に変えましょう。今度は左側です。', scheduledAtSec: halfSec });
 
+    // scheduledAtSec counts REMAINING seconds: rc.at seconds after the switch is halfSec - rc.at.
+    // (It was halfSec + rc.at, which fired second-side instructions before the switch.)
     const secondRound = vg.secondRound ?? [];
     for (const rc of secondRound) {
-      const at = halfSec + rc.at;
-      if (at < totalSeconds - 15) {
+      const at = halfSec - rc.at;
+      if (at > 16) {
         add({ type: 'voice', displayText: rc.text, speechText: rc.text, audioKey: rc.audioKey, scheduledAtSec: at });
       }
     }
@@ -68,10 +69,9 @@ export function buildAsanaCues(entry: PoseCatalogEntry, totalMinutes: number): P
     return cues;
   }
 
+  // Every instruction of the pose is spoken in order, whatever the practice length.
   for (const cue of vg.firstRound) {
-    if (cue.at < totalSeconds - 35) {
-      add({ type: 'voice', displayText: cue.text, speechText: cue.text, audioKey: cue.audioKey });
-    }
+    add({ type: 'voice', displayText: cue.text, speechText: cue.text, audioKey: cue.audioKey });
   }
 
   if (vg.breathingCue) {

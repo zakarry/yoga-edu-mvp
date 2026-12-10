@@ -54,3 +54,20 @@ test('1分でも、椅子・戦士II・花輪の案内はすべて流れ、戦�
   const warrior = buildAsanaCues(POSE_CATALOG.find((p) => p.id === 'virabhadrasana-2')!, 1).map((c) => c.displayText);
   assert.ok(warrior.some((t) => t.includes('左膝')), '左側の膝の案内がある');
 });
+
+test('どのアーサナも、案内の段がすべて流れ、左右のポーズでは反対側の案内が切り替えの後に流れる', async () => {
+  const { buildAsanaCues } = await import('../src/lib/asanaCueBuilder');
+  const { POSE_CATALOG } = await import('../src/lib/poseCatalog');
+  for (const entry of POSE_CATALOG) {
+    if (entry.type !== 'asana' || !entry.voiceGuide || entry.id === 'vrksasana') continue;
+    const minutes = entry.defaultDurationMin ?? 1;
+    const cues = buildAsanaCues(entry, minutes);
+    const texts = cues.map((c) => c.displayText);
+    for (const c of entry.voiceGuide.firstRound) assert.ok(texts.includes(c.text), `${entry.id}: ${c.text}`);
+    if (entry.bilateral) {
+      const half = Math.floor((minutes * 60) / 2);
+      const second = new Set((entry.voiceGuide.secondRound ?? []).map((c) => c.text));
+      for (const c of cues) if (second.has(c.displayText)) assert.ok((c.scheduledAtSec ?? Infinity) <= half, `${entry.id}: 「${c.displayText}」は切り替えの後`);
+    }
+  }
+});
