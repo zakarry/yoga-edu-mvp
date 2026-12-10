@@ -73,16 +73,19 @@ const BOX_BREATHING_STEPS = [
   { num: '4', title: '4秒止める', body: '次の呼吸の前に、落ち着いて1回区切ります。' },
 ];
 
-export function BoxBreathingExperience() {
-  return <BreathworkExperience entryId="box-breathing" steps={BOX_BREATHING_STEPS} />;
+export function BoxBreathingExperience({ autoStart = true }: { autoStart?: boolean } = {}) {
+  return <BreathworkExperience entryId="box-breathing" steps={BOX_BREATHING_STEPS} autoStart={autoStart} />;
 }
 
 export function BreathworkExperience({
   entryId,
   steps,
+  autoStart = true,
 }: {
   entryId: string;
   steps?: { num: string; title: string; body: string }[];
+  /** false: wait for the 「はじめる」 button instead of playing the guide as soon as it appears */
+  autoStart?: boolean;
 }) {
   const entry = getBreathworkEntry(entryId);
   const [runId, setRunId] = useState(0);
@@ -122,8 +125,8 @@ export function BreathworkExperience({
   const totalDuration = phases.reduce((sum, p) => sum + p.seconds, 0);
 
   useEffect(() => {
-    setRunId(1);
-  }, []);
+    if (autoStart) setRunId(1);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (runId === 0 || phases.length === 0 || !entry) return;
@@ -343,7 +346,7 @@ export function BreathworkExperience({
             className="secondary-button breathing-replay-button"
             onClick={() => { unlockAudioContext(); setRunId((value) => value + 1); }}
           >
-            もう一回やる
+            {runId === 0 ? 'はじめる' : 'もう一回やる'}
           </button>
         </div>
       </div>
@@ -518,7 +521,7 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
               <span className="result-step-badge">呼吸体験</span>
               <h3>今すぐできる呼吸法</h3>
               <p className="result-section-copy">
-                ボックスブリージングは、呼吸のリズムをゆっくりそろえたいときに役立つとされています。自動で1回再生されるので、円の動きに合わせて無理のないペースで試してみてください。
+                ボックスブリージングは、呼吸のリズムをゆっくりそろえたいときに役立つとされています。「はじめる」を押すと音声ガイドが1回流れるので、円の動きに合わせて無理のないペースで試してみてください。
               </p>
             </div>
           </div>
@@ -529,7 +532,7 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
               <h4>ボックスブリージング体験</h4>
             </div>
 
-            <BoxBreathingExperience />
+            <BoxBreathingExperience autoStart={false} />
 
             <p className="breathing-repeat">これを3回繰り返してみましょう。苦しくなる前に止めて大丈夫です。</p>
             <div className="result-cta-row">
