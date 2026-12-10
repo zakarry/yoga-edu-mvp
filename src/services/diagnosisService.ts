@@ -19,6 +19,8 @@ export interface DiagnosisRecord {
   safety_urgency: SafetyUrgency;
   requires_human_review: boolean;
   safety_category: SafetyCategory | null;
+  /** null = saved before 2026-12-10, when this was not recorded */
+  contains_health_data?: boolean | null;
   created_at: string;
 }
 
@@ -34,6 +36,8 @@ export interface SaveDiagnosisParams {
   safety_urgency?: SafetyUrgency;
   requires_human_review?: boolean;
   safety_category?: SafetyCategory | null;
+  /** Whether the saved answers/scores include health information (needs the health consent). */
+  contains_health_data?: boolean;
 }
 
 const SENSITIVE_KEYS = new Set([
@@ -84,6 +88,7 @@ export async function saveDiagnosis(
       safety_urgency: params.safety_urgency ?? 'none',
       requires_human_review: params.requires_human_review ?? false,
       safety_category: params.safety_category ?? null,
+      ...(params.contains_health_data === undefined ? {} : { contains_health_data: params.contains_health_data }),
     })
     .select('*')
     .single();
@@ -126,6 +131,12 @@ export async function getLatestDiagnosis(userId: string): Promise<{ data: Diagno
     .maybeSingle();
   if (error) return { data: null, error: error.message };
   return { data: data as DiagnosisRecord | null, error: null };
+}
+
+export async function deleteAllDiagnoses(userId: string): Promise<{ error: string | null }> {
+  if (!supabase) return { error: '現在クラウド保存を利用できません' };
+  const { error } = await supabase.from('diagnoses').delete().eq('user_id', userId);
+  return { error: error?.message ?? null };
 }
 
 export async function deleteDiagnosis(userId: string, diagnosisId: string): Promise<{ error: string | null }> {

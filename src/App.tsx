@@ -60,6 +60,10 @@ import { SuryaNamaskarExperience } from './components/SuryaNamaskarExperience';
 import { getActiveSequences } from './lib/sequenceCatalog';
 import { saveDiagnosis, getDiagnosisHistory } from './services/diagnosisService';
 import { toStorableDiagnosisInput } from './lib/healthData';
+import { recordConsentEvent, hasConsentDecision } from './lib/consentService';
+import type { PrivacySettings } from './lib/auth';
+import { DiagnosisSavePrompt } from './components/DiagnosisSavePrompt';
+import { SavedRecordsManager } from './components/SavedRecordsManager';
 import { getBreathworkEntry } from './lib/breathworkCatalog';
 
 type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga';
@@ -1316,6 +1320,56 @@ export default function App() {
   };
 
   // Home "AI先生と話す": open the AI先生 page directly on the chat step.
+  // Saves one diagnosis as a new row (never overwrites). Health answers (体の状態, condition-named 目的) are
+  // stored only with the separate health consent; without it, the type and scores saved are computed
+  // without them too, so nothing derived from them is stored.
+  const saveDiagnosisToAccount = async (input: StudentDiagnosisInput, privacy: PrivacySettings) => {
+    if (!auth.user) return;
+    const { storable, containsHealthData } = toStorableDiagnosisInput(input, privacy.allow_sensitive_data_storage === true);
+    await saveDiagnosis(auth.user.id, privacy, {
+      diagnosis_type: 'student',
+      schema_version: STUDENT_FORM_SCHEMA,
+      answers_json: { ...storable } as unknown as Record<string, unknown>,
+      result_type: buildResult(storable, allItems).typeName,
+      score_json: { ...buildWellnessScores(storable) } as unknown as Record<string, unknown>,
+      contains_health_data: containsHealthData,
+    });
+  };
+
+  // Ask once (on the result page) whether to save to the account, if the member has not decided yet.
+  // Members who already turned saving on, or who answered before, are not asked (their settings stay as they are).
+  const [saveDecisionPending, setSaveDecisionPending] = useState(false);
+  useEffect(() => {
+    const userId = auth.user?.id;
+    if (!userId || auth.privacy == null || auth.privacy.save_diagnosis) { setSaveDecisionPending(false); return; }
+    let cancelled = false;
+    void hasConsentDecision(userId, 'store_diagnosis').then((decided) => { if (!cancelled) setSaveDecisionPending(!decided); });
+    return () => { cancelled = true; };
+  }, [auth.user?.id, auth.privacy?.save_diagnosis]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const decideDiagnosisSave = async (save: boolean, includeHealth: boolean) => {
+    if (!auth.user || !auth.privacy) return;
+    const hadHealthAnswers = toStorableDiagnosisInput(diagnosisInput, true).containsHealthData;
+    await recordConsentEvent(auth.user.id, 'store_diagnosis', save, ['diagnosis_result', 'scores', 'answers'], 'diagnosis_prompt');
+    if (save && hadHealthAnswers) await recordConsentEvent(auth.user.id, 'health_data', includeHealth, ['bodyConditions', 'health_goals'], 'diagnosis_prompt');
+    setSaveDecisionPending(false);
+    if (!save) return;
+    const patch: Partial<PrivacySettings> = { save_diagnosis: true, ...(includeHealth ? { allow_sensitive_data_storage: true } : {}) };
+    const { error } = await auth.updatePrivacy(patch);
+    if (error) return;
+    await saveDiagnosisToAccount(diagnosisInput, { ...auth.privacy, ...patch });
+  };
+
+  // After deleting saved diagnoses in カルテ, drop the same records from this device's display too.
+  const forgetDeletedDiagnoses = (deletedAt: string[]) => {
+    setDiagnosisHistory((prev) => {
+      const all = deletedAt.length === 0;
+      const next = all ? [] : prev.filter((rec) => !deletedAt.some((t) => Math.abs(Date.parse(t) - Date.parse(rec.createdAt)) < 120000));
+      persistDiagnosisHistory(next);
+      return next;
+    });
+  };
+
   // Read the member's saved diagnoses so カルテ and ホーム show the same 「今のあなた」 on every device.
   useEffect(() => {
     const userId = auth.user?.id;
@@ -1420,18 +1474,7 @@ export default function App() {
       return next;
     });
 
-    if (auth.user && auth.privacy?.save_diagnosis) {
-      // Health answers (体の状態) are stored only with the separate health consent. Without it, the type and
-      // scores saved to the account are computed without them too, so nothing derived from them is stored.
-      const { storable } = toStorableDiagnosisInput(input, auth.privacy.allow_sensitive_data_storage === true);
-      void saveDiagnosis(auth.user.id, auth.privacy, {
-        diagnosis_type: 'student',
-        schema_version: STUDENT_FORM_SCHEMA,
-        answers_json: { ...storable } as unknown as Record<string, unknown>,
-        result_type: buildResult(storable, allItems).typeName,
-        score_json: { ...buildWellnessScores(storable) } as unknown as Record<string, unknown>,
-      });
-    }
+    if (auth.user && auth.privacy?.save_diagnosis) void saveDiagnosisToAccount(input, auth.privacy);
 
     moveTo('results');
   };
@@ -1984,6 +2027,11 @@ export default function App() {
 
         {page === 'diagnosis' && <DiagnosisForm initialValue={diagnosisInput} onSubmit={handleDiagnosisSubmit} onBackHome={() => moveTo('home')} />}
 
+        {page === 'results' && diagnosisResult && auth.user && saveDecisionPending && (
+          <div className="page-shell">
+            <DiagnosisSavePrompt hasHealthAnswers={toStorableDiagnosisInput(diagnosisInput, true).containsHealthData} onDecide={decideDiagnosisSave} />
+          </div>
+        )}
         {page === 'results' && diagnosisResult && (
           <ResultPage
             result={diagnosisResult}
@@ -2006,7 +2054,7 @@ export default function App() {
             onRestart={() => moveTo('diagnosis')}
             onDetail={setDetailItem}
             onBackHome={() => moveTo('home')}
-            cloudDiagnosisSection={<CloudDiagnosisSection onStartDiagnosis={() => moveTo('diagnosis-v2')} />}
+            cloudDiagnosisSection={<><CloudDiagnosisSection onStartDiagnosis={() => moveTo('diagnosis-v2')} /><SavedRecordsManager onDeleted={forgetDeletedDiagnoses} /></>}
             cloudPracticeSection={<CloudPracticeSection onStartAITeacher={() => moveTo('ai-teacher')} />}
             teachingJourneySection={<MyTeachingJourney onStartTeacherDiagnosis={() => moveTo('teacher-diagnosis')} onOpenProYoga={() => moveTo('pro-yoga')} />}
             myTeacherSection={<MyTeacherSection refreshToken={teacherRelationshipRefresh} />}

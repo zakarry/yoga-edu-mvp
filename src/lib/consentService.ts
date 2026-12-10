@@ -65,3 +65,26 @@ export async function recordConsent(userId: string): Promise<boolean> {
   }
   return true;
 }
+
+// ---- Purpose-by-purpose consent log (consent_events) ----
+// Each grant or withdrawal is appended with its time, items and the privacy-policy version.
+
+export type ConsentPurpose = 'store_diagnosis' | 'store_practice' | 'ai_personalization' | 'health_data' | 'teacher_sharing' | 'analytics' | 'model_training';
+export type ConsentSource = 'diagnosis_prompt' | 'privacy_settings' | 'signup';
+
+export async function recordConsentEvent(userId: string, purpose: ConsentPurpose, granted: boolean, items: string[], source: ConsentSource): Promise<boolean> {
+  if (!supabase) return false;
+  const { error } = await supabase.from('consent_events').insert({
+    user_id: userId, purpose, granted, items, policy_version: CURRENT_PRIVACY_VERSION, source,
+  });
+  if (error) console.error('[consentService] consent_events insert failed:', error.code, error.message);
+  return !error;
+}
+
+/** True when the member has already answered (yes or no) for this purpose, so we do not ask again. */
+export async function hasConsentDecision(userId: string, purpose: ConsentPurpose): Promise<boolean> {
+  if (!supabase) return true;
+  const { data, error } = await supabase.from('consent_events').select('id').eq('user_id', userId).eq('purpose', purpose).limit(1);
+  if (error) return true; // fail closed: never nag when the log cannot be read
+  return (data ?? []).length > 0;
+}

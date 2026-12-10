@@ -1,6 +1,17 @@
 import { useState } from 'react';
 import { useAuth, type PrivacySettings } from '../lib/auth';
 import { isSupabaseConfigured } from '../lib/supabase';
+import { recordConsentEvent, type ConsentPurpose } from '../lib/consentService';
+
+const PURPOSE_OF: Partial<Record<keyof PrivacySettings, ConsentPurpose>> = {
+  save_diagnosis: 'store_diagnosis',
+  save_practice_history: 'store_practice',
+  allow_ai_memory: 'ai_personalization',
+  allow_teacher_sharing: 'teacher_sharing',
+  allow_sensitive_data_storage: 'health_data',
+  allow_analytics: 'analytics',
+  allow_model_training: 'model_training',
+};
 
 const privacyItems: Array<{
   key: keyof PrivacySettings;
@@ -11,6 +22,8 @@ const privacyItems: Array<{
   { key: 'save_practice_history', label: '実践履歴を保存する', description: 'アーサナ・呼吸法・瞑想の実践記録をクラウドに保存します。' },
   { key: 'allow_ai_memory', label: 'AI先生に好みを記憶させる', description: 'AI先生があなたの好みや傾向を記憶し、より合った提案ができるようにします。' },
   { key: 'allow_teacher_sharing', label: 'リアル先生との共有を許可する', description: 'ONにしても現段階で自動共有は行いません。将来、あなたが確認したタイミングでのみ共有します。' },
+  { key: 'allow_analytics', label: '統計・サービス改善への利用を許可する', description: '個人が特定されない形で集計し、Yoga AIの内容や使いやすさの改善に使うことを許可します。' },
+  { key: 'allow_model_training', label: 'AIモデルの学習への利用を許可する', description: 'あなたの記録をAIモデルの学習に使うことを許可します。現在、Yoga AIは会員の記録をAIモデルの学習に使っていません。' },
   { key: 'allow_sensitive_data_storage', label: '身体状態などセンシティブ情報の保存を許可する', description: 'ONにすると、痛み・けが・妊娠・既往症等、入力した身体状態に関する情報をクラウドへ保存することを許可します。気分（実践前後のムード）もこの設定に準じます。OFFの場合、これらの情報はクラウドに保存されません。' },
 ];
 
@@ -106,7 +119,10 @@ export function PrivacySection() {
 
   const toggle = async (key: keyof PrivacySettings) => {
     setSaving(true);
-    await auth.updatePrivacy({ [key]: !auth.privacy![key] });
+    const next = !auth.privacy![key];
+    const { error } = await auth.updatePrivacy({ [key]: next });
+    const purpose = PURPOSE_OF[key];
+    if (!error && purpose) await recordConsentEvent(auth.user!.id, purpose, next, [String(key)], 'privacy_settings');
     setSaving(false);
   };
 

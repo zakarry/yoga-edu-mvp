@@ -10959,3 +10959,9 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 .top-today-main strong { color: #8a5a14; }
 .top-today-meta { margin: 0; font-size: 13px; color: #6b6b6b; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
 .text-link-button { background: none; border: none; padding: 0; color: #4a78a6; text-decoration: underline; font-size: inherit; cursor: pointer; }
+.diagnosis-save-prompt { border: 2px solid #e2a84a; background: #fffaf0; }
+.diagnosis-save-health { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; font-size: 14px; line-height: 1.6; }
+.diagnosis-save-health input { margin-top: 4px; }
+.diagnosis-save-note, .saved-records-message { font-size: 13px; color: #6b6b6b; }
+.saved-records-list { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
+.saved-records-list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; border: 1px solid #e6e6e6; border-radius: 10px; font-size: 14px; }
