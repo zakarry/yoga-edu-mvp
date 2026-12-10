@@ -41,3 +41,16 @@ test('Warrior II switches sides at the halfway point, the same way as the existi
   const sw = buildAsanaCues(e, e.defaultDurationMin).find(c => c.displayText?.startsWith('反対側に変えましょう'));
   assert.equal(sw?.scheduledAtSec, (e.defaultDurationMin * 60) / 2);
 });
+
+test('1分でも、椅子・戦士II・花輪の案内はすべて流れ、戦士IIは左側の案内も流れる', async () => {
+  const { buildAsanaCues } = await import('../src/lib/asanaCueBuilder');
+  const { POSE_CATALOG } = await import('../src/lib/poseCatalog');
+  for (const id of ['utkatasana', 'virabhadrasana-2', 'malasana']) {
+    const entry = POSE_CATALOG.find((p) => p.id === id)!;
+    const texts = buildAsanaCues(entry, entry.defaultDurationMin ?? 1).map((c) => c.displayText);
+    const want = [...entry.voiceGuide.firstRound.map((c) => c.text), ...(entry.bilateral ? (entry.voiceGuide.secondRound ?? []).map((c) => c.text) : [])];
+    for (const t of want) assert.ok(texts.includes(t), `${id}: ${t}`);
+  }
+  const warrior = buildAsanaCues(POSE_CATALOG.find((p) => p.id === 'virabhadrasana-2')!, 1).map((c) => c.displayText);
+  assert.ok(warrior.some((t) => t.includes('左膝')), '左側の膝の案内がある');
+});
