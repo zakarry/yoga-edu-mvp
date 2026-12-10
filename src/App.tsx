@@ -59,6 +59,7 @@ import { MeditationExperience } from './components/MeditationExperience';
 import { SuryaNamaskarExperience } from './components/SuryaNamaskarExperience';
 import { getActiveSequences } from './lib/sequenceCatalog';
 import { saveDiagnosis, getDiagnosisHistory } from './services/diagnosisService';
+import { toStorableDiagnosisInput } from './lib/healthData';
 import { getBreathworkEntry } from './lib/breathworkCatalog';
 
 type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga';
@@ -1420,12 +1421,15 @@ export default function App() {
     });
 
     if (auth.user && auth.privacy?.save_diagnosis) {
+      // Health answers (体の状態) are stored only with the separate health consent. Without it, the type and
+      // scores saved to the account are computed without them too, so nothing derived from them is stored.
+      const { storable } = toStorableDiagnosisInput(input, auth.privacy.allow_sensitive_data_storage === true);
       void saveDiagnosis(auth.user.id, auth.privacy, {
         diagnosis_type: 'student',
         schema_version: STUDENT_FORM_SCHEMA,
-        answers_json: { ...input } as unknown as Record<string, unknown>,
-        result_type: result.typeName,
-        score_json: { ...historyRecord.scores } as unknown as Record<string, unknown>,
+        answers_json: { ...storable } as unknown as Record<string, unknown>,
+        result_type: buildResult(storable, allItems).typeName,
+        score_json: { ...buildWellnessScores(storable) } as unknown as Record<string, unknown>,
       });
     }
 
