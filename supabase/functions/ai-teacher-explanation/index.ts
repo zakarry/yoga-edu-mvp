@@ -354,7 +354,7 @@ async function callLLM(messages: Array<{ role: string; content: string }>): Prom
         model: LLM_MODEL,
         messages,
         max_tokens: 800,
-        temperature: 0.7,
+        temperature: 0.3,
       }),
       signal: controller.signal,
     });
