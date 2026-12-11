@@ -54,3 +54,9 @@ test('ゴルフのページは、ラウンド前に立ったねじり、ラウ�
   const catcow = golf.poses.find(p => p.poseId === 'catcow')!;
   assert.doesNotMatch(catcow.cue, /ひねる背中の動き/);
 });
+
+test('仰向けのねじりは、両膝を曲げる形と片脚を伸ばす形の2つのイラストを持つ', () => {
+  const e = getCatalogEntry('jathara-parivartanasana')!;
+  assert.equal(e.stages?.length, 2);
+  for (const s of e.stages!) assert.ok(existsSync(`public${s.image}`), s.image);
+});

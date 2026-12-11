@@ -960,6 +960,10 @@ export const POSE_CATALOG: PoseCatalogEntry[] = [
     nameEn: 'Supine Twist',
     aliases: ['ジャタラ・パリヴァルタナーサナ', '仰向けのねじり'],
     image: '/pose-jathara-parivartanasana.webp',
+    stages: [
+      { image: '/pose-jathara-parivartanasana.webp', label: '形1：両膝を曲げて倒す', description: '両膝をそろえて曲げたまま横へ倒す。力を抜きやすい、やさしい形。音声ガイドはこの形で案内する' },
+      { image: '/pose-jathara-parivartanasana-one-leg.webp', label: '形2：片脚を伸ばして倒す', description: '片脚を床に伸ばし、もう片方の膝を曲げて反対側へ倒す。日本の教室でよく行う形。どちらか、やりやすい形を選ぶ' },
+    ],
     defaultDurationMin: 1,
     beginnerInstructions: [
       '仰向けに寝て、両腕を肩の高さで左右に広げる。両膝を曲げ、足の裏を床に置く',
@@ -969,7 +973,7 @@ export const POSE_CATALOG: PoseCatalogEntry[] = [
       '力を抜いて、鼻から自然な呼吸を続ける。息は止めない',
     ],
     generalCautions: [
-      '膝は無理に床につけなくてよい。腰に痛みがあるときは、膝を倒す幅を小さくする',
+      '膝は無理に床につけなくてよい。腰に痛みがあるときは、膝を倒す幅を小さくする。片脚を伸ばす形でもよい',
     ],
     voiceGuide: {
       intro: '仰向けのねじりのポーズを始めます。',
