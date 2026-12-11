@@ -10,7 +10,7 @@ test('every sports page links only to practices that exist and are active', () =
   assert.equal(new Set(SPORTS_YOGA_PAGES.map(p => p.id)).size, SPORTS_YOGA_PAGES.length);
   for (const l of Object.values(SPORTS_BREATH_LINKS)) assert.equal(getBreathworkEntry(l.practiceId)?.status, 'active', l.practiceId);
   for (const p of SPORTS_YOGA_PAGES) {
-    assert.equal(p.poses.length, 3, p.id);
+    assert.ok(p.poses.length >= 3, p.id); // ゴルフはラウンド前・後で6つ（2026-12-11 owner 承認）
     for (const pose of p.poses) {
       const e = getCatalogEntry(pose.poseId);
       assert.equal(e?.status, 'active', `${p.id}: ${pose.poseId}`);

@@ -8,16 +8,19 @@
 //   may differ from the baseline; everything else in those outputs is still guarded.
 // - 2026-12-09 (approved by the owner in chat): 椅子のポーズ (utkatasana), 戦士のポーズII
 //   (virabhadrasana-2) and 花輪のポーズ (malasana), with owner-supplied illustrations.
+// - 2026-12-11 (approved by the owner in chat: 「お願い」): three twists for the golf page —
+//   ねじった椅子のポーズ, 半分の魚の王のポーズ (YK-0252) and 仰向けのねじりのポーズ, with owner-supplied illustrations.
 import { readFileSync } from 'node:fs';
 import { revertApprovedResultPageEdits } from './approvedResultPageEdits';
 import { revertApprovedIntentEdits } from './approvedIntentEdits';
 
-export const APPROVED_NEW_PRACTICE_IDS: ReadonlyArray<string> = ['kumbhaka-intro', 'utkatasana', 'virabhadrasana-2', 'malasana'];
+export const APPROVED_NEW_PRACTICE_IDS: ReadonlyArray<string> = ['kumbhaka-intro', 'utkatasana', 'virabhadrasana-2', 'malasana', 'parivrtta-utkatasana', 'ardha-matsyendrasana', 'jathara-parivartanasana'];
 export const APPROVED_NEW_BREATH = { total: 1, active: 1 };
-export const APPROVED_NEW_ASANA = { total: 3, active: 3 };
+export const APPROVED_NEW_ASANA = { total: 6, active: 6 };
 
 const KUMBHAKA_BLOCK = readFileSync(new URL('./approved-kumbhaka-intro.block.txt', import.meta.url), 'utf8');
 const STRONG_ASANAS_BLOCK = readFileSync(new URL('./approved-strong-asanas.block.txt', import.meta.url), 'utf8');
+const TWISTS_BLOCK = readFileSync(new URL('./approved-twists.block.txt', import.meta.url), 'utf8');
 
 // The optional `cautions` field lets a breathwork entry fill the existing 注意 row;
 // entries without it keep the previous empty value, so their outputs are unchanged.
@@ -64,7 +67,7 @@ export const APPROVED_OUTPUT_HASHES: Readonly<Record<string, string>> = {
 export function revertApprovedPracticeAdditions(path: string, source: string): string {
   if (path === 'src/lib/asanaCueBuilder.ts') return ASANA_CUE_BUILDER_EDITS.reduce((src, [approved, original]) => src.replace(approved, original), source);
   if (path === 'src/lib/breathworkCatalog.ts') return source.replace(KUMBHAKA_BLOCK, '').replace(CAUTIONS_ARRAY, '').replace(...CAUTIONS_FIELD);
-  if (path === 'src/lib/poseCatalog.ts') return source.replace(STRONG_ASANAS_BLOCK, '').replace(...CAUTIONS_MAPPING);
+  if (path === 'src/lib/poseCatalog.ts') return source.replace(TWISTS_BLOCK, '').replace(STRONG_ASANAS_BLOCK, '').replace(...CAUTIONS_MAPPING);
   if (path === 'src/components/ResultPage.tsx') return revertApprovedResultPageEdits(source);
   if (path === 'src/services/safetyAndIntent.ts') return revertApprovedIntentEdits(source);
   return source;

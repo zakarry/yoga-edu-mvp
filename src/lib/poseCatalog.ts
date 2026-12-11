@@ -844,6 +844,170 @@ export const POSE_CATALOG: PoseCatalogEntry[] = [
     },
     status: 'active',
   },
+  {
+    id: 'parivrtta-utkatasana',
+    type: 'asana',
+    nameJa: 'ねじった椅子のポーズ',
+    nameSanskrit: 'Parivrtta Utkatasana',
+    nameEn: 'Revolved Chair Pose',
+    aliases: ['パリヴリッタ・ウトゥカターサナ', 'ねじりの椅子のポーズ'],
+    image: '/pose-parivrtta-utkatasana.webp',
+    defaultDurationMin: 1,
+    beginnerInstructions: [
+      '両足をそろえて立ち、足の指を広げて床をとらえる。息を吐きながら膝を曲げ、椅子のポーズになる',
+      '胸の前で手を合わせ、息を吸って背すじを長く伸ばす。息を吐きながら、みぞおちから右へひねり、左ひじを右膝の外側にかける。左右の膝の位置をそろえ、足の裏で床を押す。反対側も同じ時間行う',
+    ],
+    breathingInstructions: [
+      '吸う息で背すじを伸ばし、吐く息でひねる。息は止めない',
+    ],
+    generalCautions: [
+      '腰からねじらず、みぞおちから上をひねる。ひじが膝にかからないときは、胸の前で手を合わせたままでよい。膝や腰に痛みがあるときは浅く曲げ、小さくひねる',
+    ],
+    voiceGuide: {
+      intro: 'ねじった椅子のポーズを始めます。',
+      // 1分（左右30秒ずつ）でも全部が流れるよう、各段の at は案内の順番だけを表す小さな値にする。
+      firstRound: [
+        { at: 0, text: '両足をそろえ、足の指で床をとらえます。息をはきながら膝を曲げ、椅子のポーズになります。' },
+        { at: 5, text: '胸の前で手を合わせ、息を吸って背すじを長く伸ばします。' },
+        { at: 10, text: '息をはきながら、みぞおちから右へひねり、左ひじを右膝の外側にかけます。' },
+      ],
+      secondRound: [
+        { at: 0, text: '正面に戻り、息を吸って背すじを伸ばします。' },
+        { at: 6, text: '息をはきながら、みぞおちから左へひねり、右ひじを左膝の外側にかけます。' },
+        { at: 12, text: '左右の膝の位置をそろえ、足の裏で床を押して、自然な呼吸を続けます。' },
+      ],
+      breathingCue: '苦しくなければ、鼻からゆっくり吸って、鼻から吐きます。',
+      breathingCueAudioKey: 'voice-nose-breath-v2',
+      breathingReminderCue: '呼吸は止めず、無理のない範囲で鼻呼吸を続けましょう。',
+      completion: 'お疲れさまでした。',
+    },
+    bilateral: { sides: ['right', 'left'], switchAtRemainingSec: 30 },
+    planner: {
+      beginnerFriendly: true,
+      gentleAllowed: false,
+      intensity: 'medium',
+      advancedBalance: false,
+      deepRange: false,
+      highLoad: true,
+      transitionComplexity: 'medium',
+    },
+    knowledge: {
+      verified: false,
+      professionalYogaRelated: null,
+    },
+    status: 'active',
+  },
+  {
+    id: 'ardha-matsyendrasana',
+    type: 'asana',
+    nameJa: '半分の魚の王のポーズ',
+    nameSanskrit: 'Ardha Matsyendrasana',
+    nameEn: 'Half Lord of the Fishes Pose',
+    aliases: ['アルダ・マッツェンドラーサナ', 'アルダ・マツィエンドラーサナ', '半分の背骨をねじるポーズ'],
+    image: '/pose-ardha-matsyendrasana.webp',
+    defaultDurationMin: 1,
+    beginnerInstructions: [
+      '脚を前に伸ばし、背すじをまっすぐにして床に座る。左膝を曲げ、左のかかとを右のお尻の横に置く（むずかしいときは左脚は伸ばしたままでよい）',
+      '右足を左膝の外側に置き、左手を右膝に、右手を後ろの床につく。腰、肩、首の順に右へひねり、背骨はまっすぐに保つ。戻るときは息を吐きながら、後ろの手、腰、胸、首の順に正面へ戻し、反対側も同じ時間行う',
+    ],
+    breathingInstructions: [
+      '穏やかで長い呼吸を続ける。息は止めない',
+    ],
+    generalCautions: [
+      '背骨をまっすぐに保ち、反動をつけて深くねじらない。腰や背中、膝に痛みがあるときは行わない',
+    ],
+    voiceGuide: {
+      intro: '半分の魚の王のポーズを始めます。',
+      // 1分（左右30秒ずつ）でも全部が流れるよう、各段の at は案内の順番だけを表す小さな値にする。
+      firstRound: [
+        { at: 0, text: '脚を前に伸ばして座ります。左膝を曲げ、左のかかとを右のお尻の横に置きます。' },
+        { at: 5, text: '右足を左膝の外側に置き、左手を右膝に、右手を後ろの床につきます。' },
+        { at: 10, text: '息を吸って背すじを伸ばし、息をはきながら、腰、肩、首の順に右へひねります。' },
+      ],
+      secondRound: [
+        { at: 0, text: '息をはきながら、後ろの手、腰、胸、首の順に正面へ戻ります。脚を組みかえ、右のかかとを左のお尻の横に置きます。' },
+        { at: 6, text: '左足を右膝の外側に置き、右手を左膝に、左手を後ろの床につきます。' },
+        { at: 12, text: '息をはきながら左へひねり、背骨をまっすぐに保って、穏やかな呼吸を続けます。' },
+      ],
+      breathingCue: '苦しくなければ、鼻からゆっくり吸って、鼻から吐きます。',
+      breathingCueAudioKey: 'voice-nose-breath-v2',
+      breathingReminderCue: '呼吸は止めず、無理のない範囲で鼻呼吸を続けましょう。',
+      completion: 'お疲れさまでした。',
+    },
+    bilateral: { sides: ['right', 'left'], switchAtRemainingSec: 30 },
+    planner: {
+      beginnerFriendly: true,
+      gentleAllowed: false,
+      intensity: 'low',
+      advancedBalance: false,
+      deepRange: false,
+      highLoad: false,
+      transitionComplexity: 'medium',
+    },
+    knowledge: {
+      knowledgeMasterId: 'YK-0252',
+      zukanSlug: 'yk-0252',
+      verified: true,
+      professionalYogaRelated: null,
+    },
+    status: 'active',
+  },
+  {
+    id: 'jathara-parivartanasana',
+    type: 'asana',
+    nameJa: '仰向けのねじりのポーズ',
+    nameSanskrit: 'Jathara Parivartanasana',
+    nameEn: 'Supine Twist',
+    aliases: ['ジャタラ・パリヴァルタナーサナ', '仰向けのねじり'],
+    image: '/pose-jathara-parivartanasana.webp',
+    stages: [
+      { image: '/pose-jathara-parivartanasana.webp', label: '形1：両膝を曲げて倒す', description: '両膝をそろえて曲げたまま横へ倒す。力を抜きやすい、やさしい形。音声ガイドはこの形で案内する' },
+      { image: '/pose-jathara-parivartanasana-one-leg.webp', label: '形2：片脚を伸ばして倒す', description: '片脚を床に伸ばし、もう片方の膝を曲げて反対側へ倒す。日本の教室でよく行う形。どちらか、やりやすい形を選ぶ' },
+    ],
+    defaultDurationMin: 1,
+    beginnerInstructions: [
+      '仰向けに寝て、両腕を肩の高さで左右に広げる。両膝を曲げ、足の裏を床に置く',
+      '息を吐きながら、両膝をそろえたまま右へ倒し、顔は左に向ける。肩を床につけたまま、重さを床にあずける。息を吸いながら膝を中央に戻し、反対側も同じ時間行う',
+    ],
+    breathingInstructions: [
+      '力を抜いて、鼻から自然な呼吸を続ける。息は止めない',
+    ],
+    generalCautions: [
+      '膝は無理に床につけなくてよい。腰に痛みがあるときは、膝を倒す幅を小さくする。片脚を伸ばす形でもよい',
+    ],
+    voiceGuide: {
+      intro: '仰向けのねじりのポーズを始めます。',
+      // 1分（左右30秒ずつ）でも全部が流れるよう、各段の at は案内の順番だけを表す小さな値にする。
+      firstRound: [
+        { at: 0, text: '仰向けに寝て、両腕を肩の高さで左右に広げます。両膝を曲げ、足の裏を床に置きます。' },
+        { at: 5, text: '息をはきながら、両膝をそろえたまま右へ倒し、顔は左に向けます。' },
+        { at: 10, text: '肩を床につけたまま、重さを床にあずけて、自然な呼吸を続けます。' },
+      ],
+      secondRound: [
+        { at: 0, text: '息を吸いながら膝を中央に戻し、息をはきながら左へ倒して、顔は右に向けます。' },
+        { at: 8, text: '肩を床につけたまま、力を抜いて、自然な呼吸を続けます。' },
+      ],
+      breathingCue: '苦しくなければ、鼻からゆっくり吸って、鼻から吐きます。',
+      breathingCueAudioKey: 'voice-nose-breath-v2',
+      breathingReminderCue: '呼吸は止めず、無理のない範囲で鼻呼吸を続けましょう。',
+      completion: 'お疲れさまでした。',
+    },
+    bilateral: { sides: ['right', 'left'], switchAtRemainingSec: 30 },
+    planner: {
+      beginnerFriendly: true,
+      gentleAllowed: false,
+      intensity: 'low',
+      advancedBalance: false,
+      deepRange: false,
+      highLoad: false,
+      transitionComplexity: 'low',
+    },
+    knowledge: {
+      verified: false,
+      professionalYogaRelated: null,
+    },
+    status: 'active',
+  },
 ];
 
 const CATALOG_BY_ID: Record<string, PoseCatalogEntry> = {};
