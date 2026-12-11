@@ -64,6 +64,9 @@ interface ResultPageProps {
   onOpenPoseGuide: (poseId: string | null) => void;
   onOpenBreathworkGuide: (entryId: string) => void;
   onDetail: (item: SearchItem) => void;
+  /** 診断の②「このあと、したいこと」: self / teacher / learn / teach */
+  intents?: string[];
+  onOpenTeacherDiagnosis?: () => void;
 }
 
 const BOX_BREATHING_STEPS = [
@@ -405,7 +408,7 @@ export function BreathworkExperience({
   );
 }
 
-export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch, onBackHome, onOpenMyPage, onOpenProYoga, onOpenAITeacher, onOpenPoseGuide, onOpenBreathworkGuide, onDetail }: ResultPageProps) {
+export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch, onBackHome, onOpenMyPage, onOpenProYoga, onOpenAITeacher, onOpenPoseGuide, onOpenBreathworkGuide, onDetail, intents, onOpenTeacherDiagnosis }: ResultPageProps) {
   const pose = result.recommendedYogaPose;
   const resolution = pose.resolution ?? resolveYogaKnowledge({
     nameJa: pose.title,
@@ -416,6 +419,8 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
   const catalogId = resolution.catalogId ?? (pose.poseId && (getBreathworkEntry(pose.poseId) || getCatalogEntry(pose.poseId) || getMeditationEntry(pose.poseId)) ? pose.poseId : null);
   const poseAvailable = pose.poseId != null && catalogId != null;
   const hasListings = result.allRecommendedItems.length > 0;
+  // Teachers and schools are shown to people who asked for them in ② (and to older results without ②).
+  const wantsTeacher = !intents || intents.length === 0 || intents.includes('teacher');
   const hasKnowledge = resolution.status === 'exact' || resolution.status === 'high_confidence';
   const isAsana = pose.type === 'asana';
   const isPranayama = pose.type === 'pranayama';
@@ -595,7 +600,20 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
         </section>
       )}
 
-      {!hasListings && (
+      {!wantsTeacher && (
+        <section className="panel result-section" data-testid="result-teacher-later">
+          <div className="result-section-heading">
+            <span className="result-step-badge">教室・先生</span>
+            <h3>先生や教室を探したくなったら</h3>
+            <p className="result-section-copy">今回は「先生・教室を探したい」を選んでいないので、おすすめは出していません。探したくなったら、いつでも「探す」から見られます。</p>
+          </div>
+          <div className="pro-yoga-guide-actions">
+            <button type="button" className="secondary-button" onClick={onOpenSearch}>先生・教室を探す</button>
+          </div>
+        </section>
+      )}
+
+      {wantsTeacher && !hasListings && (
         <section className="panel result-section">
           <div className="result-section-heading">
             <span className="result-step-badge">教室・先生</span>
@@ -605,7 +623,7 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
         </section>
       )}
 
-      {hasListings && (<>
+      {wantsTeacher && hasListings && (<>
       {/* 3. おすすめスクール */}
       <CardList
         title="おすすめスクール"
@@ -662,11 +680,24 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
           </div>
         </div>
         <div className="pro-yoga-guide-actions">
-          <button className={result.shouldHighlightProYoga ? 'gold-button' : 'secondary-button'} onClick={onOpenProYoga}>
+          <button className={result.shouldHighlightProYoga || intents?.includes('learn') ? 'gold-button' : 'secondary-button'} onClick={onOpenProYoga}>
             プロYoga検定を見る
           </button>
         </div>
       </section>
+
+      {intents?.includes('teach') && onOpenTeacherDiagnosis && (
+        <section className="panel result-section" data-testid="result-teach">
+          <div className="result-section-heading">
+            <span className="result-step-badge">教える人へ</span>
+            <h3>講師診断</h3>
+            <p className="result-section-copy">指導の強みと、これから伸ばすところを見る診断です。</p>
+          </div>
+          <div className="pro-yoga-guide-actions">
+            <button type="button" className="secondary-button" onClick={onOpenTeacherDiagnosis}>講師診断を受ける</button>
+          </div>
+        </section>
+      )}
 
       {/* 国際対応 */}
       {result.shouldShowInternationalSupport && (
