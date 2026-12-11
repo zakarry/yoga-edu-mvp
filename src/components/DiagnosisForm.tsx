@@ -67,7 +67,10 @@ export function DiagnosisForm({ initialValue, onSubmit, onBackHome, onOpenTeache
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    onSubmit({ ...form, intents });
+    // 「どこで習いたいか」 is only asked of people looking for a teacher. Someone who chose ② but not
+    // 先生・教室を探したい never saw it, so its default (スクールに通いたい) must not count as their answer.
+    const notLookingForTeacher = intents.length > 0 && !intents.includes('teacher');
+    onSubmit({ ...form, intents, ...(notLookingForTeacher ? { participationModes: [] } : {}) });
   };
 
   return (

@@ -37,3 +37,13 @@ for (const [label, picks, teacherLater, teach] of [
     await expect(page.getByTestId('result-teach')).toHaveCount(teach ? 1 : 0);
   });
 }
+
+test('先生探しを選ばなかった人は、見ていない「どこで習いたいか」の初期値が答えとして残らない', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '無料AI診断を始める' }).first().click();
+  await page.locator('[data-intent="self"]').click();
+  await page.getByRole('button', { name: '診断結果を見る' }).click();
+  const rec = await page.evaluate(() => JSON.parse(localStorage.getItem('yoga-japan-diagnosis-history-v1') || '[]')[0]);
+  expect(rec.input.participationModes).toEqual([]);
+  expect(rec.result.typeName).not.toContain('スクール');
+});
