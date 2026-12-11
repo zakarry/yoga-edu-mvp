@@ -33,3 +33,20 @@ export function DiagnosisSavePrompt({ hasHealthAnswers, onDecide }: {
     </section>
   );
 }
+
+/**
+ * Shown on the result page to people who are not logged in. Logging in brings them back to this
+ * result, where the save question above is asked (or, if they already save, it is saved).
+ */
+export function DiagnosisLoginToSaveCard({ onLogin }: { onLogin: () => void }) {
+  return (
+    <section className="panel result-section diagnosis-save-prompt" data-testid="diagnosis-login-to-save">
+      <h3>この結果をカルテに残しませんか？</h3>
+      <p>LINEなどで無料ログインすると、この結果をmyYOGAカルテに残せます。次に診断したとき前回との変化が分かり、別のスマホからも同じ記録が見られます。保存するかどうかは、ログインしたあとで選べます。</p>
+      <div className="hero-actions">
+        <button type="button" className="primary-button" onClick={onLogin}>ログインして残す</button>
+      </div>
+      <p className="diagnosis-save-note">ログインしなくても、この結果はこのスマホの中には残ります。</p>
+    </section>
+  );
+}

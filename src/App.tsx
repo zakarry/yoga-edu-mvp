@@ -63,7 +63,7 @@ import { toStorableDiagnosisInput } from './lib/healthData';
 import { explainScores, SCORE_GROW_HINTS } from './lib/scoreExplain';
 import { recordConsentEvent, hasConsentDecision } from './lib/consentService';
 import type { PrivacySettings } from './lib/auth';
-import { DiagnosisSavePrompt } from './components/DiagnosisSavePrompt';
+import { DiagnosisSavePrompt, DiagnosisLoginToSaveCard } from './components/DiagnosisSavePrompt';
 import { SavedRecordsManager } from './components/SavedRecordsManager';
 import { getBreathworkEntry } from './lib/breathworkCatalog';
 
@@ -1361,6 +1361,31 @@ export default function App() {
     await saveDiagnosisToAccount(diagnosisInput, { ...auth.privacy, ...patch });
   };
 
+  // 「ログインして残す」: remember which result to come back to; after login, reopen it so the save question
+  // (or, for members who already save, the save itself) applies to that result.
+  const PENDING_SAVE_KEY = 'yogai-pending-diagnosis-save-v1';
+  const startLoginToSave = () => {
+    const latest = diagnosisHistory[0];
+    if (latest) {
+      try { localStorage.setItem(PENDING_SAVE_KEY, JSON.stringify({ id: latest.id, at: Date.now() })); } catch { /* storage unavailable */ }
+    }
+    setAuthOpenSignal((v) => v + 1);
+  };
+  useEffect(() => {
+    if (!auth.user || auth.privacy == null) return;
+    let pending: { id?: string; at?: number } | null = null;
+    try { pending = JSON.parse(localStorage.getItem(PENDING_SAVE_KEY) || 'null'); } catch { pending = null; }
+    if (!pending) return;
+    try { localStorage.removeItem(PENDING_SAVE_KEY); } catch { /* ignore */ }
+    if (!pending.at || Date.now() - pending.at > 24 * 60 * 60 * 1000) return;
+    const record = diagnosisHistory.find((r) => r.id === pending!.id);
+    if (!record) return;
+    setDiagnosisInput(record.input);
+    setDiagnosisResult(record.result);
+    moveTo('results');
+    if (auth.privacy.save_diagnosis) void saveDiagnosisToAccount(record.input, auth.privacy);
+  }, [auth.user?.id, auth.privacy == null]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // After deleting saved diagnoses in カルテ, drop the same records from this device's display too.
   const forgetDeletedDiagnoses = (deletedAt: string[]) => {
     setDiagnosisHistory((prev) => {
@@ -2036,6 +2061,11 @@ export default function App() {
 
         {page === 'diagnosis' && <DiagnosisForm initialValue={diagnosisInput} onSubmit={handleDiagnosisSubmit} onBackHome={() => moveTo('home')} onOpenTeacherDiagnosis={() => moveTo('teacher-diagnosis')} />}
 
+        {page === 'results' && diagnosisResult && !auth.user && isSupabaseConfigured && (
+          <div className="page-shell">
+            <DiagnosisLoginToSaveCard onLogin={startLoginToSave} />
+          </div>
+        )}
         {page === 'results' && diagnosisResult && auth.user && saveDecisionPending && (
           <div className="page-shell">
             <DiagnosisSavePrompt hasHealthAnswers={toStorableDiagnosisInput(diagnosisInput, true).containsHealthData} onDecide={decideDiagnosisSave} />
