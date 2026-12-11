@@ -120,6 +120,20 @@ export const SPORTS_YOGA_PAGES: SportsYogaPage[] = [
     kumbhaka: 'Box Breathing。ショット前のルーティンに1〜2回取り入れ、息を保つ間で呼吸のリズムを一定にします。',
     meditation: 'まず数息観で、次の1打の前に心を一点に集めます。次に、前のミスや結果への想念が浮かんでも評価せずに流し、目撃者として眺めます。',
     meditationLink: SUSOKU,
+    voice: {
+      title: 'トッププロの言葉 — リディア・コ',
+      text: '世界ランキング1位を経験したリディア・コは、2019年シーズンを前にしたオフにヨガを始めました。自分にとってヨガでいちばん大きいのは瞑想の部分で、ヨガの1時間は心が自由になる時間だ——と語っています。',
+      sourceLabel: 'LPGA.com（2019年シーズン開幕前の記事）',
+      sourceHref: 'https://www.lpga.com/news/2019-yoga-helps-ko-find-quiet-time-in-new-year',
+    },
+    field: {
+      title: '「ゴルファーのためのヨガ」を広めた人',
+      text: 'ゴルファーで認定ヨガ指導者のキャサリン・ロバーツは、「Yoga for Golfers」というプログラムをつくり、アメリカのゴルフチャンネルで同じ名前の番組のホストを務めました。2004年には本『Yoga for Golfers』を出し、ゴルファー向けに選んだポーズ、呼吸のしかた、心を静める方法、イメージの使い方を1冊にまとめています。ゴルフチャンネルのコラムでも、この本の呼吸の章を紹介しています。',
+      sources: [
+        { label: 'Apple Books『Yoga for Golfers』（Katherine Roberts）', href: 'https://books.apple.com/us/book/yoga-for-golfers/id530388025' },
+        { label: 'Golf Channel（Katherine Roberts「Breathing Awareness」）', href: 'https://www.golfchannel.com/news/article-katherine-roberts-breathing-awareness' },
+      ],
+    },
   },
   {
     id: 'running',
