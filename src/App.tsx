@@ -2059,6 +2059,8 @@ export default function App() {
             onOpenPoseGuide={(poseId) => { setAiTeacherInitialPoseId(poseId); moveTo('ai-teacher'); }}
             onOpenBreathworkGuide={(entryId) => { setBreathworkEntryId(entryId); moveTo('breathwork-practice'); }}
             onDetail={setDetailItem}
+            intents={(diagnosisHistory[0]?.input ?? diagnosisInput).intents}
+            onOpenTeacherDiagnosis={() => moveTo('teacher-diagnosis')}
           />
         )}
 
