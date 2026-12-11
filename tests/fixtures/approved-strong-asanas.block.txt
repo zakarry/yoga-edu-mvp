@@ -19,14 +19,15 @@
     ],
     voiceGuide: {
       intro: '椅子のポーズを始めます。',
+      introAudioKey: 'voice-utkatasana-start',
       firstRound: [
-        { at: 0, text: '両足をそろえ、足の指で床をとらえます。' },
-        { at: 5, text: '息をはきながら、椅子に座るように膝を曲げます。' },
-        { at: 10, text: '両腕を上に伸ばし、足の裏で床を押します。' },
+        { at: 0, text: '両足をそろえ、足の指で床をとらえます。', audioKey: 'voice-utkatasana-1' },
+        { at: 5, text: '息をはきながら、椅子に座るように膝を曲げます。', audioKey: 'voice-utkatasana-2' },
+        { at: 10, text: '両腕を上に伸ばし、足の裏で床を押します。', audioKey: 'voice-utkatasana-3' },
       ],
       secondRound: [
-        { at: 0, text: 'もう一度、足の裏で床を押して姿勢を整えます。' },
-        { at: 10, text: '無理のない深さで、自然な呼吸を続けます。' },
+        { at: 0, text: 'もう一度、足の裏で床を押して姿勢を整えます。', audioKey: 'voice-utkatasana-r1' },
+        { at: 10, text: '無理のない深さで、自然な呼吸を続けます。', audioKey: 'voice-utkatasana-r2' },
       ],
       breathingCue: '苦しくなければ、鼻からゆっくり吸って、鼻から吐きます。',
       breathingCueAudioKey: 'voice-nose-breath-v2',
@@ -71,16 +72,17 @@
     ],
     voiceGuide: {
       intro: '戦士のポーズを始めます。',
+      introAudioKey: 'voice-virabhadra2-start',
       // 1分（左右30秒ずつ）でも全部が流れるよう、各段の at は案内の順番だけを表す小さな値にする。
       firstRound: [
-        { at: 0, text: '足を大きく開き、右足を外に向けます。左足のつま先は少し内側に向けます。' },
-        { at: 5, text: '息をはきながら、右膝を足首の上まで曲げます。' },
-        { at: 10, text: '両腕を床と平行に左右へ伸ばし、右手の先を見ます。' },
+        { at: 0, text: '足を大きく開き、右足を外に向けます。左足のつま先は少し内側に向けます。', audioKey: 'voice-virabhadra2-1' },
+        { at: 5, text: '息をはきながら、右膝を足首の上まで曲げます。', audioKey: 'voice-virabhadra2-2' },
+        { at: 10, text: '両腕を床と平行に左右へ伸ばし、右手の先を見ます。', audioKey: 'voice-virabhadra2-3' },
       ],
       secondRound: [
-        { at: 0, text: '左足を外に向け、右足のつま先は少し内側に向けます。息をはきながら、左膝を足首の上まで曲げます。' },
-        { at: 6, text: '両腕を左右に伸ばし、左手の先を見ます。' },
-        { at: 12, text: '両足の裏で床を押し、自然な呼吸を続けます。' },
+        { at: 0, text: '左足を外に向け、右足のつま先は少し内側に向けます。息をはきながら、左膝を足首の上まで曲げます。', audioKey: 'voice-virabhadra2-r1' },
+        { at: 6, text: '両腕を左右に伸ばし、左手の先を見ます。', audioKey: 'voice-virabhadra2-r2' },
+        { at: 12, text: '両足の裏で床を押し、自然な呼吸を続けます。', audioKey: 'voice-virabhadra2-r3' },
       ],
       breathingCue: '苦しくなければ、鼻からゆっくり吸って、鼻から吐きます。',
       breathingCueAudioKey: 'voice-nose-breath-v2',
@@ -124,16 +126,17 @@
     ],
     voiceGuide: {
       intro: '花輪のポーズを始めます。',
+      introAudioKey: 'voice-malasana-start',
       // 1分でも全部が流れるよう、at は案内の順番だけを表す小さな値にする。
       firstRound: [
-        { at: 0, text: '足を広めに開き、つま先を少し外に向けます。' },
-        { at: 4, text: '息をはきながら、ゆっくり深くしゃがみます。' },
-        { at: 8, text: '胸の前で手を合わせ、肘で膝の内側をやさしく押します。' },
-        { at: 12, text: '足の裏全体で床をとらえ、背すじを伸ばします。' },
+        { at: 0, text: '足を広めに開き、つま先を少し外に向けます。', audioKey: 'voice-malasana-1' },
+        { at: 4, text: '息をはきながら、ゆっくり深くしゃがみます。', audioKey: 'voice-malasana-2' },
+        { at: 8, text: '胸の前で手を合わせ、肘で膝の内側をやさしく押します。', audioKey: 'voice-malasana-3' },
+        { at: 12, text: '足の裏全体で床をとらえ、背すじを伸ばします。', audioKey: 'voice-malasana-4' },
       ],
       secondRound: [
-        { at: 0, text: 'もう一度、背すじを伸ばしましょう。' },
-        { at: 10, text: '足の裏全体で床をとらえ、自然な呼吸を続けます。' },
+        { at: 0, text: 'もう一度、背すじを伸ばしましょう。', audioKey: 'voice-malasana-r1' },
+        { at: 10, text: '足の裏全体で床をとらえ、自然な呼吸を続けます。', audioKey: 'voice-malasana-r2' },
       ],
       breathingCue: '苦しくなければ、鼻からゆっくり吸って、鼻から吐きます。',
       breathingCueAudioKey: 'voice-nose-breath-v2',

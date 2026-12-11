@@ -54,20 +54,24 @@ const ASANA_CUE_BUILDER_EDITS: ReadonlyArray<readonly [string, string]> = [
   ["    // Every first-side instruction is spoken (in order) so the pose is fully explained.\n    for (const cue of vg.firstRound) {\n      add({ type: 'voice', displayText: cue.text, speechText: cue.text, audioKey: cue.audioKey });\n    }", "    for (const cue of vg.firstRound) {\n      if (cue.at < halfSec - 5) {\n        add({ type: 'voice', displayText: cue.text, speechText: cue.text, audioKey: cue.audioKey });\n      }\n    }"],
   ["    // scheduledAtSec counts REMAINING seconds: rc.at seconds after the switch is halfSec - rc.at.\n    // (It was halfSec + rc.at, which fired second-side instructions before the switch.)\n    const secondRound = vg.secondRound ?? [];\n    for (const rc of secondRound) {\n      const at = halfSec - rc.at;\n      if (at > 16) {", "    const secondRound = vg.secondRound ?? [];\n    for (const rc of secondRound) {\n      const at = halfSec + rc.at;\n      if (at < totalSeconds - 15) {"],
   ["  // Every instruction of the pose is spoken in order, whatever the practice length.\n  for (const cue of vg.firstRound) {\n    add({ type: 'voice', displayText: cue.text, speechText: cue.text, audioKey: cue.audioKey });\n  }", "  for (const cue of vg.firstRound) {\n    if (cue.at < totalSeconds - 35) {\n      add({ type: 'voice', displayText: cue.text, speechText: cue.text, audioKey: cue.audioKey });\n    }\n  }"],
+  // 2026-12-11 (owner: 「はい」 to recording the missing voices): the two side-switch lines play recorded audio.
+  ["    add({ type: 'voice', displayText: 'まず右側から行います。', speechText: 'まず右側から行います。', audioKey: 'voice-right-side-first' });", "    add({ type: 'voice', displayText: 'まず右側から行います。', speechText: 'まず右側から行います。' });"],
+  ["    add({ type: 'voice', displayText: '反対側に変えましょう。今度は左側です。', speechText: '反対側に変えましょう。今度は左側です。', audioKey: 'voice-switch-to-left', scheduledAtSec: halfSec });", "    add({ type: 'voice', displayText: '反対側に変えましょう。今度は左側です。', speechText: '反対側に変えましょう。今度は左側です。', scheduledAtSec: halfSec });"],
 ];
 
 /** Practice outputs that changed with the edit above: the previously skipped instructions are now spoken. */
 export const APPROVED_OUTPUT_HASHES: Readonly<Record<string, string>> = {
   'uttanasana': 'f64df59310519735ff1968bea70e6650fec419504cc1fc20a70757a5e77c02d0',
-  'setu-bandhasana': 'f06aa4802979069ec9d9a3b0518f472588e870871f1bc394da9085d23d763d54',
+  'setu-bandhasana': '17511f9789782ff8fefecb630ac8958f2029f56de247d07db6ec0f59b7c57164',
   'bhujangasana': 'f6b93e1f0b2417b3592e3c56de3e8f8710e04ca3d896ad3a668012de18148a81',
-  'trikonasana': 'f2f2d19749441b4f128d064eb3ad83d2fba659813a0113d109368ed87654ba88',
+  'trikonasana': 'ab5beb95b1d186fd8adc5f289dc21861189c8527872dcb61c4316d0a028e0edf',
 };
 
 export function revertApprovedPracticeAdditions(path: string, source: string): string {
   if (path === 'src/lib/asanaCueBuilder.ts') return ASANA_CUE_BUILDER_EDITS.reduce((src, [approved, original]) => src.replace(approved, original), source);
   if (path === 'src/lib/breathworkCatalog.ts') return source.replace(KUMBHAKA_BLOCK, '').replace(CAUTIONS_ARRAY, '').replace(...CAUTIONS_FIELD);
-  if (path === 'src/lib/poseCatalog.ts') return source.replace(TWISTS_BLOCK, '').replace(STRONG_ASANAS_BLOCK, '').replace(...CAUTIONS_MAPPING);
+  // 2026-12-11: 橋のポーズ's last unrecorded line now plays its recording (voice-setu-hold).
+  if (path === 'src/lib/poseCatalog.ts') return source.replace(TWISTS_BLOCK, '').replace(STRONG_ASANAS_BLOCK, '').replace(...CAUTIONS_MAPPING).replace("        { at: 28, text: '肩と足裏で体を支え、呼吸を続けましょう。', audioKey: 'voice-setu-hold' },", "        { at: 28, text: '肩と足裏で体を支え、呼吸を続けましょう。' },");
   if (path === 'src/components/ResultPage.tsx') return revertApprovedResultPageEdits(source);
   if (path === 'src/services/safetyAndIntent.ts') return revertApprovedIntentEdits(source);
   return source;

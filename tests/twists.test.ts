@@ -60,3 +60,18 @@ test('仰向けのねじりは、両膝を曲げる形と片脚を伸ばす形�
   assert.equal(e.stages?.length, 2);
   for (const s of e.stages!) assert.ok(existsSync(`public${s.image}`), s.image);
 });
+
+test('すべてのアーサナの案内の文が、録音ファイルで流れる（読み上げ機能に頼らない）', async () => {
+  const { POSE_CATALOG } = await import('../src/lib/poseCatalog');
+  const { phraseToAudioKey } = await import('../src/lib/voiceGuide');
+  const ids = POSE_CATALOG.filter((p) => p.type === 'asana' && p.status === 'active').map((p) => p.id);
+  for (const id of ids) {
+    const e = POSE_CATALOG.find((p) => p.id === id)!;
+    for (const c of buildAsanaCues(e, e.defaultDurationMin)) {
+      if (c.type !== 'voice') continue;
+      const key = c.audioKey ?? phraseToAudioKey(c.speechText ?? c.displayText ?? '');
+      assert.ok(key, `${id}: 録音がない「${c.displayText}」`);
+      assert.ok(existsSync(`public/voice/${key}.${key!.startsWith('voice-tree-v2-') ? 'wav' : 'mp3'}`), `${id}: ${key}`);
+    }
+  }
+});
