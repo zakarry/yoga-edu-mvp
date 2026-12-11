@@ -96,6 +96,8 @@ export interface StudentDiagnosisInput {
   preferredLanguage: string;
   japaneseAnxiety: string;
   wantsForeignFriendly: string;
+  /** 「このあと、したいこと」: self / teacher / learn / teach. Not used for scores. */
+  intents?: string[];
 }
 
 export { ALL_AREAS as AREAS, PREFECTURE_GROUPS, EXTRA_AREAS, LEGACY_AREA_MAP, migrateArea } from './data/prefectures';

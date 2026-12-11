@@ -2034,7 +2034,7 @@ export default function App() {
           </div>
         )}
 
-        {page === 'diagnosis' && <DiagnosisForm initialValue={diagnosisInput} onSubmit={handleDiagnosisSubmit} onBackHome={() => moveTo('home')} />}
+        {page === 'diagnosis' && <DiagnosisForm initialValue={diagnosisInput} onSubmit={handleDiagnosisSubmit} onBackHome={() => moveTo('home')} onOpenTeacherDiagnosis={() => moveTo('teacher-diagnosis')} />}
 
         {page === 'results' && diagnosisResult && auth.user && saveDecisionPending && (
           <div className="page-shell">
@@ -2291,7 +2291,7 @@ export default function App() {
         {page === 'ai-teacher' && (
           <MyAITeacherPage
             onBackHome={() => moveTo('home')}
-            onOpenDiagnosis={() => moveTo('diagnosis-v2')}
+            onOpenDiagnosis={() => moveTo('diagnosis')}
             onOpenMyPage={() => moveTo('my-page')}
             onOpenProYoga={() => moveTo('pro-yoga')}
             latestDiagnosis={null}
