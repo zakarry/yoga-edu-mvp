@@ -955,7 +955,7 @@ export const POSE_CATALOG: PoseCatalogEntry[] = [
   {
     id: 'jathara-parivartanasana',
     type: 'asana',
-    nameJa: 'ワニのポーズ',
+    nameJa: '仰向けのねじりのポーズ',
     nameSanskrit: 'Jathara Parivartanasana',
     nameEn: 'Supine Twist',
     aliases: ['ジャタラ・パリヴァルタナーサナ', '仰向けのねじり'],
@@ -972,7 +972,7 @@ export const POSE_CATALOG: PoseCatalogEntry[] = [
       '膝は無理に床につけなくてよい。腰に痛みがあるときは、膝を倒す幅を小さくする',
     ],
     voiceGuide: {
-      intro: 'ワニのポーズを始めます。',
+      intro: '仰向けのねじりのポーズを始めます。',
       // 1分（左右30秒ずつ）でも全部が流れるよう、各段の at は案内の順番だけを表す小さな値にする。
       firstRound: [
         { at: 0, text: '仰向けに寝て、両腕を肩の高さで左右に広げます。両膝を曲げ、足の裏を床に置きます。' },

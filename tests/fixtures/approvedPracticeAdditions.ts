@@ -9,7 +9,7 @@
 // - 2026-12-09 (approved by the owner in chat): 椅子のポーズ (utkatasana), 戦士のポーズII
 //   (virabhadrasana-2) and 花輪のポーズ (malasana), with owner-supplied illustrations.
 // - 2026-12-11 (approved by the owner in chat: 「お願い」): three twists for the golf page —
-//   ねじった椅子のポーズ, 半分の魚の王のポーズ (YK-0252) and ワニのポーズ, with owner-supplied illustrations.
+//   ねじった椅子のポーズ, 半分の魚の王のポーズ (YK-0252) and 仰向けのねじりのポーズ, with owner-supplied illustrations.
 import { readFileSync } from 'node:fs';
 import { revertApprovedResultPageEdits } from './approvedResultPageEdits';
 import { revertApprovedIntentEdits } from './approvedIntentEdits';
