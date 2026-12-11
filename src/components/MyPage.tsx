@@ -124,7 +124,7 @@ function averageScore(scores: WellnessScores, keys: Array<keyof WellnessScores>)
 
 function buildChangeComment(latest: DiagnosisHistoryRecord, previous?: DiagnosisHistoryRecord) {
   if (!previous) {
-    return '初回の記録です。身体だけでなく、心や呼吸、日常での続けやすさも含めて見返せるように、この端末へ保存しています。';
+    return '初回の記録です。身体だけでなく、心や呼吸、日常での続けやすさも含めて見返せるように記録しています。';
   }
 
   const deltas = scoreDefinitions.map(({ key, label }) => ({
@@ -180,38 +180,57 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
     </section>
   );
 
+  const recordsSection = (
+    <div id="records" className="mypage-group">
+      <div id="yoga-memory">{cloudDiagnosisSection}</div>
+      <div id="practice-history">{cloudPracticeSection}</div>
+      {aiTeacherMemorySection}
+    </div>
+  );
+
+  const settingsSection = (
+    <div id="settings" className="mypage-group">
+      <div id="profile">{authStatusSection}</div>
+      <ProfileSection />
+      <PrivacySection />
+    </div>
+  );
+
   if (!latest) {
     return (
       <div className="page-shell mypage-shell">
-        <PageHeader eyebrow="myYOGAカルテ" title="myYOGAカルテ" subtitle="診断結果を保存し、前回との違いを見返せるページです。身体だけでなく、心・呼吸・理解・実践までまとめて確認できます。まだ履歴がないため、まずは無料診断から始めてみましょう。ログインして「AI診断を保存する」をオンにすると、別のスマホでも同じ結果が見られます。" onBackHome={onBackHome} />
+        <PageHeader eyebrow="myYOGAカルテ" title="myYOGAカルテ" subtitle="AI診断の結果を残し、前回との違いを見返せるページです。身体だけでなく、心・呼吸・理解・実践までまとめて確認できます。まだ記録がないため、まずは無料診断から始めてみましょう。ログインして「AI診断を保存する」をオンにすると、別のスマホでも同じ結果が見られます。" onBackHome={onBackHome} />
         <SectionToc items={[
-          { id: 'profile', label: 'プロフィール' },
-          { id: 'yoga-memory', label: 'Yoga Memory' },
-          { id: 'practice-history', label: '実践履歴' },
-          { id: 'my-teacher', label: 'My Teacher' },
+          { id: 'next-step', label: '次の一歩' },
+          { id: 'records', label: '記録' },
+          { id: 'settings', label: '設定' },
         ]} />
-        <div id="profile">{authStatusSection}</div>
-        <ProfileSection />
-        <PrivacySection />
-        <div id="yoga-memory">{cloudDiagnosisSection}</div>
-        <div id="practice-history">{cloudPracticeSection}</div>
+        <section id="next-step" className="panel mypage-storage-panel">
+          <div className="mypage-storage-copy">
+            <strong>まずは無料診断から</strong>
+            <p>1〜2分で、いまの自分の身体・心・呼吸の傾向と、今日の練習が分かります。</p>
+          </div>
+          <div className="mypage-storage-actions">
+            <button type="button" className="primary-button" onClick={onRestart}>無料診断を始める</button>
+          </div>
+        </section>
         {teachingJourneySection}
-        {aiTeacherMemorySection}
         <div id="my-teacher">{myTeacherSection}</div>
+        {recordsSection}
+        {settingsSection}
       </div>
     );
   }
 
   return (
     <div className="page-shell mypage-shell">
-      <PageHeader eyebrow="myYOGAカルテ" title="myYOGAカルテ" subtitle="診断履歴をローカル保存し、最新スコアと前回との差分を見ながら今の傾向を確認できます。医療的な判定ではなく、運動・呼吸・日々の整え方を振り返るための体験設計です。" onBackHome={onBackHome} />
+      <PageHeader eyebrow="myYOGAカルテ" title="myYOGAカルテ" subtitle="いまの自分、前回からの変化、次の一歩を、上から順に見られるページです。医療的な判定ではなく、運動・呼吸・日々の整え方を振り返るためのものです。" onBackHome={onBackHome} />
       <SectionToc items={[
-        { id: 'profile', label: 'プロフィール' },
-        { id: 'yoga-memory', label: 'Yoga Memory' },
-        { id: 'diagnosis-history', label: '診断履歴' },
-        { id: 'practice-history', label: '実践履歴' },
-        { id: 'recommended-school', label: 'おすすめスクール' },
-        { id: 'my-teacher', label: 'My Teacher' },
+        { id: 'diagnosis-history', label: 'いまの自分' },
+        { id: 'change', label: '変化' },
+        { id: 'next-step', label: '次の一歩' },
+        { id: 'records', label: '記録' },
+        { id: 'settings', label: '設定' },
       ]} />
 
       <section id="diagnosis-history" className="hero-panel compact-hero mypage-hero">
@@ -219,7 +238,7 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
           <span className="eyebrow">myYOGAカルテ</span>
           <h2>myYOGAカルテ</h2>
           <p>
-            診断履歴をローカル保存し、最新スコアと前回との差分を見ながら今の傾向を確認できます。医療的な判定ではなく、運動・呼吸・日々の整え方を振り返るための体験設計です。
+            最新のAI診断の結果です。前回の診断があれば、その違いも並べて見られます。
           </p>
         </div>
 
@@ -313,16 +332,16 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
           </div>
         </details>
 
-        <article className="mypage-comment-card">
+        <article id="change" className="mypage-comment-card">
           <strong>変化コメント</strong>
           <p>{buildChangeComment(latest, previous)}</p>
         </article>
       </section>
 
-      <section className="panel mypage-pose-panel">
+      <section id="next-step" className="panel mypage-pose-panel">
         <div className="section-inline-header tight">
           <div className="result-section-heading">
-            <span className="result-step-badge">おすすめポーズ</span>
+            <span className="result-step-badge">次の一歩</span>
             <h3>最新診断のおすすめ</h3>
             <p className="result-section-copy">直近の診断で出たおすすめポーズを、マイページでもすぐ見返せます。</p>
           </div>
@@ -342,27 +361,6 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
         </article>
       </section>
 
-      <CardList
-        title="最新のおすすめスクール"
-        items={visibleDirectoryItems(latest.result.recommendedSchools, includeDemo).slice(0, 1)}
-        onDetail={onDetail}
-        variant="prioritySchool"
-        stepLabel="おすすめスクール"
-        description="最新診断で相性が良かったスクールを、マイページからすぐ確認できます。"
-      />
-
-      <section className="panel mypage-storage-panel">
-        <div className="mypage-storage-copy">
-          <strong>この端末に診断履歴を保存しています</strong>
-          <p>
-            直近 {history.length} 件を表示しています。医療評価ではなく、日々の感覚や変化を見返すための体験用メモとして使えます。
-          </p>
-        </div>
-        <div className="mypage-storage-actions">
-          <button type="button" className="primary-button" onClick={onRestart}>もう一度診断する</button>
-        </div>
-      </section>
-
       <div id="recommended-school">
         <CardList
           title="最新のおすすめスクール"
@@ -374,11 +372,14 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
         />
       </div>
 
+      <div id="my-teacher">{myTeacherSection}</div>
+      {teachingJourneySection}
+
       <section className="panel mypage-storage-panel">
         <div className="mypage-storage-copy">
-          <strong>この端末に診断履歴を保存しています</strong>
+          <strong>もう一度診断して、変化を比べる</strong>
           <p>
-            直近 {history.length} 件を表示しています。医療評価ではなく、日々の感覚や変化を見返すための体験用メモとして使えます。
+            直近 {history.length} 件の診断を表示しています。ログインして「AI診断を保存する」をオンにした診断は、下の「記録」にも残り、別のスマホでも見られます。
           </p>
         </div>
         <div className="mypage-storage-actions">
@@ -386,14 +387,8 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
         </div>
       </section>
 
-      <div id="profile">{authStatusSection}</div>
-      <ProfileSection />
-      <PrivacySection />
-      <div id="yoga-memory">{cloudDiagnosisSection}</div>
-      <div id="practice-history">{cloudPracticeSection}</div>
-      {teachingJourneySection}
-      {aiTeacherMemorySection}
-      <div id="my-teacher">{myTeacherSection}</div>
+      {recordsSection}
+      {settingsSection}
     </div>
   );
 }
