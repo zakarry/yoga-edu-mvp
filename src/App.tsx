@@ -2068,7 +2068,7 @@ export default function App() {
             onRestart={() => moveTo('diagnosis')}
             onDetail={setDetailItem}
             onBackHome={() => moveTo('home')}
-            cloudDiagnosisSection={<><CloudDiagnosisSection onStartDiagnosis={() => moveTo('diagnosis-v2')} /><SavedRecordsManager onDeleted={forgetDeletedDiagnoses} /></>}
+            cloudDiagnosisSection={<><CloudDiagnosisSection onStartDiagnosis={() => moveTo('diagnosis')} /><SavedRecordsManager onDeleted={forgetDeletedDiagnoses} /></>}
             cloudPracticeSection={<CloudPracticeSection onStartAITeacher={() => moveTo('ai-teacher')} />}
             teachingJourneySection={<MyTeachingJourney onStartTeacherDiagnosis={() => moveTo('teacher-diagnosis')} onOpenProYoga={() => moveTo('pro-yoga')} />}
             myTeacherSection={<MyTeacherSection refreshToken={teacherRelationshipRefresh} />}
