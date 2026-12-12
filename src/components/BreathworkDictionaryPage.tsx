@@ -38,14 +38,16 @@ const CATEGORY_ORDER = [
 interface BreathworkDictionaryPageProps {
   onBackHome: () => void;
   onAskAITeacher: (knowledgeTitle: string, knowledgeId: string) => void;
+  /** 学びの「腹式呼吸」などから来たとき、その言葉で検索した状態で開く。 */
+  initialQuery?: string | null;
 }
 
-export function BreathworkDictionaryPage({ onBackHome, onAskAITeacher }: BreathworkDictionaryPageProps) {
+export function BreathworkDictionaryPage({ onBackHome, onAskAITeacher, initialQuery }: BreathworkDictionaryPageProps) {
   const [allEntries, setAllEntries] = useState<BM5KnowledgeRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(initialQuery ?? '');
   const [searchResults, setSearchResults] = useState<BM5SearchResult[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [detailEntry, setDetailEntry] = useState<BM5SearchResult | null>(null);
@@ -124,6 +126,13 @@ export function BreathworkDictionaryPage({ onBackHome, onAskAITeacher }: Breathw
     } finally {
       setDetailLoading(false);
     }
+  }, []);
+
+  // Arrived with a word (e.g. 腹式呼吸 from 学び): show its search results right away.
+  useEffect(() => {
+    if (initialQuery?.trim()) void doSearch();
+    // Run once on arrival only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const displayList = searchResults ?? filteredEntries;

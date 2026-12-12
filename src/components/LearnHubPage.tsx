@@ -8,18 +8,18 @@ interface LearnHubPageProps {
   onOpenBreathingMeditation: () => void;
   onOpenAITeacher: () => void;
   onOpenSacredSites: () => void;
-  onOpenBreathworkKnowledge: (breathworkId: string) => void;
+  onOpenBreathworkKnowledge: (knowledgeQuery: string) => void;
   onOpenYogaZukan: () => void;
   onOpenBreathingZukan: () => void;
 }
 
 const PRACTICE_KNOWLEDGE_LINKS: { id: string; label: string; knowledgeQuery: string }[] = [
-  { id: 'box-breathing', label: 'Box Breathing', knowledgeQuery: 'ボックスブリージング' },
+  { id: 'box-breathing', label: 'Box Breathing', knowledgeQuery: 'ボックス呼吸' },
   { id: 'abdominal-breathing', label: '腹式呼吸', knowledgeQuery: '腹式呼吸' },
-  { id: 'thoracic-breathing', label: '胸式呼吸', knowledgeQuery: '胸式呼吸' },
-  { id: 'complete-breathing', label: '完全なヨガ呼吸', knowledgeQuery: '完全なヨガ呼吸' },
+  { id: 'thoracic-breathing', label: '胸式呼吸', knowledgeQuery: '胸郭' },
+  { id: 'complete-breathing', label: '完全なヨガ呼吸', knowledgeQuery: 'お腹＋肋骨呼吸' },
   { id: 'bhramari', label: 'ブラーマリー', knowledgeQuery: 'ブラーマリー' },
-  { id: 'alternate-nostril', label: 'ナディー・ショーダナ', knowledgeQuery: 'ナディー・ショーダナ' },
+  { id: 'alternate-nostril', label: 'ナディー・ショーダナ', knowledgeQuery: 'ナディショーダナ' },
 ];
 
 export function LearnHubPage({
@@ -139,7 +139,7 @@ export function LearnHubPage({
             <button
               key={link.id}
               className="breathwork-practice-link-card"
-              onClick={() => onOpenBreathworkKnowledge(link.id)}
+              onClick={() => onOpenBreathworkKnowledge(link.knowledgeQuery)}
             >
               <strong>{link.label}</strong>
               <span>関連Knowledgeを見る →</span>

@@ -1173,6 +1173,7 @@ export default function App() {
   const [authOpenSignal, setAuthOpenSignal] = useState(0);
   const [dictGateMsg, setDictGateMsg] = useState<string | null>(null);
   const [dictReturnTarget, setDictReturnTarget] = useState<PageKey | null>(null);
+  const [dictInitialQuery, setDictInitialQuery] = useState<string | null>(null);
   const [dictGateTitle, setDictGateTitle] = useState<string>('ヨガ図鑑');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -1957,8 +1958,8 @@ export default function App() {
             onOpenBreathingMeditation={() => moveTo('breathing-meditation')}
             onOpenAITeacher={moveToAITeacherChat}
             onOpenSacredSites={() => moveTo('sacred-sites')}
-            onOpenBreathworkKnowledge={(breathworkId) => {
-              setAiTeacherInitialPoseId(breathworkId);
+            onOpenBreathworkKnowledge={(knowledgeQuery) => {
+              setDictInitialQuery(knowledgeQuery);
               moveTo('breathwork-dictionary');
             }}
             onOpenYogaZukan={() => guardDictionary('https://yogaorg.jp/yoga_zukan/', 'ヨガ図鑑')}
@@ -1974,6 +1975,8 @@ export default function App() {
             />
           ) : (
             <BreathworkDictionaryPage
+              key={dictInitialQuery ?? ''}
+              initialQuery={dictInitialQuery}
               onBackHome={() => moveTo('home')}
               onAskAITeacher={(knowledgeTitle, knowledgeId) => {
                 setAiTeacherKnowledgeContext({ title: knowledgeTitle, knowledgeId });
