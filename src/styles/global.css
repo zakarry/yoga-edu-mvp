@@ -11095,3 +11095,7 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 .karte-regular { display: grid; gap: 6px; justify-items: center; padding: 10px; border: 1px solid var(--line, #e2e8f0); border-radius: 14px; background: #fff; color: var(--navy, #1f2a44); cursor: pointer; min-height: 44px; }
 .karte-regular img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 10px; background: #f6f8f6; }
 .karte-regular-name { font-size: 13px; font-weight: 700; line-height: 1.4; text-align: center; }
+
+/* カルテ：アカウント保存のお誘い（1回だけ） */
+.karte-offer { display: grid; gap: 8px; padding: 12px; border-radius: 16px; background: #f1f5f2; }
+.karte-offer-yes { min-height: 44px; }

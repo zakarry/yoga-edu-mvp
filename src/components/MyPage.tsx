@@ -11,6 +11,7 @@ import { usePracticeActivity } from '../lib/usePracticeActivity';
 import { loadWeeklyGoal, saveWeeklyGoal, weeklyGoalText, weeklyGoalLabel, WEEKLY_GOAL_CHOICES, type ActivityRow } from '../lib/practiceActivity';
 import { recordPractice, type RecordedType } from '../lib/practiceRecord';
 import { getMemory } from '../services/aiTeacherMemoryService';
+import { hasConsentDecision, recordConsentEvent } from '../lib/consentService';
 import { getCatalogEntryByName } from '../lib/poseCatalog';
 
 export type WellnessScores = {
@@ -164,6 +165,43 @@ function buildChangeComment(latest: DiagnosisHistoryRecord, previous?: Diagnosis
   return '少しずつ変化が見えています。数字は目安として受け取りながら、その時の体調や気分、毎日の過ごし方に合わせて使ってみてください。';
 }
 
+/** For members who registered before records were saved by default: ask once, here, where the records are shown.
+ * Never changes a setting by itself — the member taps. A member who already answered (either way) is not asked again. */
+function SaveToAccountOffer({ onChanged }: { onChanged: () => void }) {
+  const auth = useAuth();
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const off = !!auth.user && !auth.privacy?.save_practice_history;
+  useEffect(() => {
+    let alive = true;
+    if (!off || !auth.user) { setShow(false); return; }
+    void hasConsentDecision(auth.user.id, 'store_practice').then((answered) => { if (alive) setShow(!answered); });
+    return () => { alive = false; };
+  }, [auth.user?.id, off]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const answer = async (granted: boolean) => {
+    if (!auth.user || busy) return;
+    setBusy(true);
+    if (granted) await auth.updatePrivacy({ save_practice_history: true });
+    await recordConsentEvent(auth.user.id, 'store_practice', granted, ['save_practice_history'], 'privacy_settings');
+    setShow(false);
+    setBusy(false);
+    if (granted) onChanged();
+  };
+
+  if (!show) return null;
+  return (
+    <div className="karte-offer" data-testid="karte-save-offer">
+      <p className="karte-fact">記録は、いまこのスマホだけに残っています。アカウントに保存すると、別のスマホでも見られます。</p>
+      <div className="karte-chip-row">
+        <button type="button" className="primary-button karte-offer-yes" disabled={busy} onClick={() => void answer(true)}>アカウントに保存する</button>
+        <button type="button" className="text-link-button" disabled={busy} onClick={() => void answer(false)}>このままにする</button>
+      </div>
+      <p className="karte-note">あとから「設定とデータ」で、いつでも変えられます。</p>
+    </div>
+  );
+}
+
 /** ヨガの活動: counted from the practice records (account when saving is on, otherwise this phone). */
 function PracticeActivityCard() {
   const auth = useAuth();
@@ -254,8 +292,10 @@ function PracticeActivityCard() {
         {added && <p className="karte-fact" aria-live="polite">{added}</p>}
       </div>
 
+      <SaveToAccountOffer onChanged={reload} />
+
       <p className="karte-note">
-        {inAccount ? '記録はアカウントに保存しています。' : 'いまは、このスマホだけに記録しています。ログインして「練習の記録を保存する」をオンにすると、別のスマホでも見られます。'}
+        {inAccount ? '記録はアカウントに保存しています。' : auth.user ? 'いまは、このスマホだけに記録しています。' : 'いまは、このスマホだけに記録しています。ログインすると、アカウントに保存して別のスマホでも見られます。'}
         週の目標は、このスマホに覚えます。印のない日は「未記録」です。
       </p>
     </section>
@@ -324,7 +364,14 @@ function TeacherRemembersCard({ onOpenSettings }: { onOpenSettings: () => void }
     <section id="teacher-remembers" className="panel karte-card" data-testid="karte-remembers">
       <span className="karte-kicker">先生が覚えていること</span>
       {lines.length === 0 ? (
-        <p className="karte-note">{auth.user && !auth.privacy?.allow_ai_memory ? '「AI先生に好みと診断を使わせる」がオフのため、好みは覚えていません。' : 'まだありません。アーサナのあとの質問に答えると、ここに残り、次のおすすめに生かされます。'}</p>
+        auth.user && !auth.privacy?.allow_ai_memory ? (
+          <div className="karte-offer" data-testid="karte-memory-offer">
+            <p className="karte-note">「AI先生に好みと診断を使わせる」がオフのため、好みは覚えていません。</p>
+            <button type="button" className="secondary-button" onClick={() => void auth.updatePrivacy({ allow_ai_memory: true }).then(() => auth.user && recordConsentEvent(auth.user.id, 'ai_personalization', true, ['allow_ai_memory'], 'privacy_settings'))}>オンにする</button>
+          </div>
+        ) : (
+          <p className="karte-note">まだありません。アーサナのあとの質問に答えると、ここに残り、次のおすすめに生かされます。</p>
+        )
       ) : (
         <ul className="karte-remember-list">{lines.map((l) => <li key={l}>{l}</li>)}</ul>
       )}
