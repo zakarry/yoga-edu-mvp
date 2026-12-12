@@ -61,7 +61,7 @@ export function SiteMapPage({ onNavigate, onOpenSearchWithType }: SiteMapPagePro
         { label: 'ヨガ検定3級', href: 'https://yogaorg.jp/exam/index.html' },
         { label: 'ヨガ検定2級', comingLater: true },
         { label: '呼吸マネージャー検定', href: 'https://breathing-manager-ce-rktk.bolt.host' },
-        { label: 'ヨガマネージャー認定講座', href: 'https://yogaorg.jp/yoga_manager.html' },
+        { label: 'ヨガマネージャー認定講座', href: 'https://yogaorg.jp/exam/index.html#manager' },
         { label: 'Pro Yoga', page: 'pro-yoga' },
       ],
     },

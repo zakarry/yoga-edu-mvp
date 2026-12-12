@@ -3,27 +3,28 @@ import { PageHeader, SectionToc } from './PageHeader';
 interface LearnHubPageProps {
   onBackHome: () => void;
   onOpenProYoga: () => void;
+  onOpenDrill: () => void;
   onOpenBoxBreathing: () => void;
   onOpenBreathingMeditation: () => void;
   onOpenAITeacher: () => void;
   onOpenSacredSites: () => void;
-  onOpenBreathworkKnowledge: (breathworkId: string) => void;
+  onOpenBreathworkKnowledge: (knowledgeQuery: string) => void;
   onOpenYogaZukan: () => void;
   onOpenBreathingZukan: () => void;
 }
 
 const PRACTICE_KNOWLEDGE_LINKS: { id: string; label: string; knowledgeQuery: string }[] = [
-  { id: 'box-breathing', label: 'Box Breathing', knowledgeQuery: 'ボックスブリージング' },
+  { id: 'box-breathing', label: 'Box Breathing', knowledgeQuery: 'ボックス呼吸' },
   { id: 'abdominal-breathing', label: '腹式呼吸', knowledgeQuery: '腹式呼吸' },
-  { id: 'thoracic-breathing', label: '胸式呼吸', knowledgeQuery: '胸式呼吸' },
-  { id: 'complete-breathing', label: '完全なヨガ呼吸', knowledgeQuery: '完全なヨガ呼吸' },
+  { id: 'thoracic-breathing', label: '胸式呼吸', knowledgeQuery: '胸郭' },
+  { id: 'complete-breathing', label: '完全なヨガ呼吸', knowledgeQuery: 'お腹＋肋骨呼吸' },
   { id: 'bhramari', label: 'ブラーマリー', knowledgeQuery: 'ブラーマリー' },
-  { id: 'alternate-nostril', label: 'ナディー・ショーダナ', knowledgeQuery: 'ナディー・ショーダナ' },
+  { id: 'alternate-nostril', label: 'ナディー・ショーダナ', knowledgeQuery: 'ナディショーダナ' },
 ];
 
 export function LearnHubPage({
   onBackHome,
-  onOpenProYoga,
+  onOpenDrill,
   onOpenBoxBreathing,
   onOpenBreathingMeditation,
   onOpenAITeacher,
@@ -96,10 +97,10 @@ export function LearnHubPage({
           </div>
           <div className="top-learning-group">
             <h4>指導者向け</h4>
-            <a className="top-learning-item" href="https://yogaorg.jp/yoga_manager.html" target="_blank" rel="noopener noreferrer">ヨガマネージャー認定講座</a>
+            <a className="top-learning-item" href="https://yogaorg.jp/exam/index.html#manager" target="_blank" rel="noopener noreferrer">ヨガマネージャー認定講座</a>
             <a className="top-learning-item" href="https://proyogakentei.com/" target="_blank" rel="noopener noreferrer">プロフェッショナルYoga検定</a>
             <a className="top-learning-item" href="https://proyogakentei.com/what/" target="_blank" rel="noopener noreferrer">プロフェッショナルYoga検定とは</a>
-            <button className="top-learning-item" onClick={onOpenProYoga}>Pro Yoga 認定ページ</button>
+            <button className="top-learning-item" onClick={onOpenDrill}>ヨガAIドリル（検定対策）</button>
           </div>
         </div>
         <p className="learn-hub-note">
@@ -138,7 +139,7 @@ export function LearnHubPage({
             <button
               key={link.id}
               className="breathwork-practice-link-card"
-              onClick={() => onOpenBreathworkKnowledge(link.id)}
+              onClick={() => onOpenBreathworkKnowledge(link.knowledgeQuery)}
             >
               <strong>{link.label}</strong>
               <span>関連Knowledgeを見る →</span>

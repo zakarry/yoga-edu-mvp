@@ -14,11 +14,32 @@ test('ホームは「今日、何をする？」だけ：初めての人は診�
   await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
   await expect(page.getByTestId('top-today-card')).toBeVisible();
   await expect(page.getByRole('button', { name: '今日の実践を始める' })).toBeVisible();
-  await expect(page.locator('.top-other-grid button')).toHaveCount(4);
+  await expect(page.locator('.top-other-grid button')).toHaveCount(6);
+  // 診断のおすすめが呼吸でも、見出しは今日の実践で実際に行うアーサナの名前を出す。
+  const asanaName = (await page.locator('.top-today-title').innerText()).match(/今日は「(.+)」から/)?.[1] ?? '';
+  await page.getByRole('button', { name: '今日の実践を始める' }).click();
+  await expect(page.getByTestId('today-practice-intro')).toContainText(asanaName);
+  await page.getByRole('button', { name: 'ホームに戻る' }).click();
+  await page.getByRole('button', { name: 'ヨガAIドリルに挑戦' }).click();
+  await expect(page.getByText('ヨガAIドリル｜検定対策')).toBeVisible();
+  await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
   await expect(page.getByRole('button', { name: '無料AI診断を始める' })).toHaveCount(0);
 
   await page.locator('.mobile-bottom-nav button', { hasText: 'メニュー' }).click();
   for (const item of ['ログイン / 無料会員登録', '学び・検定・図鑑', '先生AI診断', '先生・スクール・イベントを掲載する']) {
     await expect(page.locator('.mobile-menu-list').getByRole('button', { name: item })).toBeVisible();
   }
+});
+
+test('Pro Yoga：「ドリルで学習を始める」でドリルが開き、学びの一覧の項目名と中身が合う', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('.mobile-bottom-nav button', { hasText: 'メニュー' }).click();
+  await page.locator('.mobile-menu-list').getByRole('button', { name: '学び・検定・図鑑' }).click();
+  await page.getByRole('button', { name: 'ヨガAIドリル（検定対策）' }).click();
+  await expect(page.getByText('ヨガAIドリル｜検定対策')).toBeVisible();
+  await page.locator('.mobile-bottom-nav button', { hasText: 'メニュー' }).click();
+  await page.locator('.mobile-menu-list').getByRole('button', { name: 'Pro Yoga' }).first().click();
+  await page.getByRole('button', { name: 'ドリルで学習を始める' }).click();
+  await expect(page.getByText('ヨガAIドリル｜検定対策')).toBeVisible();
 });

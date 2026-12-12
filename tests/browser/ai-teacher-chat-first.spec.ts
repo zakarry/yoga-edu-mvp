@@ -19,3 +19,12 @@ test('AI先生のアイコンから開くと、初めてでも会話だけが出
   await page.getByRole('button', { name: '設定・記録' }).click();
   await expect(page.locator('.ai-teacher-step-nav')).toBeVisible();
 });
+
+test('AI先生の「今日のヨガを始める」は、今日の実践（HYPの順の一続き）を開く', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('.mobile-bottom-nav button', { hasText: 'AI先生' }).click();
+  await page.getByRole('button', { name: '今日のヨガを始める' }).click();
+  await expect(page.getByTestId('today-practice-intro')).toBeVisible();
+  await expect(page.locator('.today-practice-list li')).toHaveCount(5);
+});
