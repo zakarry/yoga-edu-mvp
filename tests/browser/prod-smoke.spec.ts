@@ -46,7 +46,7 @@ test('探す：掲載がなくても行き止まりにならない', async ({ pa
   await expect(start.or(map).first()).toBeVisible();
 });
 
-test('AI先生の画面が開く', async ({ page }) => {
+test('AI先生の画面が開く（LINEのAI先生は会話から）', async ({ page }) => {
   await page.goto('/?entry=teacher');
-  await expect(page.getByText('あなたのAI先生').first()).toBeVisible();
+  await expect(page.getByPlaceholder('AI先生に話しかける')).toBeVisible();
 });
