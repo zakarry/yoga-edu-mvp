@@ -1181,6 +1181,7 @@ export default function App() {
   const [aiTeacherMinutes, setAiTeacherMinutes] = useState<number | undefined>(undefined);
   const [aiTeacherInitialPoseId, setAiTeacherInitialPoseId] = useState<string | null>(null);
   const [aiTeacherOpenChat, setAiTeacherOpenChat] = useState(false);
+  const [aiTeacherChatRequest, setAiTeacherChatRequest] = useState(0);
   const [aiTeacherKnowledgeContext, setAiTeacherKnowledgeContext] = useState<{ title: string; knowledgeId: string } | null>(null);
   const [testMode, setTestMode] = useState<string | null>(null);
   const [entryTarget, setEntryTarget] = useState<string | null>(null);
@@ -1439,6 +1440,7 @@ export default function App() {
   const moveToAITeacherChat = () => {
     setAiTeacherMinutes(undefined);
     setAiTeacherOpenChat(true);
+    setAiTeacherChatRequest((n) => n + 1);
     moveTo('ai-teacher');
   };
 
@@ -2006,6 +2008,7 @@ export default function App() {
             initialKnowledgeContext={aiTeacherKnowledgeContext}
             entryTarget={entryTarget}
             openChat={aiTeacherOpenChat}
+            chatRequest={aiTeacherChatRequest}
             onOpenTodayPractice={openTodayPractice}
           />
         )}

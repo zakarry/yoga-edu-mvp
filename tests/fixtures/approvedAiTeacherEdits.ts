@@ -16,7 +16,12 @@
 //   the conversation (greeting, four starters, input); 「設定・記録」 brings back the steps. Newest first (they sit on top of the above).
 // - 2026-12-12 (owner: 「今日のプログラムを生成する、出てくるポーズが1つ…なんでこれを生成したのか？」): 「今日のヨガを始める」 and
 //   「今日のプログラムを生成する」 open 今日の実践 (HYPの順の一続き, with its reason) when the app passes onOpenTodayPractice. Newest first.
+// - 2026-12-12 (owner: AI先生 tab showed the long view again 「またこれからスタート？」): the tab returns to the conversation
+//   even when the page is already open (chatRequest). Newest first.
 const APPROVED_EDITS: ReadonlyArray<readonly [approved: string, original: string]> = [
+  ["  onOpenTodayPractice?: () => void;\n  /** Bumped each time the app asks for the conversation (bottom tab etc.), even when this page is already open. */\n  chatRequest?: number;\n}", "  onOpenTodayPractice?: () => void;\n}"],
+  ["entryTarget, openChat, onOpenTodayPractice, chatRequest }: MyAITeacherPageProps)", "entryTarget, openChat, onOpenTodayPractice }: MyAITeacherPageProps)"],
+  ["  const [chatFocus, setChatFocus] = useState(Boolean(openChat));\n  // Tapping AI先生 again while this page shows the long view returns to the conversation (messages are kept).\n  const lastChatRequest = useRef(chatRequest ?? 0);\n  useEffect(() => {\n    if (!chatRequest || chatRequest === lastChatRequest.current) return;\n    lastChatRequest.current = chatRequest;\n    setChatFocus(true);\n    setStep('step5');\n  }, [chatRequest]);\n", "  const [chatFocus, setChatFocus] = useState(Boolean(openChat));\n"],
   ["  openChat?: boolean;\n  /** 今日の実践（HYPの順の一続きのプログラム）を開く。 */\n  onOpenTodayPractice?: () => void;\n}", "  openChat?: boolean;\n}"],
   ["entryTarget, openChat, onOpenTodayPractice }: MyAITeacherPageProps)", "entryTarget, openChat }: MyAITeacherPageProps)"],
   ["                      if (onOpenTodayPractice && gateVerdictAllowsGeneration(planGateVerdict) && !safetyBlocked) { onOpenTodayPractice(); return; }\n                      setChatFocus(false);\n", "                      setChatFocus(false);\n"],

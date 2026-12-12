@@ -28,3 +28,15 @@ test('AI先生の「今日のヨガを始める」は、今日の実践（HYPの
   await expect(page.getByTestId('today-practice-intro')).toBeVisible();
   await expect(page.locator('.today-practice-list li')).toHaveCount(5);
 });
+
+test('AI先生で「設定・記録」を開いたあと、下のAI先生をもう一度押すと会話に戻る', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const tab = page.locator('.mobile-bottom-nav button', { hasText: 'AI先生' });
+  await tab.click();
+  await page.getByRole('button', { name: '設定・記録' }).click();
+  await expect(page.getByRole('button', { name: '今日のヨガを始める' })).toHaveCount(0);
+  await tab.click();
+  await expect(page.getByRole('button', { name: '今日のヨガを始める' })).toBeVisible();
+  await expect(page.getByPlaceholder('AI先生に話しかける')).toBeVisible();
+});
