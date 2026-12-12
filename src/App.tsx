@@ -65,11 +65,13 @@ import { recordConsentEvent, hasConsentDecision } from './lib/consentService';
 import type { PrivacySettings } from './lib/auth';
 import { DiagnosisSavePrompt, DiagnosisLoginToSaveCard } from './components/DiagnosisSavePrompt';
 import { TodayPracticePage, SingleAsanaPractice } from './components/TodayPracticePage';
-import { pickTodayAsana } from './lib/todayPractice';
+import { pickTodayAsanaWithReason, type AsanaTaste } from './lib/todayPractice';
+import { loadAsanaTaste, recordPractice } from './lib/practiceRecord';
+import { PracticeDoneWatcher } from './components/PracticeDoneWatcher';
+import { getBreathworkEntry } from './lib/breathworkCatalog';
 import { PracticePickPage } from './components/PracticePickPage';
 import { getCatalogEntry } from './lib/poseCatalog';
 import { SavedRecordsManager } from './components/SavedRecordsManager';
-import { getBreathworkEntry } from './lib/breathworkCatalog';
 
 type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga' | 'today-practice' | 'practice-pick-asana' | 'practice-pick-breath' | 'single-asana';
 
@@ -1176,6 +1178,8 @@ export default function App() {
   const [dictReturnTarget, setDictReturnTarget] = useState<PageKey | null>(null);
   const [dictInitialQuery, setDictInitialQuery] = useState<string | null>(null);
   const [singleAsanaId, setSingleAsanaId] = useState<string | null>(null);
+  // 「またやりたい／これは好みではない」 answers, read from AI先生's memory (the list the member can see and edit).
+  const [asanaTaste, setAsanaTaste] = useState<AsanaTaste>({ liked: [], disliked: [] });
   const [dictGateTitle, setDictGateTitle] = useState<string>('ヨガ図鑑');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -1434,6 +1438,16 @@ export default function App() {
   const todayFocus = latestDiagnosis
     ? buildResultScoreSummary(latestDiagnosis.scores).reduce((low, item) => (item.value < low.value ? item : low))
     : null;
+  const todayAsana = pickTodayAsanaWithReason(latestDiagnosis?.result.recommendedYogaPose, todayFocus?.key, asanaTaste);
+  // Re-read whenever the home or the practice opens, so a memory the member changed or deleted in the karte
+  // changes the next choice.
+  useEffect(() => {
+    if (page !== 'home' && page !== 'today-practice') return;
+    let alive = true;
+    void loadAsanaTaste(auth).then((taste) => { if (alive) setAsanaTaste(taste); });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, auth.user?.id, auth.privacy?.allow_ai_memory]);
   // 「今日の実践を始める」: one continuous practice (微細な運動 → アーサナ → 完全呼吸 → Box Breathing → 数息観).
   // Without a diagnosis it still works (山のポーズ); the AI先生 「今日のヨガを始める」 opens it too.
   const openTodayPractice = () => moveTo('today-practice');
@@ -1683,7 +1697,12 @@ export default function App() {
               <>
                 <section className="panel top-today-home" data-testid="top-today-card">
                   <span className="top-today-kicker">あなたの今日</span>
-                  <h1 className="top-today-title">伸ばしどころは「{todayFocus.label}」。<br />今日は「{getCatalogEntry(pickTodayAsana(latestDiagnosis.result.recommendedYogaPose, todayFocus.key))?.nameJa ?? latestDiagnosis.result.recommendedYogaPose.title}」から。</h1>
+                  <h1 className="top-today-title">伸ばしどころは「{todayFocus.label}」。<br />今日は「{getCatalogEntry(todayAsana.id)?.nameJa ?? latestDiagnosis.result.recommendedYogaPose.title}」から。</h1>
+                  {todayAsana.why !== 'focus' && (
+                    <p className="top-today-why" data-testid="top-today-why">
+                      {todayAsana.why === 'again' ? '前に「またやりたい」と答えたアーサナです。' : '前に「好みではない」と答えたアーサナを避けて選びました。'}
+                    </p>
+                  )}
                   <button type="button" className="primary-button top-today-start" onClick={openTodayPractice}>今日の実践を始める</button>
                   <p className="top-today-meta">
                     前回の診断：{latestDiagnosis.result.typeName}（{new Date(latestDiagnosis.createdAt).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}）
@@ -1784,6 +1803,7 @@ export default function App() {
             teachingJourneySection={<MyTeachingJourney onStartTeacherDiagnosis={() => moveTo('teacher-diagnosis')} onOpenProYoga={() => moveTo('pro-yoga')} />}
             myTeacherSection={<MyTeacherSection refreshToken={teacherRelationshipRefresh} />}
             aiTeacherMemorySection={<AITeacherMemorySection />}
+            onOpenTodayPractice={openTodayPractice}
           />
         )}
 
@@ -2078,9 +2098,10 @@ export default function App() {
         )}
         {page === 'today-practice' && (
           <TodayPracticePage
-            asanaId={pickTodayAsana(latestDiagnosis?.result.recommendedYogaPose, todayFocus?.key)}
+            asanaId={todayAsana.id}
             focusLabel={todayFocus?.label}
             onBackHome={() => moveTo('home')}
+            onTasteChange={setAsanaTaste}
           />
         )}
 
@@ -2095,7 +2116,10 @@ export default function App() {
               </div>
             </section>
             <section className="panel">
-              <BreathworkExperience entryId={breathworkEntryId} />
+              <BreathworkExperience
+                entryId={breathworkEntryId}
+                onComplete={() => { const bw = getBreathworkEntry(breathworkEntryId); if (bw) void recordPractice(auth, { type: 'pranayama', name: bw.nameJa, durationMin: bw.defaultDurationMin }); }}
+              />
             </section>
           </div>
         )}
@@ -2108,7 +2132,7 @@ export default function App() {
           />
         )}
         {page === 'single-asana' && singleAsanaId && (
-          <SingleAsanaPractice key={singleAsanaId} asanaId={singleAsanaId} onPickAnother={() => moveTo('practice-pick-asana')} onBackHome={() => moveTo('home')} />
+          <SingleAsanaPractice key={singleAsanaId} asanaId={singleAsanaId} onPickAnother={() => moveTo('practice-pick-asana')} onBackHome={() => moveTo('home')} onTasteChange={setAsanaTaste} />
         )}
         {page === 'meditation' && (
           <div className="page-shell">
@@ -2153,7 +2177,9 @@ export default function App() {
               if (!entry) return null;
               return (
                 <section className="panel" id="meditation-practice">
-                  <MeditationExperience entry={entry} />
+                  <PracticeDoneWatcher key={entry.id} doneSelector=".meditation-complete-mark" onDone={() => void recordPractice(auth, { type: 'dhyana', name: entry.nameJa, durationMin: Math.max(1, Math.round(entry.durationSec / 60)) })}>
+                    <MeditationExperience entry={entry} />
+                  </PracticeDoneWatcher>
                 </section>
               );
             })()}

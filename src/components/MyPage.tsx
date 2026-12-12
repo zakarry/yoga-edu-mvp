@@ -1,13 +1,16 @@
 import { useDirectoryDemo } from '../lib/DirectoryDemoContext';
 import { visibleDirectoryItems } from '../lib/directoryVisibility';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { SearchItem, StudentDiagnosisInput } from '../data';
 import type { DiagnosisResult } from './ResultPage';
 import { CardList } from './CardList';
 import { useAuth } from '../lib/auth';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { ProfileSection, PrivacySection } from './ProfilePrivacy';
-import { PageHeader, SectionToc } from './PageHeader';
+import { getPracticeLogs } from '../services/practiceLogService';
+import { loadLocalPracticeLogs } from '../lib/aiTeacherStorage';
+import { buildPracticeActivity, type ActivityLog, type ActivityRow } from '../lib/practiceActivity';
+import { getMemory } from '../services/aiTeacherMemoryService';
 
 export type WellnessScores = {
   flexibility: number;
@@ -38,6 +41,8 @@ interface MyPageProps {
   teachingJourneySection?: ReactNode;
   myTeacherSection?: ReactNode;
   aiTeacherMemorySection?: ReactNode;
+  /** 今日の実践（ホームと同じもの）を開く。 */
+  onOpenTodayPractice?: () => void;
 }
 
 const scoreDefinitions: Array<{
@@ -156,157 +161,199 @@ function buildChangeComment(latest: DiagnosisHistoryRecord, previous?: Diagnosis
   return '少しずつ変化が見えています。数字は目安として受け取りながら、その時の体調や気分、毎日の過ごし方に合わせて使ってみてください。';
 }
 
-export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosisSection, cloudPracticeSection, teachingJourneySection, myTeacherSection, aiTeacherMemorySection }: MyPageProps) {
+/** ヨガの活動: counted from the practice records (account when saving is on, otherwise this phone). */
+function PracticeActivityCard() {
+  const auth = useAuth();
+  const [logs, setLogs] = useState<ActivityLog[]>(() => loadLocalPracticeLogs());
+  const inAccount = !!auth.user && !!auth.privacy?.save_practice_history;
+  useEffect(() => {
+    let alive = true;
+    const local = loadLocalPracticeLogs();
+    if (!inAccount || !auth.user) { setLogs(local); return; }
+    void getPracticeLogs(auth.user.id).then(({ data }) => { if (alive) setLogs([...(data ?? []), ...local]); });
+    return () => { alive = false; };
+  }, [auth.user?.id, inAccount]); // eslint-disable-line react-hooks/exhaustive-deps
+  const a = buildPracticeActivity(logs);
+  const rows: Array<[ActivityRow, string]> = [['asana', 'アーサナ'], ['pranayama', '呼吸'], ['dhyana', '瞑想']];
+  const days = ['月', '火', '水', '木', '金', '土', '日'];
+  return (
+    <section id="activity" className="panel karte-card" data-testid="karte-activity">
+      <span className="karte-kicker">ヨガの活動</span>
+      {a.totalDays === 0 ? (
+        <p className="karte-note">まだ記録がありません。今日の実践や「アーサナだけ」「呼吸だけ」「瞑想だけ」を最後まで行うと、ここに残ります。</p>
+      ) : (
+        <>
+          <div className="karte-stat-grid">
+            <div className="karte-stat"><span>今週練習した日</span><strong>{a.weekDays}<small>日 / 7日</small></strong></div>
+            <div className="karte-stat"><span>続けて練習</span><strong>{a.streak}<small>日連続</small></strong></div>
+          </div>
+          <div className="karte-week" role="table" aria-label="今週の記録">
+            <div className="karte-week-row" role="row">
+              <span role="columnheader" />
+              {days.map((d, i) => <span key={d} role="columnheader" className={`karte-week-day ${i === a.todayIndex ? 'is-today' : ''}`}>{d}</span>)}
+            </div>
+            {rows.map(([key, label]) => (
+              <div className="karte-week-row" role="row" key={key}>
+                <span role="rowheader" className="karte-week-label">{label}</span>
+                {a.week[key].map((on, i) => (
+                  <span key={i} role="cell" className={`karte-dot ${on ? 'is-on' : ''}`} aria-label={`${days[i]}曜 ${on ? '記録あり' : '未記録'}`} />
+                ))}
+              </div>
+            ))}
+          </div>
+          <p className="karte-fact">今週は アーサナ{a.weekCounts.asana}日・呼吸{a.weekCounts.pranayama}日・瞑想{a.weekCounts.dhyana}日。</p>
+          <dl className="karte-total">
+            <div><dt>これまでに練習した日</dt><dd>{a.totalDays}日</dd></div>
+            <div><dt>いちばん長い連続</dt><dd>{a.longestStreak}日</dd></div>
+            {a.topAsana && <div><dt>よく行うアーサナ</dt><dd>{a.topAsana}</dd></div>}
+          </dl>
+        </>
+      )}
+      <p className="karte-note">
+        {inAccount ? '記録はアカウントに保存しています。' : 'いまは、このスマホだけに記録しています。ログインして「練習の記録を保存する」をオンにすると、別のスマホでも見られます。'}
+        印のない日は「未記録」です。
+      </p>
+    </section>
+  );
+}
+
+/** 先生が覚えていること: what the member told the app, in plain words. Edited under 設定とデータ. */
+function TeacherRemembersCard({ onOpenSettings }: { onOpenSettings: () => void }) {
+  const auth = useAuth();
+  const [lines, setLines] = useState<string[]>([]);
+  useEffect(() => {
+    let alive = true;
+    // The same memory the home's asana choice and the AI先生 conversation read. Off = nothing is kept.
+    const off = !!auth.user && !auth.privacy?.allow_ai_memory;
+    void (off ? Promise.resolve([]) : getMemory(auth.user?.id ?? null)).then((entries) => {
+      if (!alive) return;
+      const fromMemory = entries.filter((e) => e.active).map((e) => (
+        e.type === 'favorite_practice' ? `「${e.label}」はまたやりたい`
+          : e.type === 'disliked_practice' ? `「${e.label}」は好みではない`
+          : e.type === 'preferred_duration' ? `${e.label}分くらいが取り組みやすい`
+          : e.type === 'preferred_time' ? `${e.label}に行うことが多い`
+          : e.type === 'goal' ? `目標：${e.label}`
+          : ''
+      )).filter(Boolean);
+      setLines([...new Set(fromMemory)].slice(0, 5));
+    });
+    return () => { alive = false; };
+  }, [auth.user?.id, auth.privacy?.allow_ai_memory]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <section id="teacher-remembers" className="panel karte-card" data-testid="karte-remembers">
+      <span className="karte-kicker">先生が覚えていること</span>
+      {lines.length === 0 ? (
+        <p className="karte-note">{auth.user && !auth.privacy?.allow_ai_memory ? '「AI先生に好みと診断を使わせる」がオフのため、好みは覚えていません。' : 'まだありません。アーサナのあとの質問に答えると、ここに残り、次のおすすめに生かされます。'}</p>
+      ) : (
+        <ul className="karte-remember-list">{lines.map((l) => <li key={l}>{l}</li>)}</ul>
+      )}
+      <button type="button" className="text-link-button karte-link" onClick={onOpenSettings}>確認・変更する</button>
+    </section>
+  );
+}
+
+export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosisSection, cloudPracticeSection, teachingJourneySection, myTeacherSection, aiTeacherMemorySection, onOpenTodayPractice }: MyPageProps) {
   const includeDemo = useDirectoryDemo();
   const auth = useAuth();
   const latest = history[0];
   const previous = history[1];
+  // The karte shows 「いま・次・活動」; everything to check, turn off or delete is one tap away under 設定とデータ.
+  const [view, setView] = useState<'karte' | 'settings'>('karte');
+  const openSettings = () => { setView('settings'); window.scrollTo({ top: 0 }); };
 
-  const authStatusSection = (
-    <section className="panel mypage-section">
-      <div className="section-inline-header tight">
-        <h3>ログイン状態</h3>
+  if (view === 'settings') {
+    return (
+      <div className="page-shell mypage-shell" data-testid="karte-settings">
+        <div className="karte-head">
+          <button type="button" className="ghost-button" onClick={() => { setView('karte'); window.scrollTo({ top: 0 }); }}>← カルテに戻る</button>
+          <h1 className="karte-title">設定とデータ</h1>
+        </div>
+        <section className="panel karte-card">
+          <span className="karte-kicker">ログイン</span>
+          {auth.cloudUnavailable ? (
+            <p className="auth-unavailable-text">現在クラウド保存を利用できません。診断・検索・ドリルは引き続きご利用いただけます。</p>
+          ) : auth.user ? (
+            <p>ログイン中: {auth.profile?.display_name || (auth.user.email && !auth.user.email.includes('@lineauth.local') ? auth.user.email : 'Yoga AIユーザー')}</p>
+          ) : (
+            <p>未ログイン — ログインすると、記録をアカウントに保存して、別のスマホでも見られます。</p>
+          )}
+        </section>
+        <div id="settings" className="mypage-group">
+          <ProfileSection />
+          <PrivacySection />
+        </div>
+        <div id="records" className="mypage-group">
+          <h2 className="karte-group-title">自分のデータを見る・消す</h2>
+          <div id="yoga-memory">{cloudDiagnosisSection}</div>
+          <div id="practice-history">{cloudPracticeSection}</div>
+          {aiTeacherMemorySection}
+        </div>
+        <div className="mypage-group">
+          <h2 className="karte-group-title">教える方・先生とのつながり</h2>
+          <div id="my-teacher">{myTeacherSection}</div>
+          {teachingJourneySection}
+        </div>
       </div>
-      {auth.cloudUnavailable ? (
-        <p className="auth-unavailable-text">現在クラウド保存を利用できません。診断・検索・ドリルは引き続きご利用いただけます。</p>
-      ) : auth.user ? (
-        <>
-          <p>ログイン中: {auth.profile?.display_name || (auth.user.email && !auth.user.email.includes('@lineauth.local') ? auth.user.email : 'Yoga AIユーザー')}</p>
-          <p className="mypage-member-type">会員種別：Yoga AI会員</p>
-        </>
-      ) : (
-        <p>未ログイン — ログインするとクラウド保存とプロフィール設定が利用できます。</p>
-      )}
-    </section>
-  );
+    );
+  }
 
-  const recordsSection = (
-    <div id="records" className="mypage-group">
-      <div id="yoga-memory">{cloudDiagnosisSection}</div>
-      <div id="practice-history">{cloudPracticeSection}</div>
-      {aiTeacherMemorySection}
-    </div>
-  );
-
-  const settingsSection = (
-    <div id="settings" className="mypage-group">
-      <div id="profile">{authStatusSection}</div>
-      <ProfileSection />
-      <PrivacySection />
+  const head = (
+    <div className="karte-head">
+      <h1 className="karte-title">myYOGAカルテ</h1>
+      <button type="button" className="ghost-button" onClick={openSettings}>設定とデータ</button>
     </div>
   );
 
   if (!latest) {
     return (
-      <div className="page-shell mypage-shell">
-        <PageHeader eyebrow="myYOGAカルテ" title="myYOGAカルテ" subtitle="AI診断の結果を残し、前回との違いを見返せるページです。身体だけでなく、心・呼吸・理解・実践までまとめて確認できます。まだ記録がないため、まずは無料診断から始めてみましょう。ログインして「AI診断を保存する」をオンにすると、別のスマホでも同じ結果が見られます。" onBackHome={onBackHome} />
-        <SectionToc items={[
-          { id: 'next-step', label: '次の一歩' },
-          { id: 'records', label: '記録' },
-          { id: 'settings', label: '設定' },
-        ]} />
-        <section id="next-step" className="panel mypage-storage-panel">
-          <div className="mypage-storage-copy">
-            <strong>まずは無料診断から</strong>
-            <p>1〜2分で、いまの自分の身体・心・呼吸の傾向と、今日の練習が分かります。</p>
-          </div>
-          <div className="mypage-storage-actions">
-            <button type="button" className="primary-button" onClick={onRestart}>無料診断を始める</button>
-          </div>
+      <div className="page-shell mypage-shell" data-testid="karte-first">
+        {head}
+        <section id="next-step" className="panel karte-card">
+          <strong className="karte-type">まずAI診断で、いまの自分を知りましょう</strong>
+          <p className="karte-note">身体・心・呼吸・理解・実践の5つで、いまの立ち位置と伸ばしどころが分かります。1〜2分です。</p>
+          <button type="button" className="primary-button" onClick={onRestart}>無料診断を始める</button>
         </section>
-        {teachingJourneySection}
-        <div id="my-teacher">{myTeacherSection}</div>
-        {recordsSection}
-        {settingsSection}
+        <PracticeActivityCard />
+        <button type="button" className="text-link-button today-practice-back" onClick={onBackHome}>ホームに戻る</button>
       </div>
     );
   }
 
+  const groups = simplifiedScoreGroups.map((group) => {
+    const value = averageScore(latest.scores, group.detailKeys);
+    return { ...group, value, diff: previous ? value - averageScore(previous.scores, group.detailKeys) : null };
+  });
+  const focus = groups.reduce((low, g) => (g.value < low.value ? g : low));
+  const shortDate = (t: string) => new Date(t).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' });
+  const schools = visibleDirectoryItems(latest.result.recommendedSchools, includeDemo).slice(0, 1);
+
   return (
-    <div className="page-shell mypage-shell">
-      <PageHeader eyebrow="myYOGAカルテ" title="myYOGAカルテ" subtitle="いまの自分、前回からの変化、次の一歩を、上から順に見られるページです。医療的な判定ではなく、運動・呼吸・日々の整え方を振り返るためのものです。" onBackHome={onBackHome} />
-      <SectionToc items={[
-        { id: 'diagnosis-history', label: 'いまの自分' },
-        { id: 'change', label: '変化' },
-        { id: 'next-step', label: '次の一歩' },
-        { id: 'records', label: '記録' },
-        { id: 'settings', label: '設定' },
-      ]} />
+    <div className="page-shell mypage-shell" data-testid="karte">
+      {head}
 
-      <section id="diagnosis-history" className="hero-panel compact-hero mypage-hero">
-        <div>
-          <span className="eyebrow">myYOGAカルテ</span>
-          <h2>myYOGAカルテ</h2>
-          <p>
-            最新のAI診断の結果です。前回の診断があれば、その違いも並べて見られます。
-          </p>
+      <section id="diagnosis-history" className="panel karte-card" data-testid="karte-now">
+        <div className="karte-row">
+          <span className="karte-kicker">いまの自分</span>
+          <span className="karte-meta">{shortDate(latest.createdAt)}の診断{previous ? `・前回 ${shortDate(previous.createdAt)}` : '・初回'}</span>
         </div>
-
-        <div className="mypage-status-grid">
-          <article className="mypage-status-card">
-            <span>最新診断</span>
-            <strong>{formatDate(latest.createdAt)}</strong>
-            <p>{latest.result.typeName}</p>
-          </article>
-          <article className="mypage-status-card">
-            <span>前回比較</span>
-            <strong>{previous ? formatDate(previous.createdAt) : '初回診断'}</strong>
-            <p>{previous ? previous.result.typeName : '次回から変化を比較できます'}</p>
-          </article>
+        <strong className="karte-type">{latest.result.typeName}</strong>
+        <div className="karte-bars">
+          {groups.map((g) => (
+            <div className={`karte-bar-row ${g.key === focus.key ? 'is-focus' : ''}`} key={g.key}>
+              <span className="karte-bar-label">{g.label}</span>
+              <span className="karte-bar" aria-hidden="true"><span style={{ width: `${g.value}%` }} /></span>
+              <strong>{g.value}</strong>
+              <span className={`karte-delta ${g.diff === null ? 'flat' : deltaTone(g.diff)}`}>
+                {g.diff === null ? '' : g.diff > 0 ? `↑${g.diff}` : g.diff < 0 ? `↓${Math.abs(g.diff)}` : '±0'}
+              </span>
+            </div>
+          ))}
         </div>
-      </section>
-
-      <section className="panel mypage-score-panel">
-        <div className="section-inline-header tight">
-          <div className="result-section-heading">
-            <span className="result-step-badge">最新のスコア</span>
-            <h3>まずは5つの見方でチェック</h3>
-            <p className="result-section-copy">
-              初心者でも見やすいように、身体・心・呼吸・理解・実践の5つにまとめています。詳細は下の展開から確認できます。
-            </p>
-            <details className="result-score-explanation">
-              <summary>このスコアは？</summary>
-              <div className="result-score-explanation-body">
-                <p>
-                  診断で入力した情報（ヨガ経験、運動習慣、目標、好きなスタイル、参加方法、体の状態など）をもとに、8つの詳細項目を算出し、5つにまとめて表示しています。
-                </p>
-                <p>
-                  プロフィール登録だけでなく、診断の全質問が反映されます。実践を重ねることで変化を比較できます。
-                </p>
-              </div>
-            </details>
-          </div>
-        </div>
-
-        <div className="mypage-summary-grid">
-          {simplifiedScoreGroups.map((group) => {
-            const value = averageScore(latest.scores, group.detailKeys);
-            const diff = previous
-              ? value - averageScore(previous.scores, group.detailKeys)
-              : null;
-
-            return (
-              <article className="mypage-summary-card" key={group.key}>
-                <div className="mypage-score-topline">
-                  <span>{group.label}</span>
-                  {diff === null ? (
-                    <small className="mypage-delta-badge flat">初回</small>
-                  ) : (
-                    <small className={`mypage-delta-badge ${deltaTone(diff)}`}>{formatDelta(diff)}</small>
-                  )}
-                </div>
-                <strong>{value}</strong>
-                <p>{group.summary}</p>
-                <div className="mypage-score-bar" aria-hidden="true">
-                  <span style={{ width: `${value}%` }} />
-                </div>
-              </article>
-            );
-          })}
-        </div>
-
-        <details className="mypage-details-panel">
-          <summary>詳細スコアを見る</summary>
+        <p className="karte-focus">伸ばしどころは「{focus.label}」</p>
+        <p className="karte-note">運動・呼吸・日々の整え方を振り返るための目安です。医療的な判定ではありません。</p>
+        <details id="change" className="mypage-details-panel">
+          <summary>くわしく見る</summary>
+          <p className="karte-note">{buildChangeComment(latest, previous)}</p>
           <div className="mypage-detail-grid">
             {scoreDefinitions.map(({ key, label, description }) => {
               const value = latest.scores[key];
@@ -315,80 +362,35 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
                 <article className="mypage-score-card" key={key}>
                   <div className="mypage-score-topline">
                     <span>{label}</span>
-                    {diff === null ? (
-                      <small className="mypage-delta-badge flat">初回</small>
-                    ) : (
-                      <small className={`mypage-delta-badge ${deltaTone(diff)}`}>{formatDelta(diff)}</small>
-                    )}
+                    {diff === null ? <small className="mypage-delta-badge flat">初回</small> : <small className={`mypage-delta-badge ${deltaTone(diff)}`}>{formatDelta(diff)}</small>}
                   </div>
                   <strong>{value}</strong>
                   <p className="mypage-score-description">{description}</p>
-                  <div className="mypage-score-bar" aria-hidden="true">
-                    <span style={{ width: `${value}%` }} />
-                  </div>
+                  <div className="mypage-score-bar" aria-hidden="true"><span style={{ width: `${value}%` }} /></div>
                 </article>
               );
             })}
           </div>
+          <p className="karte-note">診断で答えた内容（ヨガ経験、運動習慣、目標など）から8つの項目を出し、5つにまとめています。</p>
         </details>
-
-        <article id="change" className="mypage-comment-card">
-          <strong>変化コメント</strong>
-          <p>{buildChangeComment(latest, previous)}</p>
-        </article>
       </section>
 
-      <section id="next-step" className="panel mypage-pose-panel">
-        <div className="section-inline-header tight">
-          <div className="result-section-heading">
-            <span className="result-step-badge">次の一歩</span>
-            <h3>最新診断のおすすめ</h3>
-            <p className="result-section-copy">直近の診断で出たおすすめポーズを、マイページでもすぐ見返せます。</p>
-          </div>
-        </div>
-
-        <article className="yoga-pose-card">
-          <div className="yoga-pose-header">
-            <span className="yoga-pose-category">{latest.result.recommendedYogaPose.category}</span>
-            <h4>{latest.result.recommendedYogaPose.title}</h4>
-          </div>
-          <p className="yoga-pose-description">{latest.result.recommendedYogaPose.description}</p>
-          <div className="yoga-pose-practice-box">
-            <span>実践目安</span>
-            <strong>{latest.result.recommendedYogaPose.practice}</strong>
-            <p>気になるときにすぐ見返せるよう、最新結果を残しています。</p>
-          </div>
-        </article>
+      <section id="next-step" className="panel karte-card" data-testid="karte-next">
+        <span className="karte-kicker">次の一歩</span>
+        <strong className="karte-next-title">伸ばしどころ「{focus.label}」に合わせた今日の実践</strong>
+        {onOpenTodayPractice && <button type="button" className="primary-button" onClick={onOpenTodayPractice}>今日の実践へ</button>}
       </section>
 
-      <div id="recommended-school">
-        <CardList
-          title="最新のおすすめスクール"
-          items={visibleDirectoryItems(latest.result.recommendedSchools, includeDemo).slice(0, 1)}
-          onDetail={onDetail}
-          variant="prioritySchool"
-          stepLabel="おすすめスクール"
-          description="最新診断で相性が良かったスクールを、マイページからすぐ確認できます。"
-        />
-      </div>
+      <PracticeActivityCard />
+      <TeacherRemembersCard onOpenSettings={openSettings} />
 
-      <div id="my-teacher">{myTeacherSection}</div>
-      {teachingJourneySection}
-
-      <section className="panel mypage-storage-panel">
-        <div className="mypage-storage-copy">
-          <strong>もう一度診断して、変化を比べる</strong>
-          <p>
-            直近 {history.length} 件の診断を表示しています。ログインして「AI診断を保存する」をオンにした診断は、下の「記録」にも残り、別のスマホでも見られます。
-          </p>
+      {schools.length > 0 && (
+        <div id="recommended-school">
+          <CardList title="最新のおすすめスクール" items={schools} onDetail={onDetail} variant="prioritySchool" stepLabel="おすすめスクール" description="最新診断で相性が良かったスクールです。" />
         </div>
-        <div className="mypage-storage-actions">
-          <button type="button" className="primary-button" onClick={onRestart}>もう一度診断する</button>
-        </div>
-      </section>
+      )}
 
-      {recordsSection}
-      {settingsSection}
+      <button type="button" className="secondary-button karte-rediagnose" onClick={onRestart}>もう一度診断して変化を見る</button>
     </div>
   );
 }

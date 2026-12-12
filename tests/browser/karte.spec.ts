@@ -1,0 +1,42 @@
+import { test, expect } from '@playwright/test';
+
+test('カルテ：1画面でいまの自分・次の一歩・ヨガの活動が見え、設定とデータは別画面', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  // まだ診断していない人：診断のボタン1つ
+  await page.locator('.mobile-bottom-nav button', { hasText: 'カルテ' }).click();
+  await expect(page.getByTestId('karte-first')).toBeVisible();
+  await page.getByTestId('karte-first').getByRole('button', { name: '無料診断を始める' }).click();
+  await page.getByRole('button', { name: '診断結果を見る' }).click();
+  // 記録を2日ぶん置く（今日と昨日）
+  await page.evaluate(() => {
+    const day = (offset: number) => new Date(Date.now() - offset * 86_400_000).toISOString();
+    localStorage.setItem('yoga-ai-practice-local-v1', JSON.stringify([
+      { id: 'a', practice_type: 'asana', practice_name: '山のポーズ', duration_min: 1, created_at: day(0) },
+      { id: 'b', practice_type: 'dhyana', practice_name: '数息観', duration_min: 5, created_at: day(0) },
+      { id: 'c', practice_type: 'asana', practice_name: '山のポーズ', duration_min: 1, created_at: day(1) },
+    ]));
+    localStorage.setItem('yoga-ai-teacher-memory-v1', JSON.stringify([{ id: 'm1', type: 'favorite_practice', label: '山のポーズ', detail: null, source: 'user_reported', active: true, createdAt: new Date().toISOString(), lastConfirmedAt: null }]));
+  });
+  await page.locator('.mobile-bottom-nav button', { hasText: 'カルテ' }).click();
+  const karte = page.getByTestId('karte');
+  await expect(karte.locator('h1')).toHaveCount(1);
+  await expect(page.getByTestId('karte-now').locator('.karte-bar-row')).toHaveCount(5);
+  await expect(page.getByTestId('karte-now').locator('.karte-bar-row.is-focus')).toHaveCount(1);
+  const activity = page.getByTestId('karte-activity');
+  await expect(activity).toContainText('2日連続');
+  await expect(activity).toContainText('これまでに練習した日');
+  await expect(activity).toContainText('山のポーズ');
+  await expect(activity).toContainText('このスマホだけに記録しています');
+  await expect(page.getByTestId('karte-remembers')).toContainText('「山のポーズ」はまたやりたい');
+  // ページの長さ：以前は約5,300px
+  const height = await page.evaluate(() => document.querySelector('.mypage-shell')!.getBoundingClientRect().height);
+  expect(height).toBeLessThan(2200);
+  // 設定とデータは別画面で、戻れる
+  await karte.getByRole('button', { name: '設定とデータ' }).click();
+  await expect(page.getByTestId('karte-settings')).toContainText('自分のデータを見る・消す');
+  await page.getByRole('button', { name: '← カルテに戻る' }).click();
+  // 次の一歩はホームと同じ今日の実践
+  await page.getByTestId('karte-next').getByRole('button', { name: '今日の実践へ' }).click();
+  await expect(page.getByTestId('today-practice-intro')).toBeVisible();
+});
