@@ -60,6 +60,8 @@ interface MyAITeacherPageProps {
   openChat?: boolean;
   /** 今日の実践（HYPの順の一続きのプログラム）を開く。 */
   onOpenTodayPractice?: () => void;
+  /** Bumped each time the app asks for the conversation (bottom tab etc.), even when this page is already open. */
+  chatRequest?: number;
 }
 
 type StepId = 'home' | 'step1' | 'step2' | 'step3' | 'step4' | 'step5' | 'step6' | 'step7' | 'step8';
@@ -401,7 +403,7 @@ function resolvePosesFromProgram(prog: TodayProgram | null): ConcretePose[] {
   return poses;
 }
 
-export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onOpenProYoga, latestDiagnosis, initialMinutes, initialPoseId, initialKnowledgeContext, entryTarget, openChat, onOpenTodayPractice }: MyAITeacherPageProps) {
+export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onOpenProYoga, latestDiagnosis, initialMinutes, initialPoseId, initialKnowledgeContext, entryTarget, openChat, onOpenTodayPractice, chatRequest }: MyAITeacherPageProps) {
   const auth = useAuth();
   const [step, setStep] = useState<StepId>(openChat ? 'step5' : 'home');
   // Every step change (and the direct-chat entry) brings the opened step into view;
@@ -421,6 +423,14 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
   // Opened from the AI先生 icon or 「AI先生と話す」: show only the conversation (greeting, a few starters, the input).
   // 「設定・記録」 brings back the full AI先生 page with its steps.
   const [chatFocus, setChatFocus] = useState(Boolean(openChat));
+  // Tapping AI先生 again while this page shows the long view returns to the conversation (messages are kept).
+  const lastChatRequest = useRef(chatRequest ?? 0);
+  useEffect(() => {
+    if (!chatRequest || chatRequest === lastChatRequest.current) return;
+    lastChatRequest.current = chatRequest;
+    setChatFocus(true);
+    setStep('step5');
+  }, [chatRequest]);
   const [practiceActive, setPracticeActive] = useState(false);
   const [practiceType, setPracticeType] = useState<'asana' | 'pranayama' | 'dhyana' | 'sequence' | 'program' | null>(null);
   const [activePracticeName, setActivePracticeName] = useState<string | null>(null);
