@@ -10999,3 +10999,4 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 .ai-teacher-chat-chips .select-chip { min-height: 44px; }
 .ai-teacher-chat-input-row .primary-button { white-space: nowrap; flex-shrink: 0; }
 .ai-teacher-chat-messages[hidden] { display: none; }
+.ai-teacher-chat-first-note { margin: 0; font-size: 0.9rem; line-height: 1.6; color: var(--muted); }
