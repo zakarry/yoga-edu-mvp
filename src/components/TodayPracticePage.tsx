@@ -4,6 +4,9 @@ import { getCatalogEntry } from '../lib/poseCatalog';
 import { buildAsanaCues } from '../lib/asanaCueBuilder';
 import { createPracticeAudioRuntime, type PracticeCue, type RuntimeEvent } from '../lib/practiceAudioRuntime';
 import { unlockAudioContext } from '../lib/voiceGuide';
+import { useAuth } from '../lib/auth';
+import { recordPractice, saveAsanaAnswer, type RecordedType } from '../lib/practiceRecord';
+import type { AsanaAnswer, AsanaTaste } from '../lib/todayPractice';
 import { SusokukanSession, type SusokukanState, SUSOKUKAN_TOTAL_SEC, SUSOKUKAN_AUDIO } from '../lib/susokukanSession';
 import { buildSukshmaCues, buildTodaySteps, TODAY_NEXT_TEXT, type TodayStep } from '../lib/todayPractice';
 
@@ -11,12 +14,16 @@ import { buildSukshmaCues, buildTodaySteps, TODAY_NEXT_TEXT, type TodayStep } fr
  * 今日の実践: 微細な運動 → アーサナ → 完全呼吸 → Box Breathing → 数息観, one after another.
  * After each step a recorded "次は…" line plays and the next step starts by itself.
  */
-export function TodayPracticePage({ asanaId, focusLabel, onBackHome, onFinished }: {
+export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome, onFinished, onTasteChange }: {
   asanaId: string;
   focusLabel?: string;
   onBackHome: () => void;
   onFinished?: () => void;
+  /** Called after the member answers the one question about today's asana. */
+  onTasteChange?: (taste: AsanaTaste) => void;
 }) {
+  // The asana is fixed when the page opens: answering the question at the end changes the NEXT recommendation, not this screen.
+  const [asanaId] = useState(asanaIdNow);
   const steps = buildTodaySteps(asanaId);
   // -1: not started; steps.length: all done
   const [index, setIndex] = useState(-1);
@@ -39,6 +46,19 @@ export function TodayPracticePage({ asanaId, focusLabel, onBackHome, onFinished 
     setIndex(0);
   };
 
+  const auth = useAuth();
+  const [asanaDone, setAsanaDone] = useState(false);
+  // A step that ran to its end is recorded; 「とばす」 records nothing.
+  const completeStep = (from: number) => {
+    const done = steps[from];
+    const type: RecordedType | null = done.kind === 'asana' ? 'asana' : done.kind === 'breath' ? 'pranayama' : done.kind === 'meditation' ? 'dhyana' : null;
+    if (type) {
+      const minutes = parseInt(done.minutesLabel.replace(/[^0-9]/g, ''), 10) || 1;
+      void recordPractice(auth, { type, name: done.kind === 'asana' ? getCatalogEntry(done.id)?.nameJa ?? done.label : done.label, durationMin: minutes });
+    }
+    if (done.kind === 'asana') setAsanaDone(true);
+    goNext(from);
+  };
   const goNext = (from: number) => {
     const next = from + 1;
     if (next >= steps.length) { setIndex(steps.length); onFinished?.(); return; }
@@ -71,7 +91,8 @@ export function TodayPracticePage({ asanaId, focusLabel, onBackHome, onFinished 
         <section className="panel today-practice-intro" data-testid="today-practice-done">
           <span className="top-today-kicker">今日の実践</span>
           <h1 className="top-today-title">お疲れさまでした</h1>
-          <p className="today-practice-note">微細な運動から瞑想まで、今日の実践が終わりました。</p>
+          <p className="today-practice-note">今日の実践が終わりました。</p>
+          {asanaDone && <AsanaQuestion asanaId={asanaId} onTasteChange={onTasteChange} />}
           <button type="button" className="primary-button top-today-start" onClick={onBackHome}>ホームに戻る</button>
         </section>
       </div>
@@ -95,7 +116,7 @@ export function TodayPracticePage({ asanaId, focusLabel, onBackHome, onFinished 
       {announcing && step.nextAudioKey ? (
         <Announce key={`announce-${index}`} audioKey={step.nextAudioKey} onDone={() => setAnnouncing(false)} />
       ) : (
-        <StepRunner key={`step-${index}`} step={step} susokuAudio={susokuAudio.current} onComplete={() => goNext(index)} />
+        <StepRunner key={`step-${index}`} step={step} susokuAudio={susokuAudio.current} onComplete={() => completeStep(index)} />
       )}
     </div>
   );
@@ -182,8 +203,9 @@ function SusokukanStep({ audio, onComplete }: { audio: HTMLAudioElement | null; 
 }
 
 /** ホーム「アーサナだけ」から選んだ一つのアーサナを、今日の実践と同じ録音の案内で行う。 */
-export function SingleAsanaPractice({ asanaId, onPickAnother, onBackHome }: { asanaId: string; onPickAnother: () => void; onBackHome: () => void }) {
+export function SingleAsanaPractice({ asanaId, onPickAnother, onBackHome, onTasteChange }: { asanaId: string; onPickAnother: () => void; onBackHome: () => void; onTasteChange?: (taste: AsanaTaste) => void }) {
   const [done, setDone] = useState(false);
+  const auth = useAuth();
   const entry = getCatalogEntry(asanaId);
   if (!entry) return null;
   const step: TodayStep = { kind: 'asana', id: entry.id, label: entry.nameJa, minutesLabel: `${entry.defaultDurationMin}分` };
@@ -193,6 +215,7 @@ export function SingleAsanaPractice({ asanaId, onPickAnother, onBackHome }: { as
         <section className="panel today-practice-intro" data-testid="single-asana-done">
           <span className="top-today-kicker">アーサナだけ</span>
           <h1 className="top-today-title">お疲れさまでした</h1>
+          <AsanaQuestion asanaId={asanaId} onTasteChange={onTasteChange} />
           <button type="button" className="primary-button top-today-start" onClick={onPickAnother}>ほかのアーサナを選ぶ</button>
         </section>
         <button type="button" className="text-link-button today-practice-back" onClick={onBackHome}>ホームに戻る</button>
@@ -208,7 +231,30 @@ export function SingleAsanaPractice({ asanaId, onPickAnother, onBackHome }: { as
           <button type="button" className="ghost-button" onClick={onBackHome}>やめる</button>
         </div>
       </div>
-      <CueStep step={step} onComplete={() => setDone(true)} />
+      <CueStep step={step} onComplete={() => { void recordPractice(auth, { type: 'asana', name: entry.nameJa, durationMin: entry.defaultDurationMin }); setDone(true); }} />
+    </div>
+  );
+}
+
+/** One optional question after an asana. The answer changes the next recommendation; leaving it unanswered changes nothing. */
+function AsanaQuestion({ asanaId, onTasteChange }: { asanaId: string; onTasteChange?: (taste: AsanaTaste) => void }) {
+  const auth = useAuth();
+  const [answer, setAnswer] = useState<AsanaAnswer | null>(null);
+  const name = getCatalogEntry(asanaId)?.nameJa ?? '';
+  const choose = (a: AsanaAnswer) => {
+    setAnswer(a);
+    void saveAsanaAnswer(auth, asanaId, a).then((taste) => onTasteChange?.(taste));
+  };
+  return (
+    <div className="today-practice-question" data-testid="asana-question">
+      <p className="today-practice-question-title">今日のアーサナ「{name}」は、どうでしたか？</p>
+      <div className="today-practice-question-row">
+        <button type="button" className="select-chip" aria-pressed={answer === 'again'} onClick={() => choose('again')}>またやりたい</button>
+        <button type="button" className="select-chip" aria-pressed={answer === 'other'} onClick={() => choose('other')}>別のものがいい</button>
+      </div>
+      <p className="today-practice-note" aria-live="polite">
+        {answer === 'again' ? '次のおすすめに、このアーサナを出します。' : answer === 'other' ? '次は、別のアーサナをおすすめします。' : '答えなくても大丈夫です。答えると、次のおすすめに生かします。'}
+      </p>
     </div>
   );
 }

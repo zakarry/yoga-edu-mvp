@@ -18,22 +18,59 @@ export interface TodayStep {
   nextAudioKey?: string;
 }
 
-/** Asana for each 伸ばしどころ when the diagnosis did not recommend an asana itself. */
-const ASANA_BY_FOCUS: Record<string, string> = {
-  body: 'trikonasana',
-  mind: 'balasana',
-  breath: 'setu-bandhasana',
-  understanding: 'tadasana',
-  practice: 'vrksasana',
+/** Asana for each 伸ばしどころ when the diagnosis did not recommend an asana itself; the next ones are used when the first was answered 「別のものがいい」. */
+const ASANAS_BY_FOCUS: Record<string, string[]> = {
+  body: ['trikonasana', 'virabhadrasana-2', 'utkatasana'],
+  mind: ['balasana', 'jathara-parivartanasana', 'savasana'],
+  breath: ['setu-bandhasana', 'bhujangasana', 'catcow'],
+  understanding: ['tadasana', 'vajrasana', 'uttanasana'],
+  practice: ['vrksasana', 'malasana', 'trikonasana'],
 };
 
-export function pickTodayAsana(recommended: { type?: string; poseId?: string | null } | null | undefined, focusKey: string | undefined): string {
-  if (recommended?.type === 'asana' && recommended.poseId) {
-    const e = getCatalogEntry(recommended.poseId);
-    if (e && e.type === 'asana' && e.status === 'active') return e.id;
-  }
-  const byFocus = focusKey ? ASANA_BY_FOCUS[focusKey] : undefined;
-  return byFocus && getCatalogEntry(byFocus)?.status === 'active' ? byFocus : 'tadasana';
+const isActiveAsana = (id: string | null | undefined): id is string => {
+  const e = id ? getCatalogEntry(id) : undefined;
+  return !!e && e.type === 'asana' && e.status === 'active';
+};
+
+export interface TodayAsanaPick {
+  id: string;
+  /** why this asana: 'again' = answered 「またやりたい」, 'changed' = the usual one was answered 「別のものがいい」, 'focus' = from the diagnosis */
+  why: 'again' | 'changed' | 'focus';
+}
+
+/** Today's asana. The member's own answers come first: the latest 「またやりたい」, and never one answered 「別のものがいい」. */
+export function pickTodayAsanaWithReason(
+  recommended: { type?: string; poseId?: string | null } | null | undefined,
+  focusKey: string | undefined,
+  taste?: { liked: string[]; disliked: string[] },
+): TodayAsanaPick {
+  const disliked = new Set(taste?.disliked ?? []);
+  const again = (taste?.liked ?? []).find((id) => isActiveAsana(id) && !disliked.has(id));
+  if (again) return { id: again, why: 'again' };
+  const candidates = [
+    recommended?.type === 'asana' ? recommended.poseId : null,
+    ...((focusKey && ASANAS_BY_FOCUS[focusKey]) || []),
+    'tadasana',
+    ...Object.values(ASANAS_BY_FOCUS).flat(),
+  ].filter(isActiveAsana);
+  const usual = candidates[0] ?? 'tadasana';
+  const pick = candidates.find((id) => !disliked.has(id)) ?? usual;
+  return { id: pick, why: pick === usual ? 'focus' : 'changed' };
+}
+
+export function pickTodayAsana(recommended: { type?: string; poseId?: string | null } | null | undefined, focusKey: string | undefined, taste?: { liked: string[]; disliked: string[] }): string {
+  return pickTodayAsanaWithReason(recommended, focusKey, taste).id;
+}
+
+export interface AsanaTaste { liked: string[]; disliked: string[] }
+export type AsanaAnswer = 'again' | 'other';
+
+/** Newest answer first; one answer per asana (a new answer replaces the old one). */
+export function applyAsanaAnswer(taste: AsanaTaste, poseId: string, answer: AsanaAnswer): AsanaTaste {
+  const liked = taste.liked.filter((id) => id !== poseId);
+  const disliked = taste.disliked.filter((id) => id !== poseId);
+  if (answer === 'again') liked.unshift(poseId); else disliked.unshift(poseId);
+  return { liked, disliked };
 }
 
 export function buildTodaySteps(asanaId: string): TodayStep[] {

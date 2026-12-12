@@ -33,3 +33,33 @@ test('ホーム「呼吸だけ」「瞑想だけ」：呼吸法は一覧から�
   await expect(page.getByText('瞑想ガイド')).toBeVisible();
   await expect(page.locator('.meditation-select-card').first()).toBeVisible();
 });
+
+test('実践が記録され、終わったあとの答えが次のホームのおすすめに生きる', async ({ page }) => {
+  test.setTimeout(300_000);
+  await homeAsReturner(page);
+  const before = await page.locator('.top-today-title').innerText();
+  expect(before).not.toContain('山のポーズ');
+  await expect(page.getByTestId('top-today-why')).toHaveCount(0);
+  await page.getByRole('button', { name: 'アーサナだけ' }).click();
+  await page.getByTestId('practice-pick-asana').getByRole('button', { name: /山のポーズ/ }).click();
+  // 最後まで行う（1分）
+  await expect(page.getByTestId('single-asana-done')).toBeVisible({ timeout: 240_000 });
+  const logs = await page.evaluate(() => JSON.parse(localStorage.getItem('yoga-ai-practice-local-v1') ?? '[]'));
+  expect(logs[0]).toMatchObject({ practice_type: 'asana', practice_name: '山のポーズ', duration_min: 1 });
+  // 答えなくても終われる。答えると次のおすすめが変わる
+  await expect(page.getByTestId('asana-question')).toContainText('答えなくても大丈夫です');
+  await page.getByRole('button', { name: 'またやりたい' }).click();
+  await expect(page.getByTestId('asana-question')).toContainText('次のおすすめに、このアーサナを出します');
+  await page.getByRole('button', { name: 'ホームに戻る' }).click();
+  await expect(page.locator('.top-today-title')).toContainText('山のポーズ');
+  await expect(page.getByTestId('top-today-why')).toContainText('またやりたい');
+  // 今日の実践もそのアーサナで組まれる。とばしたステップは記録しない
+  await page.getByRole('button', { name: '今日の実践を始める' }).click();
+  await expect(page.getByTestId('today-practice-intro')).toContainText('山のポーズ');
+  await page.getByTestId('today-practice-intro').getByRole('button', { name: '始める', exact: true }).click();
+  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'とばす' }).click();
+  await expect(page.getByTestId('today-practice-done')).toBeVisible();
+  await expect(page.getByTestId('asana-question')).toHaveCount(0);
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('yoga-ai-practice-local-v1') ?? '[]').length);
+  expect(after).toBe(1);
+});

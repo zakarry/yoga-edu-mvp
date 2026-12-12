@@ -28,3 +28,24 @@ test('アーサナは診断のおすすめがアーサナならそれ、ちが�
   assert.equal(pickTodayAsana(null, undefined), 'tadasana');
   for (const key of ['body', 'mind', 'breath', 'understanding', 'practice']) assert.equal(getCatalogEntry(pickTodayAsana(null, key))?.status, 'active', key);
 });
+
+test('本人の答えがおすすめに生きる：「またやりたい」を優先し、「別のものがいい」は出さない', async () => {
+  const { pickTodayAsanaWithReason, applyAsanaAnswer } = await import('../src/lib/todayPractice');
+  const none: { liked: string[]; disliked: string[] } = { liked: [], disliked: [] };
+  assert.deepEqual(pickTodayAsanaWithReason(null, 'breath', none), { id: 'setu-bandhasana', why: 'focus' });
+  // 別のものがいい → 同じ伸ばしどころの次の候補に変わる
+  let taste = applyAsanaAnswer(none, 'setu-bandhasana', 'other');
+  assert.deepEqual(pickTodayAsanaWithReason(null, 'breath', taste), { id: 'bhujangasana', why: 'changed' });
+  // またやりたい → 次回もそのアーサナ
+  taste = applyAsanaAnswer(taste, 'vrksasana', 'again');
+  assert.deepEqual(pickTodayAsanaWithReason(null, 'breath', taste), { id: 'vrksasana', why: 'again' });
+  // 同じアーサナへの新しい答えが古い答えを置き換える
+  taste = applyAsanaAnswer(taste, 'vrksasana', 'other');
+  assert.deepEqual(taste, { liked: [], disliked: ['vrksasana', 'setu-bandhasana'] });
+  assert.equal(pickTodayAsanaWithReason(null, 'practice', taste).id, 'malasana');
+  // 答えがなければ今までどおり（とばす・答えないは何も変えない）
+  assert.equal(pickTodayAsanaWithReason({ type: 'asana', poseId: 'trikonasana' }, 'mind').id, 'trikonasana');
+  // 候補を全部「別のもの」にしても、必ず有効なアーサナを返す
+  const all = { liked: [], disliked: ['tadasana', 'vajrasana', 'uttanasana'] };
+  assert.equal(getCatalogEntry(pickTodayAsanaWithReason(null, 'understanding', all).id)?.status, 'active');
+});

@@ -11033,3 +11033,10 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 .practice-pick-card--text { align-content: center; }
 .practice-pick-name { font-weight: 700; font-size: 15px; line-height: 1.4; }
 .practice-pick-min { font-size: 13px; color: var(--muted, #64748b); }
+
+/* 今日の実践：終わったあとの1問 */
+.today-practice-question { display: grid; gap: 10px; padding: 14px; border-radius: 16px; background: #f1f5f2; }
+.today-practice-question-title { margin: 0; font-weight: 700; color: var(--navy, #1f2a44); line-height: 1.5; }
+.today-practice-question-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.today-practice-question .select-chip[aria-pressed="true"] { background: #6c8a76; color: #fff; border-color: #6c8a76; }
+.top-today-why { margin: 0; font-size: 13px; color: var(--muted, #64748b); line-height: 1.6; }
