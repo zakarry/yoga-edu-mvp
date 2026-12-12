@@ -14,7 +14,7 @@ test('ホームは「今日、何をする？」だけ：初めての人は診�
   await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
   await expect(page.getByTestId('top-today-card')).toBeVisible();
   await expect(page.getByRole('button', { name: '今日の実践を始める' })).toBeVisible();
-  await expect(page.locator('.top-other-grid button')).toHaveCount(6);
+  await expect(page.locator('.top-other-grid button')).toHaveCount(8);
   // 診断のおすすめが呼吸でも、見出しは今日の実践で実際に行うアーサナの名前を出す。
   const asanaName = (await page.locator('.top-today-title').innerText()).match(/今日は「(.+)」から/)?.[1] ?? '';
   await page.getByRole('button', { name: '今日の実践を始める' }).click();

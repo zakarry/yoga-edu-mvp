@@ -11024,3 +11024,12 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 
 /* 今日の実践：「とばす」「やめる」を並べる */
 .today-practice-head-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+/* ホーム「アーサナだけ」「呼吸だけ」：選ぶ画面 */
+.practice-pick-shell { display: grid; gap: 16px; }
+.practice-pick-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.practice-pick-card { width: 100%; min-height: 64px; display: grid; gap: 6px; justify-items: center; text-align: center; padding: 12px; border: 1px solid var(--line, #e2e8f0); border-radius: 16px; background: #fff; color: var(--navy, #1f2a44); cursor: pointer; }
+.practice-pick-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 10px; background: #f6f8f6; }
+.practice-pick-card--text { align-content: center; }
+.practice-pick-name { font-weight: 700; font-size: 15px; line-height: 1.4; }
+.practice-pick-min { font-size: 13px; color: var(--muted, #64748b); }

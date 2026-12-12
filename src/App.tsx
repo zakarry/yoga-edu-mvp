@@ -64,13 +64,14 @@ import { explainScores, SCORE_GROW_HINTS } from './lib/scoreExplain';
 import { recordConsentEvent, hasConsentDecision } from './lib/consentService';
 import type { PrivacySettings } from './lib/auth';
 import { DiagnosisSavePrompt, DiagnosisLoginToSaveCard } from './components/DiagnosisSavePrompt';
-import { TodayPracticePage } from './components/TodayPracticePage';
+import { TodayPracticePage, SingleAsanaPractice } from './components/TodayPracticePage';
 import { pickTodayAsana } from './lib/todayPractice';
+import { PracticePickPage } from './components/PracticePickPage';
 import { getCatalogEntry } from './lib/poseCatalog';
 import { SavedRecordsManager } from './components/SavedRecordsManager';
 import { getBreathworkEntry } from './lib/breathworkCatalog';
 
-type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga' | 'today-practice';
+type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga' | 'today-practice' | 'practice-pick-asana' | 'practice-pick-breath' | 'single-asana';
 
 type FilterType = SearchItem['type'] | 'all';
 
@@ -1174,6 +1175,7 @@ export default function App() {
   const [dictGateMsg, setDictGateMsg] = useState<string | null>(null);
   const [dictReturnTarget, setDictReturnTarget] = useState<PageKey | null>(null);
   const [dictInitialQuery, setDictInitialQuery] = useState<string | null>(null);
+  const [singleAsanaId, setSingleAsanaId] = useState<string | null>(null);
   const [dictGateTitle, setDictGateTitle] = useState<string>('ヨガ図鑑');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -1692,7 +1694,9 @@ export default function App() {
                   <div className="top-other-grid">
                     <button type="button" className="top-other-button" onClick={moveToAITeacherChat}>AI先生と話す</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('sports-yoga')}>目的別ヨガ</button>
-                    <button type="button" className="top-other-button" onClick={() => moveTo('box-breathing')}>呼吸だけ（2分）</button>
+                    <button type="button" className="top-other-button" onClick={() => moveTo('practice-pick-asana')}>アーサナだけ</button>
+                    <button type="button" className="top-other-button" onClick={() => moveTo('practice-pick-breath')}>呼吸だけ</button>
+                    <button type="button" className="top-other-button" onClick={() => moveTo('meditation')}>瞑想だけ</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('learn')}>学びを深める</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('pro-drill')}>ヨガAIドリルに挑戦</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('diagnosis')}>もう一度診断する</button>
@@ -2094,6 +2098,17 @@ export default function App() {
               <BreathworkExperience entryId={breathworkEntryId} />
             </section>
           </div>
+        )}
+        {(page === 'practice-pick-asana' || page === 'practice-pick-breath') && (
+          <PracticePickPage
+            kind={page === 'practice-pick-asana' ? 'asana' : 'breath'}
+            onPickAsana={(id) => { setSingleAsanaId(id); moveTo('single-asana'); }}
+            onPickBreath={(id) => { setBreathworkEntryId(id); moveTo('breathwork-practice'); }}
+            onBackHome={() => moveTo('home')}
+          />
+        )}
+        {page === 'single-asana' && singleAsanaId && (
+          <SingleAsanaPractice key={singleAsanaId} asanaId={singleAsanaId} onPickAnother={() => moveTo('practice-pick-asana')} onBackHome={() => moveTo('home')} />
         )}
         {page === 'meditation' && (
           <div className="page-shell">

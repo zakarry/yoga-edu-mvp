@@ -180,3 +180,35 @@ function SusokukanStep({ audio, onComplete }: { audio: HTMLAudioElement | null; 
     </section>
   );
 }
+
+/** ホーム「アーサナだけ」から選んだ一つのアーサナを、今日の実践と同じ録音の案内で行う。 */
+export function SingleAsanaPractice({ asanaId, onPickAnother, onBackHome }: { asanaId: string; onPickAnother: () => void; onBackHome: () => void }) {
+  const [done, setDone] = useState(false);
+  const entry = getCatalogEntry(asanaId);
+  if (!entry) return null;
+  const step: TodayStep = { kind: 'asana', id: entry.id, label: entry.nameJa, minutesLabel: `${entry.defaultDurationMin}分` };
+  if (done) {
+    return (
+      <div className="page-shell today-practice-shell">
+        <section className="panel today-practice-intro" data-testid="single-asana-done">
+          <span className="top-today-kicker">アーサナだけ</span>
+          <h1 className="top-today-title">お疲れさまでした</h1>
+          <button type="button" className="primary-button top-today-start" onClick={onPickAnother}>ほかのアーサナを選ぶ</button>
+        </section>
+        <button type="button" className="text-link-button today-practice-back" onClick={onBackHome}>ホームに戻る</button>
+      </div>
+    );
+  }
+  return (
+    <div className="page-shell today-practice-shell" data-testid="single-asana">
+      <div className="today-practice-head">
+        <strong>{entry.nameJa}</strong>
+        <div className="today-practice-head-actions">
+          <button type="button" className="ghost-button" onClick={onPickAnother}>選び直す</button>
+          <button type="button" className="ghost-button" onClick={onBackHome}>やめる</button>
+        </div>
+      </div>
+      <CueStep step={step} onComplete={() => setDone(true)} />
+    </div>
+  );
+}
