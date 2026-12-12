@@ -66,7 +66,7 @@ import type { PrivacySettings } from './lib/auth';
 import { DiagnosisSavePrompt, DiagnosisLoginToSaveCard } from './components/DiagnosisSavePrompt';
 import { TodayPracticePage, SingleAsanaPractice } from './components/TodayPracticePage';
 import { pickTodayAsanaWithReason, type AsanaTaste } from './lib/todayPractice';
-import { loadAsanaTaste, syncAsanaTasteFromMemory, recordPractice } from './lib/practiceRecord';
+import { loadAsanaTaste, recordPractice } from './lib/practiceRecord';
 import { PracticeDoneWatcher } from './components/PracticeDoneWatcher';
 import { getBreathworkEntry } from './lib/breathworkCatalog';
 import { PracticePickPage } from './components/PracticePickPage';
@@ -1178,8 +1178,8 @@ export default function App() {
   const [dictReturnTarget, setDictReturnTarget] = useState<PageKey | null>(null);
   const [dictInitialQuery, setDictInitialQuery] = useState<string | null>(null);
   const [singleAsanaId, setSingleAsanaId] = useState<string | null>(null);
-  // 「またやりたい／別のものがいい」 answers: this phone's list, joined with AI先生's memory when the member allows it.
-  const [asanaTaste, setAsanaTaste] = useState<AsanaTaste>(() => loadAsanaTaste());
+  // 「またやりたい／これは好みではない」 answers, read from AI先生's memory (the list the member can see and edit).
+  const [asanaTaste, setAsanaTaste] = useState<AsanaTaste>({ liked: [], disliked: [] });
   const [dictGateTitle, setDictGateTitle] = useState<string>('ヨガ図鑑');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -1439,12 +1439,15 @@ export default function App() {
     ? buildResultScoreSummary(latestDiagnosis.scores).reduce((low, item) => (item.value < low.value ? item : low))
     : null;
   const todayAsana = pickTodayAsanaWithReason(latestDiagnosis?.result.recommendedYogaPose, todayFocus?.key, asanaTaste);
+  // Re-read whenever the home or the practice opens, so a memory the member changed or deleted in the karte
+  // changes the next choice.
   useEffect(() => {
+    if (page !== 'home' && page !== 'today-practice') return;
     let alive = true;
-    void syncAsanaTasteFromMemory(auth).then((taste) => { if (alive) setAsanaTaste(taste); });
+    void loadAsanaTaste(auth).then((taste) => { if (alive) setAsanaTaste(taste); });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auth.user?.id, auth.privacy?.allow_ai_memory]);
+  }, [page, auth.user?.id, auth.privacy?.allow_ai_memory]);
   // 「今日の実践を始める」: one continuous practice (微細な運動 → アーサナ → 完全呼吸 → Box Breathing → 数息観).
   // Without a diagnosis it still works (山のポーズ); the AI先生 「今日のヨガを始める」 opens it too.
   const openTodayPractice = () => moveTo('today-practice');
@@ -1697,7 +1700,7 @@ export default function App() {
                   <h1 className="top-today-title">伸ばしどころは「{todayFocus.label}」。<br />今日は「{getCatalogEntry(todayAsana.id)?.nameJa ?? latestDiagnosis.result.recommendedYogaPose.title}」から。</h1>
                   {todayAsana.why !== 'focus' && (
                     <p className="top-today-why" data-testid="top-today-why">
-                      {todayAsana.why === 'again' ? '前に「またやりたい」と答えたアーサナです。' : '前に「別のものがいい」と答えたので、ちがうアーサナにしました。'}
+                      {todayAsana.why === 'again' ? '前に「またやりたい」と答えたアーサナです。' : '前に「好みではない」と答えたアーサナを避けて選びました。'}
                     </p>
                   )}
                   <button type="button" className="primary-button top-today-start" onClick={openTodayPractice}>今日の実践を始める</button>

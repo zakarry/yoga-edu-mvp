@@ -11,8 +11,6 @@ import { getPracticeLogs } from '../services/practiceLogService';
 import { loadLocalPracticeLogs } from '../lib/aiTeacherStorage';
 import { buildPracticeActivity, type ActivityLog, type ActivityRow } from '../lib/practiceActivity';
 import { getMemory } from '../services/aiTeacherMemoryService';
-import { loadAsanaTaste } from '../lib/practiceRecord';
-import { getCatalogEntry } from '../lib/poseCatalog';
 
 export type WellnessScores = {
   flexibility: number;
@@ -225,23 +223,19 @@ function TeacherRemembersCard({ onOpenSettings }: { onOpenSettings: () => void }
   const [lines, setLines] = useState<string[]>([]);
   useEffect(() => {
     let alive = true;
-    const taste = loadAsanaTaste();
-    const name = (id: string) => getCatalogEntry(id)?.nameJa ?? '';
-    const fromTaste = [
-      ...taste.liked.map((id) => `「${name(id)}」はまたやりたい`),
-      ...taste.disliked.map((id) => `「${name(id)}」は別のものがいい`),
-    ];
-    void getMemory(auth.user && auth.privacy?.allow_ai_memory ? auth.user.id : null).then((entries) => {
+    // The same memory the home's asana choice and the AI先生 conversation read. Off = nothing is kept.
+    const off = !!auth.user && !auth.privacy?.allow_ai_memory;
+    void (off ? Promise.resolve([]) : getMemory(auth.user?.id ?? null)).then((entries) => {
       if (!alive) return;
       const fromMemory = entries.filter((e) => e.active).map((e) => (
         e.type === 'favorite_practice' ? `「${e.label}」はまたやりたい`
-          : e.type === 'disliked_practice' ? `「${e.label}」は別のものがいい`
+          : e.type === 'disliked_practice' ? `「${e.label}」は好みではない`
           : e.type === 'preferred_duration' ? `${e.label}分くらいが取り組みやすい`
           : e.type === 'preferred_time' ? `${e.label}に行うことが多い`
           : e.type === 'goal' ? `目標：${e.label}`
           : ''
       )).filter(Boolean);
-      setLines([...new Set([...fromTaste, ...fromMemory])].slice(0, 5));
+      setLines([...new Set(fromMemory)].slice(0, 5));
     });
     return () => { alive = false; };
   }, [auth.user?.id, auth.privacy?.allow_ai_memory]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -249,7 +243,7 @@ function TeacherRemembersCard({ onOpenSettings }: { onOpenSettings: () => void }
     <section id="teacher-remembers" className="panel karte-card" data-testid="karte-remembers">
       <span className="karte-kicker">先生が覚えていること</span>
       {lines.length === 0 ? (
-        <p className="karte-note">まだありません。アーサナのあとの質問に答えると、ここに残り、次のおすすめに生かされます。</p>
+        <p className="karte-note">{auth.user && !auth.privacy?.allow_ai_memory ? '「AI先生に好みと診断を使わせる」がオフのため、好みは覚えていません。' : 'まだありません。アーサナのあとの質問に答えると、ここに残り、次のおすすめに生かされます。'}</p>
       ) : (
         <ul className="karte-remember-list">{lines.map((l) => <li key={l}>{l}</li>)}</ul>
       )}

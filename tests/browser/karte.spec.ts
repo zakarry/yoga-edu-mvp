@@ -16,7 +16,7 @@ test('カルテ：1画面でいまの自分・次の一歩・ヨガの活動が�
       { id: 'b', practice_type: 'dhyana', practice_name: '数息観', duration_min: 5, created_at: day(0) },
       { id: 'c', practice_type: 'asana', practice_name: '山のポーズ', duration_min: 1, created_at: day(1) },
     ]));
-    localStorage.setItem('yogai-asana-taste-v1', JSON.stringify({ liked: ['tadasana'], disliked: [] }));
+    localStorage.setItem('yoga-ai-teacher-memory-v1', JSON.stringify([{ id: 'm1', type: 'favorite_practice', label: '山のポーズ', detail: null, source: 'user_reported', active: true, createdAt: new Date().toISOString(), lastConfirmedAt: null }]));
   });
   await page.locator('.mobile-bottom-nav button', { hasText: 'カルテ' }).click();
   const karte = page.getByTestId('karte');

@@ -5,8 +5,8 @@ import { buildAsanaCues } from '../lib/asanaCueBuilder';
 import { createPracticeAudioRuntime, type PracticeCue, type RuntimeEvent } from '../lib/practiceAudioRuntime';
 import { unlockAudioContext } from '../lib/voiceGuide';
 import { useAuth } from '../lib/auth';
-import { recordPractice, saveAsanaAnswer, type RecordedType } from '../lib/practiceRecord';
-import type { AsanaAnswer, AsanaTaste } from '../lib/todayPractice';
+import { recordPractice, saveAsanaAnswer, canRememberTaste, type RecordedType } from '../lib/practiceRecord';
+import { asanaActualSec, asanaMinutesLabel, type AsanaAnswer, type AsanaTaste } from '../lib/todayPractice';
 import { SusokukanSession, type SusokukanState, SUSOKUKAN_TOTAL_SEC, SUSOKUKAN_AUDIO } from '../lib/susokukanSession';
 import { buildSukshmaCues, buildTodaySteps, TODAY_NEXT_TEXT, type TodayStep } from '../lib/todayPractice';
 
@@ -49,11 +49,14 @@ export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome,
   const auth = useAuth();
   const [asanaDone, setAsanaDone] = useState(false);
   // A step that ran to its end is recorded; 「とばす」 records nothing.
+  const recorded = useRef(new Set<number>());
   const completeStep = (from: number) => {
+    if (recorded.current.has(from)) return; // a repeated completion never records twice
+    recorded.current.add(from);
     const done = steps[from];
     const type: RecordedType | null = done.kind === 'asana' ? 'asana' : done.kind === 'breath' ? 'pranayama' : done.kind === 'meditation' ? 'dhyana' : null;
     if (type) {
-      const minutes = parseInt(done.minutesLabel.replace(/[^0-9]/g, ''), 10) || 1;
+      const minutes = done.kind === 'asana' ? Math.max(1, Math.round(asanaActualSec(done.id) / 60)) : parseInt(done.minutesLabel.replace(/[^0-9]/g, ''), 10) || 1;
       void recordPractice(auth, { type, name: done.kind === 'asana' ? getCatalogEntry(done.id)?.nameJa ?? done.label : done.label, durationMin: minutes });
     }
     if (done.kind === 'asana') setAsanaDone(true);
@@ -147,7 +150,8 @@ function CueStep({ step, onComplete }: { step: TodayStep; onComplete: () => void
   const entry = step.kind === 'asana' ? getCatalogEntry(step.id) : undefined;
   const cues = entry ? buildAsanaCues(entry, entry.defaultDurationMin) : buildSukshmaCues();
   const total = entry ? entry.defaultDurationMin * 60 : undefined;
-  const { subtitle, remaining } = useRuntime(step.id, cues, total, onComplete);
+  // The countdown shows how long the guide really takes (立ち木のポーズ runs longer than its catalog minute).
+  const { subtitle, remaining } = useRuntime(step.id, cues, total, onComplete, entry ? asanaActualSec(entry.id) : undefined);
   return (
     <section className="panel today-practice-step" data-testid={`today-step-${step.id}`}>
       {entry?.image && <img className="today-practice-image" src={entry.image} alt={entry.nameJa} />}
@@ -157,9 +161,9 @@ function CueStep({ step, onComplete }: { step: TodayStep; onComplete: () => void
   );
 }
 
-function useRuntime(practiceId: string, cues: PracticeCue[], totalSec: number | undefined, onComplete: () => void) {
+function useRuntime(practiceId: string, cues: PracticeCue[], totalSec: number | undefined, onComplete: () => void, shownSec: number | undefined = totalSec) {
   const [subtitle, setSubtitle] = useState('');
-  const [remaining, setRemaining] = useState<number | null>(totalSec ?? null);
+  const [remaining, setRemaining] = useState<number | null>(shownSec ?? null);
   const doneRef = useRef(onComplete);
   doneRef.current = onComplete;
   useEffect(() => {
@@ -173,7 +177,7 @@ function useRuntime(practiceId: string, cues: PracticeCue[], totalSec: number | 
       else if (e.type === 'complete' || (e.type === 'stateChange' && e.state === 'completed')) finish();
     });
     const started = performance.now();
-    const tick = totalSec ? window.setInterval(() => setRemaining(Math.max(0, Math.round(totalSec - (performance.now() - started) / 1000))), 500) : null;
+    const tick = shownSec ? window.setInterval(() => setRemaining(Math.max(0, Math.round(shownSec - (performance.now() - started) / 1000))), 500) : null;
     runtime.start({ practiceId, cues, totalDurationSec: totalSec });
     return () => { if (tick) window.clearInterval(tick); runtime.dispose(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -208,7 +212,7 @@ export function SingleAsanaPractice({ asanaId, onPickAnother, onBackHome, onTast
   const auth = useAuth();
   const entry = getCatalogEntry(asanaId);
   if (!entry) return null;
-  const step: TodayStep = { kind: 'asana', id: entry.id, label: entry.nameJa, minutesLabel: `${entry.defaultDurationMin}分` };
+  const step: TodayStep = { kind: 'asana', id: entry.id, label: entry.nameJa, minutesLabel: asanaMinutesLabel(entry.id) };
   if (done) {
     return (
       <div className="page-shell today-practice-shell">
@@ -231,7 +235,7 @@ export function SingleAsanaPractice({ asanaId, onPickAnother, onBackHome, onTast
           <button type="button" className="ghost-button" onClick={onBackHome}>やめる</button>
         </div>
       </div>
-      <CueStep step={step} onComplete={() => { void recordPractice(auth, { type: 'asana', name: entry.nameJa, durationMin: entry.defaultDurationMin }); setDone(true); }} />
+      <CueStep step={step} onComplete={() => { if (done) return; void recordPractice(auth, { type: 'asana', name: entry.nameJa, durationMin: Math.max(1, Math.round(asanaActualSec(entry.id) / 60)) }); setDone(true); }} />
     </div>
   );
 }
@@ -240,20 +244,27 @@ export function SingleAsanaPractice({ asanaId, onPickAnother, onBackHome, onTast
 function AsanaQuestion({ asanaId, onTasteChange }: { asanaId: string; onTasteChange?: (taste: AsanaTaste) => void }) {
   const auth = useAuth();
   const [answer, setAnswer] = useState<AsanaAnswer | null>(null);
+  const [saved, setSaved] = useState<boolean | null>(null);
   const name = getCatalogEntry(asanaId)?.nameJa ?? '';
+  // A logged-in member who turned 「AI先生に好みと診断を使わせる」 off is not asked: the answer could not be kept.
+  if (!canRememberTaste(auth)) return null;
   const choose = (a: AsanaAnswer) => {
     setAnswer(a);
-    void saveAsanaAnswer(auth, asanaId, a).then((taste) => onTasteChange?.(taste));
+    setSaved(null);
+    void saveAsanaAnswer(auth, asanaId, a).then((r) => { setSaved(r.saved); onTasteChange?.(r.taste); });
   };
   return (
     <div className="today-practice-question" data-testid="asana-question">
       <p className="today-practice-question-title">今日のアーサナ「{name}」は、どうでしたか？</p>
       <div className="today-practice-question-row">
         <button type="button" className="select-chip" aria-pressed={answer === 'again'} onClick={() => choose('again')}>またやりたい</button>
-        <button type="button" className="select-chip" aria-pressed={answer === 'other'} onClick={() => choose('other')}>別のものがいい</button>
+        <button type="button" className="select-chip" aria-pressed={answer === 'not_for_me'} onClick={() => choose('not_for_me')}>これは好みではない</button>
       </div>
       <p className="today-practice-note" aria-live="polite">
-        {answer === 'again' ? '次のおすすめに、このアーサナを出します。' : answer === 'other' ? '次は、別のアーサナをおすすめします。' : '答えなくても大丈夫です。答えると、次のおすすめに生かします。'}
+        {answer === null ? '答えなくても大丈夫です。答えると「先生が覚えていること」に残り、次のおすすめに生かします。'
+          : saved === false ? '保存できませんでした。通信を確認して、もう一度お試しください。'
+          : answer === 'again' ? '覚えました。次のおすすめに、このアーサナを出します。'
+          : '覚えました。このアーサナは、おすすめから外します。'}
       </p>
     </div>
   );

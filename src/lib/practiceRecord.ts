@@ -1,14 +1,13 @@
 // Records what was practiced, and the one-question answer about an asana, so the karte can show the
 // activity and the home can use it for the next recommendation.
 // - Practice: account (when logged in and 「練習の記録を保存する」 is on) or this phone only.
-// - Answer: this phone, and AI先生's memory (favorite_practice / disliked_practice) when logged in and
-//   「AI先生に使わせる」 is on. Skipping a step or not answering records nothing and means nothing.
+// - Answer: AI先生's memory (see below). Skipping a step or not answering records nothing and means nothing.
 import type { PrivacySettings } from './auth';
 import { savePracticeLog } from '../services/practiceLogService';
 import { saveLocalPracticeLog } from './aiTeacherStorage';
 import { getMemory, addMemory, removeMemory } from '../services/aiTeacherMemoryService';
 import { getCatalogEntry, getCatalogEntryByName } from './poseCatalog';
-import { applyAsanaAnswer, type AsanaTaste, type AsanaAnswer } from './todayPractice';
+import type { AsanaTaste, AsanaAnswer } from './todayPractice';
 
 export type RecordedType = 'asana' | 'pranayama' | 'dhyana';
 type Who = { user: { id: string } | null; privacy: PrivacySettings | null };
@@ -35,17 +34,15 @@ export async function recordPractice(who: Who, item: { type: RecordedType; name:
   }
 }
 
-// ── 「またやりたい／別のものがいい」 ──
+// ── 「またやりたい／これは好みではない」 ──
+// The answer lives in ONE place: AI先生's memory (favorite_practice / disliked_practice) — the same list the member
+// sees and edits under 「先生が覚えていること」 and that the AI先生 conversation reads. The home's asana choice reads it
+// from there too, so deleting or changing an entry changes the next choice.
+//   not logged in            → this phone's memory
+//   logged in, AI利用 on     → the account's memory
+//   logged in, AI利用 off    → not kept and not used (the member turned it off)
 
-const TASTE_KEY = 'yogai-asana-taste-v1';
-
-export function loadAsanaTaste(): AsanaTaste {
-  try {
-    const t = JSON.parse(localStorage.getItem(TASTE_KEY) ?? 'null');
-    if (t && Array.isArray(t.liked) && Array.isArray(t.disliked)) return { liked: t.liked.filter(isActiveAsana), disliked: t.disliked.filter(isActiveAsana) };
-  } catch { /* fall through */ }
-  return { liked: [], disliked: [] };
-}
+const TASTE_TYPES = ['favorite_practice', 'disliked_practice'] as const;
 
 function isActiveAsana(id: unknown): id is string {
   if (typeof id !== 'string') return false;
@@ -53,39 +50,34 @@ function isActiveAsana(id: unknown): id is string {
   return !!e && e.type === 'asana' && e.status === 'active';
 }
 
-function storeTaste(taste: AsanaTaste) {
-  try { localStorage.setItem(TASTE_KEY, JSON.stringify(taste)); } catch { /* ignore */ }
+/** false when a logged-in member has turned 「AI先生に好みと診断を使わせる」 off. */
+export function canRememberTaste(who: Who): boolean {
+  return !who.user || !!who.privacy?.allow_ai_memory;
 }
 
-export async function saveAsanaAnswer(who: Who, poseId: string, answer: AsanaAnswer): Promise<AsanaTaste> {
-  const taste = applyAsanaAnswer(loadAsanaTaste(), poseId, answer);
-  storeTaste(taste);
-  const name = getCatalogEntry(poseId)?.nameJa;
-  if (name && who.user && who.privacy?.allow_ai_memory) {
-    try {
-      const entries = await getMemory(who.user.id);
-      for (const e of entries) {
-        if ((e.type === 'favorite_practice' || e.type === 'disliked_practice') && e.label === name) await removeMemory(who.user.id, e.id);
-      }
-      await addMemory(who.user.id, { type: answer === 'again' ? 'favorite_practice' : 'disliked_practice', label: name, source: 'user_reported' });
-    } catch { /* this phone still has the answer */ }
-  }
-  return taste;
-}
-
-/** On another phone: bring the answers kept in AI先生's memory into this phone's list. */
-export async function syncAsanaTasteFromMemory(who: Who): Promise<AsanaTaste> {
-  const local = loadAsanaTaste();
-  if (!who.user || !who.privacy?.allow_ai_memory) return local;
+export async function loadAsanaTaste(who: Who): Promise<AsanaTaste> {
+  if (!canRememberTaste(who)) return { liked: [], disliked: [] };
   try {
-    const entries = (await getMemory(who.user.id)).filter((e) => e.active);
-    const ids = (type: string) => entries.filter((e) => e.type === type).map((e) => getCatalogEntryByName(e.label)?.id).filter(isActiveAsana);
-    const disliked = [...new Set([...local.disliked, ...ids('disliked_practice')])];
-    const liked = [...new Set([...local.liked, ...ids('favorite_practice')])].filter((id) => !disliked.includes(id) || local.liked.includes(id));
-    const merged = { liked, disliked: disliked.filter((id) => !local.liked.includes(id)) };
-    storeTaste(merged);
-    return merged;
+    const entries = (await getMemory(who.user?.id ?? null)).filter((e) => e.active); // newest first
+    const ids = (type: string) => [...new Set(entries.filter((e) => e.type === type).map((e) => getCatalogEntryByName(e.label)?.id).filter(isActiveAsana))];
+    return { liked: ids('favorite_practice'), disliked: ids('disliked_practice') };
   } catch {
-    return local;
+    return { liked: [], disliked: [] };
+  }
+}
+
+/** Saves the answer, replacing any earlier answer about the same asana (never both 好き and 好みではない). */
+export async function saveAsanaAnswer(who: Who, poseId: string, answer: AsanaAnswer): Promise<{ saved: boolean; taste: AsanaTaste }> {
+  const name = getCatalogEntry(poseId)?.nameJa;
+  if (!name || !canRememberTaste(who)) return { saved: false, taste: await loadAsanaTaste(who) };
+  const userId = who.user?.id ?? null;
+  try {
+    for (const e of await getMemory(userId)) {
+      if ((TASTE_TYPES as readonly string[]).includes(e.type) && e.label === name) await removeMemory(userId, e.id);
+    }
+    const added = await addMemory(userId, { type: answer === 'again' ? 'favorite_practice' : 'disliked_practice', label: name, source: 'user_reported' });
+    return { saved: !!added, taste: await loadAsanaTaste(who) };
+  } catch {
+    return { saved: false, taste: await loadAsanaTaste(who) };
   }
 }

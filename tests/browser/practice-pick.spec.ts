@@ -46,11 +46,25 @@ test('実践が記録され、終わったあとの答えが次のホームの�
   await expect(page.getByTestId('single-asana-done')).toBeVisible({ timeout: 240_000 });
   const logs = await page.evaluate(() => JSON.parse(localStorage.getItem('yoga-ai-practice-local-v1') ?? '[]'));
   expect(logs[0]).toMatchObject({ practice_type: 'asana', practice_name: '山のポーズ', duration_min: 1 });
-  // 答えなくても終われる。答えると次のおすすめが変わる
+  // 答えなくても終われる。答えると「先生が覚えていること」と同じ記憶に残り、次のおすすめが変わる
+  const memory = () => page.evaluate(() => (JSON.parse(localStorage.getItem('yoga-ai-teacher-memory-v1') ?? '[]') as Array<{ type: string; label: string }>).map((m) => `${m.type}:${m.label}`));
   await expect(page.getByTestId('asana-question')).toContainText('答えなくても大丈夫です');
+  expect(await memory()).toEqual([]);
   await page.getByRole('button', { name: 'またやりたい' }).click();
-  await expect(page.getByTestId('asana-question')).toContainText('次のおすすめに、このアーサナを出します');
+  await expect(page.getByTestId('asana-question')).toContainText('覚えました。次のおすすめに、このアーサナを出します');
+  expect(await memory()).toEqual(['favorite_practice:山のポーズ']);
+  // 評価し直すと置き換わり、「好き」と「好みではない」が両方残らない。理由の1行は、実際に使った記憶があるときだけ
+  await page.getByRole('button', { name: 'これは好みではない' }).click();
+  await expect(page.getByTestId('asana-question')).toContainText('おすすめから外します');
+  expect(await memory()).toEqual(['disliked_practice:山のポーズ']);
   await page.getByRole('button', { name: 'ホームに戻る' }).click();
+  await expect(page.locator('.top-today-title')).not.toContainText('山のポーズ');
+  await expect(page.getByTestId('top-today-why')).toHaveCount(0);
+  // もう一度「またやりたい」に直す（アーサナだけ → 山のポーズ はもう一度行わず、記憶を直接直す代わりにカルテで確認する）
+  await page.evaluate(() => localStorage.setItem('yoga-ai-teacher-memory-v1', JSON.stringify([{ id: 'm1', type: 'favorite_practice', label: '山のポーズ', detail: null, source: 'user_reported', active: true, createdAt: new Date().toISOString(), lastConfirmedAt: null }])));
+  await page.locator('.mobile-bottom-nav button', { hasText: 'カルテ' }).click();
+  await expect(page.getByTestId('karte-remembers')).toContainText('「山のポーズ」はまたやりたい');
+  await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
   await expect(page.locator('.top-today-title')).toContainText('山のポーズ');
   await expect(page.getByTestId('top-today-why')).toContainText('またやりたい');
   // 今日の実践もそのアーサナで組まれる。とばしたステップは記録しない
@@ -62,4 +76,24 @@ test('実践が記録され、終わったあとの答えが次のホームの�
   await expect(page.getByTestId('asana-question')).toHaveCount(0);
   const after = await page.evaluate(() => JSON.parse(localStorage.getItem('yoga-ai-practice-local-v1') ?? '[]').length);
   expect(after).toBe(1);
+});
+
+test('先生の記憶を消すと、次のアーサナ選びも元に戻る', async ({ page }) => {
+  await homeAsReturner(page);
+  const usual = await page.locator('.top-today-title').innerText();
+  await page.evaluate(() => localStorage.setItem('yoga-ai-teacher-memory-v1', JSON.stringify([{ id: 'm1', type: 'favorite_practice', label: '山のポーズ', detail: null, source: 'user_reported', active: true, createdAt: new Date().toISOString(), lastConfirmedAt: null }])));
+  await page.locator('.mobile-bottom-nav button', { hasText: 'カルテ' }).click();
+  await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
+  await expect(page.locator('.top-today-title')).toContainText('山のポーズ');
+  // カルテ → 設定とデータ → 先生が覚えていること で削除
+  await page.locator('.mobile-bottom-nav button', { hasText: 'カルテ' }).click();
+  await page.getByTestId('karte-remembers').getByRole('button', { name: '確認・変更する' }).click();
+  const settings = page.getByTestId('karte-settings');
+  await expect(settings).toContainText('山のポーズ');
+  await settings.getByRole('button', { name: '削除', exact: true }).first().click();
+  await expect(settings).not.toContainText('山のポーズ');
+  await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
+  expect((await page.locator('.top-today-title').innerText()).replace(/\s+/g, '')).toBe(usual.replace(/\s+/g, ''));
+  expect(usual).not.toContain('山のポーズ');
+  await expect(page.getByTestId('top-today-why')).toHaveCount(0);
 });

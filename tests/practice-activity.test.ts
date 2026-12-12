@@ -34,6 +34,9 @@ test('同じ日に何度行っても1日。今日の実践の5ステップで日
   assert.equal(a.totalDays, 1);
   assert.equal(a.weekDays, 1);
   assert.equal(a.streak, 1);
+  // 同じ日に3種類行えば、実践日数は1日で、3つの行すべてに印が付く
+  for (const row of ['asana', 'pranayama', 'dhyana'] as const) assert.deepEqual(a.week[row], [false, false, false, false, false, true, false], row);
+  assert.deepEqual(a.weekCounts, { asana: 1, pranayama: 1, dhyana: 1 });
 });
 
 test('今日まだ行っていなくても、昨日までの連続は続いている。間が空いたら0で、これまでの記録は残る', () => {

@@ -18,7 +18,7 @@ export interface TodayStep {
   nextAudioKey?: string;
 }
 
-/** Asana for each 伸ばしどころ when the diagnosis did not recommend an asana itself; the next ones are used when the first was answered 「別のものがいい」. */
+/** Asana for each 伸ばしどころ when the diagnosis did not recommend an asana itself; the next ones are used when the first was answered 「これは好みではない」. */
 const ASANAS_BY_FOCUS: Record<string, string[]> = {
   body: ['trikonasana', 'virabhadrasana-2', 'utkatasana'],
   mind: ['balasana', 'jathara-parivartanasana', 'savasana'],
@@ -34,11 +34,11 @@ const isActiveAsana = (id: string | null | undefined): id is string => {
 
 export interface TodayAsanaPick {
   id: string;
-  /** why this asana: 'again' = answered 「またやりたい」, 'changed' = the usual one was answered 「別のものがいい」, 'focus' = from the diagnosis */
+  /** why this asana: 'again' = answered 「またやりたい」, 'changed' = the usual one was answered 「これは好みではない」, 'focus' = from the diagnosis */
   why: 'again' | 'changed' | 'focus';
 }
 
-/** Today's asana. The member's own answers come first: the latest 「またやりたい」, and never one answered 「別のものがいい」. */
+/** Today's asana. The member's own answers come first: the latest 「またやりたい」, and never one answered 「これは好みではない」. */
 export function pickTodayAsanaWithReason(
   recommended: { type?: string; poseId?: string | null } | null | undefined,
   focusKey: string | undefined,
@@ -63,7 +63,8 @@ export function pickTodayAsana(recommended: { type?: string; poseId?: string | n
 }
 
 export interface AsanaTaste { liked: string[]; disliked: string[] }
-export type AsanaAnswer = 'again' | 'other';
+/** 'again' = またやりたい, 'not_for_me' = これは好みではない */
+export type AsanaAnswer = 'again' | 'not_for_me';
 
 /** Newest answer first; one answer per asana (a new answer replaces the old one). */
 export function applyAsanaAnswer(taste: AsanaTaste, poseId: string, answer: AsanaAnswer): AsanaTaste {
@@ -73,11 +74,28 @@ export function applyAsanaAnswer(taste: AsanaTaste, poseId: string, answer: Asan
   return { liked, disliked };
 }
 
+/** Asanas whose recorded guide runs longer than the catalog's minutes (voice lines plus holds, in seconds).
+ * Checked against the recordings by tests/today-practice.test.ts. */
+const ASANA_ACTUAL_SEC: Record<string, number> = { vrksasana: 146 };
+
+/** How long the asana's guide really takes, in seconds. */
+export function asanaActualSec(asanaId: string): number {
+  return ASANA_ACTUAL_SEC[asanaId] ?? (getCatalogEntry(asanaId)?.defaultDurationMin ?? 1) * 60;
+}
+
+/** 「1分」「約2分半」 */
+export function asanaMinutesLabel(asanaId: string): string {
+  const sec = asanaActualSec(asanaId);
+  if (sec % 60 === 0) return `${sec / 60}分`;
+  const halves = Math.round(sec / 30);
+  return halves % 2 === 0 ? `約${halves / 2}分` : `約${(halves - 1) / 2}分半`;
+}
+
 export function buildTodaySteps(asanaId: string): TodayStep[] {
   const asana = getCatalogEntry(asanaId);
   return [
     { kind: 'sukshma', id: 'sukshma', label: '微細な運動（手指・足指）', minutesLabel: '約1分' },
-    { kind: 'asana', id: asanaId, label: `アーサナ　${asana?.nameJa ?? ''}`, minutesLabel: `${asana?.defaultDurationMin ?? 1}分`, nextAudioKey: 'voice-today-next-asana' },
+    { kind: 'asana', id: asanaId, label: `アーサナ　${asana?.nameJa ?? ''}`, minutesLabel: asanaMinutesLabel(asanaId), nextAudioKey: 'voice-today-next-asana' },
     { kind: 'breath', id: 'complete-yoga-breathing', label: '完全呼吸', minutesLabel: '約2分', nextAudioKey: 'voice-today-next-complete-breath' },
     { kind: 'breath', id: 'box-breathing', label: 'クンバカ（Box Breathing）', minutesLabel: '約2分', nextAudioKey: 'voice-today-next-box' },
     { kind: 'meditation', id: 'susokukan-5min', label: '瞑想（数息観）', minutesLabel: '5分', nextAudioKey: 'voice-today-next-susokukan' },

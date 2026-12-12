@@ -1,6 +1,7 @@
 import { getActivePoses } from '../lib/poseCatalog';
 import { getActiveBreathwork } from '../lib/breathworkCatalog';
 import { unlockAudioContext } from '../lib/voiceGuide';
+import { asanaMinutesLabel } from '../lib/todayPractice';
 
 /** ホーム「アーサナだけ」「呼吸だけ」：自分で一つ選んで、そのまま始める。 */
 export function PracticePickPage({ kind, onPickAsana, onPickBreath, onBackHome }: {
@@ -25,7 +26,7 @@ export function PracticePickPage({ kind, onPickAsana, onPickBreath, onBackHome }
               <button type="button" className="practice-pick-card" onClick={() => { unlockAudioContext(); onPickAsana(p.id); }}>
                 {p.image && <img src={p.image} alt="" loading="lazy" />}
                 <span className="practice-pick-name">{p.nameJa}</span>
-                <span className="practice-pick-min">{p.defaultDurationMin}分</span>
+                <span className="practice-pick-min">{asanaMinutesLabel(p.id)}</span>
               </button>
             </li>
           ))
