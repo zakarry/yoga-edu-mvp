@@ -11040,3 +11040,49 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 .today-practice-question-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .today-practice-question .select-chip[aria-pressed="true"] { background: #6c8a76; color: #fff; border-color: #6c8a76; }
 .top-today-why { margin: 0; font-size: 13px; color: var(--muted, #64748b); line-height: 1.6; }
+
+/* myYOGAカルテ（作り直し）：いまの自分・次の一歩・ヨガの活動・先生が覚えていること */
+.karte-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 4px; }
+.karte-title { margin: 0; font-size: 22px; color: var(--navy, #1f2a44); }
+.karte-card { display: grid; gap: 12px; }
+.karte-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.karte-kicker { font-size: 13px; font-weight: 700; color: #4f6b58; }
+.karte-meta { font-size: 12px; color: var(--muted, #64748b); }
+.karte-type { font-size: 20px; color: var(--navy, #1f2a44); line-height: 1.4; }
+.karte-next-title { font-size: 16px; color: var(--navy, #1f2a44); line-height: 1.5; }
+.karte-bars { display: grid; gap: 6px; }
+.karte-bar-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 30px 40px; align-items: center; gap: 8px; font-size: 14px; padding: 6px 8px; border-radius: 12px; }
+.karte-bar-row strong { text-align: right; color: var(--navy, #1f2a44); }
+.karte-bar { height: 10px; border-radius: 5px; background: #e6ece8; overflow: hidden; }
+.karte-bar > span { display: block; height: 100%; border-radius: 5px; background: #8fb09a; }
+.karte-bar-row.is-focus { background: #fdf3e4; }
+.karte-bar-row.is-focus .karte-bar-label { font-weight: 700; color: var(--navy, #1f2a44); }
+.karte-bar-row.is-focus .karte-bar { background: #f1dfc2; }
+.karte-bar-row.is-focus .karte-bar > span { background: #c98a2e; }
+.karte-delta { font-size: 12px; font-weight: 700; }
+.karte-delta.up { color: #2f6b45; }
+.karte-delta.down { color: #9a3d2a; }
+.karte-delta.flat { color: var(--muted, #64748b); font-weight: 400; }
+.karte-focus { margin: 0; font-size: 13px; font-weight: 700; color: #8a5a14; }
+.karte-note { margin: 0; font-size: 12px; line-height: 1.7; color: var(--muted, #64748b); }
+.karte-fact { margin: 0; font-size: 14px; line-height: 1.7; color: var(--navy, #1f2a44); }
+.karte-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.karte-stat { display: grid; gap: 2px; padding: 12px; border-radius: 16px; background: #f1f5f2; }
+.karte-stat span { font-size: 12px; color: #4b5563; }
+.karte-stat strong { font-size: 26px; color: var(--navy, #1f2a44); }
+.karte-stat small { font-size: 14px; margin-left: 2px; }
+.karte-week { display: grid; gap: 10px; }
+.karte-week-row { display: grid; grid-template-columns: 64px repeat(7, minmax(0, 1fr)); align-items: center; justify-items: center; }
+.karte-week-label { justify-self: start; font-size: 13px; color: var(--navy, #1f2a44); }
+.karte-week-day { font-size: 11px; color: var(--muted, #64748b); }
+.karte-week-day.is-today { font-weight: 700; color: var(--navy, #1f2a44); }
+.karte-dot { width: 22px; height: 22px; border-radius: 50%; background: #e6ece8; }
+.karte-dot.is-on { background: #6c8a76; }
+.karte-total { margin: 0; display: grid; gap: 4px; border-top: 1px solid #e6ece8; padding-top: 10px; }
+.karte-total > div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.karte-total dt { color: #374151; }
+.karte-total dd { margin: 0; font-weight: 700; color: var(--navy, #1f2a44); }
+.karte-remember-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; color: var(--navy, #1f2a44); }
+.karte-link { justify-self: start; min-height: 44px; }
+.karte-group-title { margin: 8px 4px 0; font-size: 15px; color: var(--navy, #1f2a44); }
+.karte-rediagnose { width: 100%; min-height: 48px; }

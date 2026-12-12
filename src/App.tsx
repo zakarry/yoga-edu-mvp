@@ -1800,6 +1800,7 @@ export default function App() {
             teachingJourneySection={<MyTeachingJourney onStartTeacherDiagnosis={() => moveTo('teacher-diagnosis')} onOpenProYoga={() => moveTo('pro-yoga')} />}
             myTeacherSection={<MyTeacherSection refreshToken={teacherRelationshipRefresh} />}
             aiTeacherMemorySection={<AITeacherMemorySection />}
+            onOpenTodayPractice={openTodayPractice}
           />
         )}
 

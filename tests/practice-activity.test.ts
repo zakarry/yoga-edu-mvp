@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildPracticeActivity } from '../src/lib/practiceActivity';
+
+const at = (y: number, m: number, d: number, h = 9) => new Date(y, m - 1, d, h).toISOString();
+// 2026-12-12 is a Saturday; that week is Mon 12/7 – Sun 12/13.
+const now = new Date(2026, 11, 12, 21, 0);
+
+test('ヨガの活動：今週の日数、種類ごとの曜日、連続日数を記録から数える', () => {
+  const a = buildPracticeActivity([
+    { practice_type: 'asana', practice_name: '立ち木のポーズ', created_at: at(2026, 12, 12) },
+    { practice_type: 'pranayama', practice_name: '完全呼吸', created_at: at(2026, 12, 12) },
+    { practice_type: 'dhyana', practice_name: '数息観', created_at: at(2026, 12, 12) },
+    { practice_type: 'asana', practice_name: '立ち木のポーズ', created_at: at(2026, 12, 11) },
+    { practice_type: 'asana', practice_name: '山のポーズ', created_at: at(2026, 12, 10) },
+    { practice_type: 'pranayama', practice_name: 'Box Breathing', created_at: at(2026, 12, 7) },
+    { practice_type: 'asana', practice_name: '山のポーズ', created_at: at(2026, 12, 1) },
+  ], now);
+  assert.equal(a.streak, 3);
+  assert.equal(a.weekDays, 4);
+  assert.deepEqual(a.week.asana, [false, false, false, true, true, true, false]);
+  assert.deepEqual(a.week.pranayama, [true, false, false, false, false, true, false]);
+  assert.deepEqual(a.weekCounts, { asana: 3, pranayama: 2, dhyana: 1 });
+  assert.equal(a.todayIndex, 5);
+  assert.equal(a.totalDays, 5);
+  assert.equal(a.longestStreak, 3);
+  assert.equal(a.topAsana, '立ち木のポーズ');
+  assert.equal(a.daysSinceLast, 0);
+});
+
+test('同じ日に何度行っても1日。今日の実践の5ステップで日数が増えない', () => {
+  const logs = ['asana', 'pranayama', 'pranayama', 'dhyana', 'asana'].map((practice_type) => ({ practice_type, practice_name: 'x', created_at: at(2026, 12, 12) }));
+  const a = buildPracticeActivity(logs, now);
+  assert.equal(a.totalDays, 1);
+  assert.equal(a.weekDays, 1);
+  assert.equal(a.streak, 1);
+});
+
+test('今日まだ行っていなくても、昨日までの連続は続いている。間が空いたら0で、これまでの記録は残る', () => {
+  const yesterday = buildPracticeActivity([{ practice_type: 'asana', created_at: at(2026, 12, 11) }, { practice_type: 'asana', created_at: at(2026, 12, 10) }], now);
+  assert.equal(yesterday.streak, 2);
+  const gap = buildPracticeActivity([{ practice_type: 'asana', created_at: at(2026, 12, 1) }, { practice_type: 'asana', created_at: at(2026, 11, 30) }], now);
+  assert.equal(gap.streak, 0);
+  assert.equal(gap.longestStreak, 2);
+  assert.equal(gap.totalDays, 2);
+  assert.equal(gap.daysSinceLast, 11);
+});
+
+test('記録がないときは、すべて0（未記録）', () => {
+  const a = buildPracticeActivity([], now);
+  assert.equal(a.streak, 0);
+  assert.equal(a.totalDays, 0);
+  assert.equal(a.daysSinceLast, null);
+  assert.equal(a.topAsana, null);
+});
+
+test('AI先生のプログラムは練習した日に数え、太陽礼拝はアーサナの行に入る', () => {
+  const a = buildPracticeActivity([{ practice_type: 'program', created_at: at(2026, 12, 8) }, { practice_type: 'sequence', created_at: at(2026, 12, 9) }], now);
+  assert.equal(a.weekDays, 2);
+  assert.deepEqual(a.week.asana, [false, false, true, false, false, false, false]);
+});
