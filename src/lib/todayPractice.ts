@@ -1,0 +1,78 @@
+import type { PracticeCue } from './practiceAudioRuntime';
+import { getCatalogEntry } from './poseCatalog';
+
+/**
+ * 今日の実践: one continuous practice in the order of the Hatha Yoga Pradipika —
+ * 微細な運動 → アーサナ → 完全呼吸 → クンバカ（Box Breathing）→ 瞑想（数息観）.
+ * Only the asana changes with the latest diagnosis; the order never changes.
+ */
+export type TodayStepKind = 'sukshma' | 'asana' | 'breath' | 'meditation';
+
+export interface TodayStep {
+  kind: TodayStepKind;
+  /** catalog id: pose id for asana, breathwork id for breath */
+  id: string;
+  label: string;
+  minutesLabel: string;
+  /** recorded "次は…" line played before this step (none for the first) */
+  nextAudioKey?: string;
+}
+
+/** Asana for each 伸ばしどころ when the diagnosis did not recommend an asana itself. */
+const ASANA_BY_FOCUS: Record<string, string> = {
+  body: 'trikonasana',
+  mind: 'balasana',
+  breath: 'setu-bandhasana',
+  understanding: 'tadasana',
+  practice: 'vrksasana',
+};
+
+export function pickTodayAsana(recommended: { type?: string; poseId?: string | null } | null | undefined, focusKey: string | undefined): string {
+  if (recommended?.type === 'asana' && recommended.poseId) {
+    const e = getCatalogEntry(recommended.poseId);
+    if (e && e.type === 'asana' && e.status === 'active') return e.id;
+  }
+  const byFocus = focusKey ? ASANA_BY_FOCUS[focusKey] : undefined;
+  return byFocus && getCatalogEntry(byFocus)?.status === 'active' ? byFocus : 'tadasana';
+}
+
+export function buildTodaySteps(asanaId: string): TodayStep[] {
+  const asana = getCatalogEntry(asanaId);
+  return [
+    { kind: 'sukshma', id: 'sukshma', label: '微細な運動（手指・足指）', minutesLabel: '約1分' },
+    { kind: 'asana', id: asanaId, label: `アーサナ　${asana?.nameJa ?? ''}`, minutesLabel: `${asana?.defaultDurationMin ?? 1}分`, nextAudioKey: 'voice-today-next-asana' },
+    { kind: 'breath', id: 'complete-yoga-breathing', label: '完全呼吸', minutesLabel: '約2分', nextAudioKey: 'voice-today-next-complete-breath' },
+    { kind: 'breath', id: 'box-breathing', label: 'クンバカ（Box Breathing）', minutesLabel: '約2分', nextAudioKey: 'voice-today-next-box' },
+    { kind: 'meditation', id: 'susokukan-5min', label: '瞑想（数息観）', minutesLabel: '5分', nextAudioKey: 'voice-today-next-susokukan' },
+  ];
+}
+
+const SUKSHMA_LINES: Array<[string, string]> = [
+  ['voice-sukshma-1', '足の指を大きくひらいて、ゆっくり閉じます。床をつかむ感覚を確かめましょう。'],
+  ['voice-sukshma-2', '足首をゆっくり回します。反対にも回しましょう。'],
+  ['voice-sukshma-3', '手の指を大きくひらいて、やさしく握ります。指先まで、温かさが届くのを感じます。'],
+  ['voice-sukshma-4', '手首をゆっくり回します。反対にも回しましょう。'],
+  ['voice-sukshma-5', '息を吸いながら肩を持ち上げ、はきながら、ストンと下ろします。'],
+];
+
+/** 微細な運動: each line, then time to do it in silence. About one minute in all. */
+export function buildSukshmaCues(): PracticeCue[] {
+  const cues: PracticeCue[] = [
+    { id: 'sukshma-start', type: 'voice', audioKey: 'voice-sukshma-start', displayText: '微細な運動を始めます。呼吸に合わせて、手と足の先から、小さく動かしていきます。', speechText: '微細な運動を始めます。呼吸に合わせて、手と足の先から、小さく動かしていきます。' },
+    { id: 'sukshma-gap-0', type: 'silence', durationSec: 2 },
+  ];
+  SUKSHMA_LINES.forEach(([audioKey, text], i) => {
+    cues.push({ id: `sukshma-${i + 1}`, type: 'voice', audioKey, displayText: text, speechText: text });
+    cues.push({ id: `sukshma-gap-${i + 1}`, type: 'silence', durationSec: 8 });
+  });
+  cues.push({ id: 'sukshma-end', type: 'voice', audioKey: 'voice-sukshma-end', displayText: '手と足の先まで、目が覚めました。', speechText: '手と足の先まで、目が覚めました。' });
+  cues.push({ id: 'sukshma-complete', type: 'complete' });
+  return cues;
+}
+
+export const TODAY_NEXT_TEXT: Record<string, string> = {
+  'voice-today-next-asana': '次は、アーサナです。',
+  'voice-today-next-complete-breath': '次は、完全呼吸です。',
+  'voice-today-next-box': '次は、ボックス・ブリージングです。',
+  'voice-today-next-susokukan': '最後は、数息観の瞑想です。',
+};

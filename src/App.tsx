@@ -64,10 +64,12 @@ import { explainScores, SCORE_GROW_HINTS } from './lib/scoreExplain';
 import { recordConsentEvent, hasConsentDecision } from './lib/consentService';
 import type { PrivacySettings } from './lib/auth';
 import { DiagnosisSavePrompt, DiagnosisLoginToSaveCard } from './components/DiagnosisSavePrompt';
+import { TodayPracticePage } from './components/TodayPracticePage';
+import { pickTodayAsana } from './lib/todayPractice';
 import { SavedRecordsManager } from './components/SavedRecordsManager';
 import { getBreathworkEntry } from './lib/breathworkCatalog';
 
-type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga';
+type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga' | 'today-practice';
 
 type FilterType = SearchItem['type'] | 'all';
 
@@ -1425,16 +1427,10 @@ export default function App() {
   const todayFocus = latestDiagnosis
     ? buildResultScoreSummary(latestDiagnosis.scores).reduce((low, item) => (item.value < low.value ? item : low))
     : null;
+  // 「今日の実践を始める」: one continuous practice (微細な運動 → アーサナ → 完全呼吸 → Box Breathing → 数息観).
   const openTodayPractice = () => {
-    const pose = latestDiagnosis?.result.recommendedYogaPose;
-    if (!pose) return;
-    if (pose.type === 'pranayama' && pose.poseId && getBreathworkEntry(pose.poseId)) {
-      setBreathworkEntryId(pose.poseId);
-      moveTo('breathwork-practice');
-      return;
-    }
-    setAiTeacherInitialPoseId(pose.poseId ?? null);
-    moveTo('ai-teacher');
+    if (!latestDiagnosis) return;
+    moveTo('today-practice');
   };
 
   // Bottom-nav AI先生: always open the conversation directly (the long introduction is under 「設定・記録」).
@@ -2065,6 +2061,14 @@ export default function App() {
             </section>
           </div>
         )}
+        {page === 'today-practice' && (
+          <TodayPracticePage
+            asanaId={pickTodayAsana(latestDiagnosis?.result.recommendedYogaPose, todayFocus?.key)}
+            focusLabel={todayFocus?.label}
+            onBackHome={() => moveTo('home')}
+          />
+        )}
+
         {page === 'breathwork-practice' && breathworkEntryId && (
           <div className="page-shell">
             <section className="hero-panel compact-hero">

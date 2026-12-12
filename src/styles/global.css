@@ -11000,3 +11000,24 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 .ai-teacher-chat-input-row .primary-button { white-space: nowrap; flex-shrink: 0; }
 .ai-teacher-chat-messages[hidden] { display: none; }
 .ai-teacher-chat-first-note { margin: 0; font-size: 0.9rem; line-height: 1.6; color: var(--muted); }
+
+/* 2026-12-12 今日の実践 (continuous HYP-order practice) */
+.today-practice-intro { display: flex; flex-direction: column; gap: 14px; }
+.today-practice-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.today-practice-list li { display: flex; align-items: center; gap: 10px; }
+.today-practice-num { width: 26px; height: 26px; border-radius: 13px; background: var(--green); color: var(--navy); font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.today-practice-label { flex: 1; }
+.today-practice-min { color: var(--muted); font-size: 0.85rem; }
+.today-practice-note { margin: 0; font-size: 0.85rem; line-height: 1.6; color: var(--muted); }
+.today-practice-back { display: block; margin: 12px auto; min-height: 44px; }
+.today-practice-progress { display: flex; gap: 6px; margin: 8px 0 12px; }
+.today-practice-dot { flex: 1; height: 6px; border-radius: 3px; background: var(--border); }
+.today-practice-dot.is-done { background: var(--green-strong); }
+.today-practice-dot.is-current { background: var(--gold); }
+.today-practice-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; color: var(--navy); }
+.today-practice-head .ghost-button { min-height: 44px; }
+.today-practice-step { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.today-practice-image { width: 100%; max-width: 520px; height: auto; object-fit: contain; }
+.today-practice-timer { font-size: 2rem; font-weight: 700; color: var(--navy); font-variant-numeric: tabular-nums; }
+.today-practice-subtitle { margin: 0; min-height: 3em; font-size: 1.05rem; line-height: 1.7; color: var(--text); }
+.today-practice-announce p { margin: 24px 0; font-size: 1.2rem; font-weight: 700; color: var(--navy); }

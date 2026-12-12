@@ -84,12 +84,17 @@ export function BreathworkExperience({
   entryId,
   steps,
   autoStart = true,
+  onComplete,
 }: {
   entryId: string;
   steps?: { num: string; title: string; body: string }[];
   /** false: wait for the 「はじめる」 button instead of playing the guide as soon as it appears */
   autoStart?: boolean;
+  /** Called once when the guide has finished (今日の実践 moves on to the next step). */
+  onComplete?: () => void;
 }) {
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
   const entry = getBreathworkEntry(entryId);
   const [runId, setRunId] = useState(0);
   const [phaseIndex, setPhaseIndex] = useState(0);
@@ -265,6 +270,7 @@ export function BreathworkExperience({
         setIsCompleted(true);
         setActiveLayer(undefined);
         setPreparing(true);
+        onCompleteRef.current?.();
         if (tickRef.current) {
           window.clearInterval(tickRef.current);
           tickRef.current = null;
