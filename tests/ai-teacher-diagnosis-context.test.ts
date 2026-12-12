@@ -40,3 +40,12 @@ Deno.test('「今日は何をしたら」には、診断の理由を添えて今
   const s = buildDiagnosisSection(true, row);
   for (const must of ['今日は何をしたらよい', '診断で伸ばしどころが○○だったので', '今日の実践', '数息観', '本人の今の言葉']) if (!s.includes(must)) throw new Error(`missing ${must}`);
 });
+
+Deno.test('ai-teacher-explanation: 「これは好みではない」を会話にも渡し、提案に出さないよう指示する', async () => {
+  const src = await Deno.readTextFile('supabase/functions/ai-teacher-explanation/index.ts');
+  if (!src.includes('dislikedPractices?: string[]')) throw new Error('request type missing dislikedPractices');
+  if (!/dislikedPractices: Array\.isArray\(req\.memory\.dislikedPractices\)/.test(src)) throw new Error('dislikedPractices not put into the memory block');
+  if (!src.includes('提案に出さないでください')) throw new Error('no instruction to keep them out of suggestions');
+  // 好みの記憶は memory の中だけ：本人が送った値をそのまま信じる箇所を増やしていない
+  if (!/req\.memory\.dislikedPractices\.slice\(0, 5\)\.map\(v => clampText\(v, 100\)\)/.test(src)) throw new Error('not clamped like the others');
+});

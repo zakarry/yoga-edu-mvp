@@ -269,7 +269,7 @@ interface AITeacherLLMRequest {
   sessionContext: LLMSessionContext;
   knowledge: LLMKnowledgeItem[];
   turns?: ConversationTurn[];
-  memory?: { favoritePractices?: string[]; preferredDuration?: number | null; preferredExplanation?: string | null; preferredTone?: string | null };
+  memory?: { favoritePractices?: string[]; dislikedPractices?: string[]; preferredDuration?: number | null; preferredExplanation?: string | null; preferredTone?: string | null };
 }
 
 function clampText(value: unknown, max: number): string {
@@ -350,10 +350,11 @@ function buildSystemContent(req: AITeacherLLMRequest, diagnosisSection = ''): st
 
   const memorySection = req.memory ? '\n\n【My Yoga Memory: preferences only】\n' + JSON.stringify({
     favoritePractices: Array.isArray(req.memory.favoritePractices) ? req.memory.favoritePractices.slice(0, 5).map(v => clampText(v, 100)) : [],
+    dislikedPractices: Array.isArray(req.memory.dislikedPractices) ? req.memory.dislikedPractices.slice(0, 5).map(v => clampText(v, 100)) : [],
     preferredDuration: typeof req.memory.preferredDuration === 'number' && Number.isFinite(req.memory.preferredDuration) ? Math.min(180, Math.max(1, req.memory.preferredDuration)) : null,
     preferredExplanation: clampText(req.memory.preferredExplanation, 100),
     preferredTone: clampText(req.memory.preferredTone, 100),
-  }) : '';
+  }) + '\ndislikedPractices は本人が「これは好みではない」と答えたものです。提案に出さないでください。好き嫌いの理由を尋ねたり、本人の好みを決めつけたりしないでください。本人が自分から名前を出したときは、ふつうに答えてかまいません。' : '';
   return `${SYSTEM_INSTRUCTION}${personaSection}${sessionSection}${memorySection}${diagnosisSection}\n\n${lang}で回答してください。`;
 }
 

@@ -20,7 +20,7 @@ import {
   type SessionSafetyState,
 } from '../lib/aiTeacherStorage';
 import type { DiagnosisRecord, SafetyState } from '../services/diagnosisService';
-import { buildTeacherContext, type TeacherContext } from '../services/teacherContextService';
+import { buildTeacherContext, memoryAllowed, type TeacherContext } from '../services/teacherContextService';
 import { generateTodayPlan, type TodayPlan } from '../services/todayPlannerService';
 import { generateTeacherResponse, generateNextSuggestion, getLastBM5Debug, getLastRouterDebug, type ConversationContext, type TeacherResponseAction } from '../services/teacherResponseService';
 import { buildConversationTurns } from '../services/conversationHistory';
@@ -29,7 +29,7 @@ import type { KnowledgeExplanation } from '../services/teacherKnowledgeService';
 import { runLLMRequestDryRun, type DryRunResult } from '../services/llmRequestDryRun';
 import type { LLMPersona, LLMSessionContext } from '../types/aiTeacherLLM';
 import { resolveConcretePoses, getDefaultPlanPoses, getDefaultPosesByType, getEventDemoPoses, getPoseKnowledgeLink, getPoseById, type ConcretePose, type PoseStage } from '../lib/poseLibrary';
-import { loadLocalMemory, summarizeMemory, getMemory } from '../services/aiTeacherMemoryService';
+import { loadLocalMemory, summarizeMemory, getMemory, type MemorySummary } from '../services/aiTeacherMemoryService';
 import { emptyTodayContext, type TodayContext, type RequestedMode } from '../types/aiTeacherLayers';
 import { getPlanGate, gateVerdictAllowsGeneration, gateStateMessage, getPracticeEntryGate, practiceEntryAllows, computeTodayContextSignature, isPlanStale, type PlanGateVerdict, type PracticeEntryVerdict } from '../services/planGate';
 import { isTTSAvailable, getVoiceStatus, getVoiceGuideEngine, getEngineType, preloadVoiceKeys, unlockAudioContext, getAudioDiagnostic, ALL_VOICE_KEYS, type VoiceStatus, type EngineType } from '../lib/voiceGuide';
@@ -329,7 +329,7 @@ interface ChatMessage {
   action?: TeacherResponseAction;
 }
 
-function buildLocalContextFast(growth: AITeacherGrowth, sessionIntent?: ConversationContext, todayContext?: TodayContext, userId?: string): TeacherContext {
+function buildLocalContextFast(growth: AITeacherGrowth, sessionIntent?: ConversationContext, todayContext?: TodayContext, userId?: string, memorySummaryOverride?: MemorySummary): TeacherContext {
   const persona = loadPersona();
   const localLogs = loadLocalPracticeLogs();
   const records = localLogs.map((l) => ({
@@ -374,7 +374,7 @@ function buildLocalContextFast(growth: AITeacherGrowth, sessionIntent?: Conversa
       requestedType: sessionIntent.requestedType,
       userMessage: sessionIntent.lastUserMessage,
     } : undefined,
-    memorySummary: summarizeMemory(loadLocalMemory()),
+    memorySummary: memorySummaryOverride ?? summarizeMemory(loadLocalMemory()),
     todayContext: todayContext ?? emptyTodayContext(),
     userId,
   };
@@ -477,6 +477,8 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
   const [todayCheckResult, setTodayCheckResult] = useState<'none' | 'mild' | 'pain' | 'unknown' | null>(null);
   const [memoryLoaded, setMemoryLoaded] = useState(false);
   const [memoryConcerns, setMemoryConcerns] = useState<string[]>([]);
+  // The member's own memory (account when logged in), so the conversation knows it before a program is generated.
+  const [memorySummary, setMemorySummary] = useState<MemorySummary | null>(null);
   const todayCheckRef = useRef<HTMLDivElement>(null);
   const [nextSuggestion, setNextSuggestion] = useState<NextSuggestion | null>(loadNextSuggestion());
   const [showContextSignals, setShowContextSignals] = useState(false);
@@ -510,10 +512,12 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
     let cancelled = false;
     (async () => {
       setMemoryLoaded(false);
-      const entries = await getMemory(auth.user?.id ?? null);
+      const allowed = await memoryAllowed(auth.user?.id ?? null);
+      const entries = allowed ? await getMemory(auth.user?.id ?? null) : [];
       if (cancelled) return;
       const summary = summarizeMemory(entries);
       setMemoryConcerns(summary.activeConcerns);
+      setMemorySummary(allowed ? summary : null);
       setMemoryLoaded(true);
     })();
     return () => { cancelled = true; };
@@ -872,8 +876,8 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
     setTimeout(async () => {
       // Never reuse a context made before login or for a previous account.
       const ctx = teacherContext?.userId === auth.user?.id
-        ? (teacherContext ?? buildLocalContextFast(growth, conversationContext, todayContext, auth.user?.id))
-        : buildLocalContextFast(growth, conversationContext, todayContext, auth.user?.id);
+        ? (teacherContext ?? buildLocalContextFast(growth, conversationContext, todayContext, auth.user?.id, memorySummary ?? undefined))
+        : buildLocalContextFast(growth, conversationContext, todayContext, auth.user?.id, memorySummary ?? undefined);
       try {
         const contextWithSafety: ConversationContext = {
           ...conversationContext,
@@ -1286,7 +1290,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
     setLocalLogs(loadLocalPracticeLogs());
 
     // Generate next practice suggestion (non-sensitive)
-    const ctx = teacherContext ?? buildLocalContextFast(newGrowth, conversationContext, undefined, auth.user?.id);
+    const ctx = teacherContext ?? buildLocalContextFast(newGrowth, conversationContext, undefined, auth.user?.id, memorySummary ?? undefined);
     const suggestion = generateNextSuggestion(ctx, practiceType, practiceDuration);
     const nextSug: NextSuggestion = {
       text: suggestion.text,
