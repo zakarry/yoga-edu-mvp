@@ -4,7 +4,7 @@ import { getCatalogEntry } from '../lib/poseCatalog';
 import { buildAsanaCues } from '../lib/asanaCueBuilder';
 import { createPracticeAudioRuntime, type PracticeCue, type RuntimeEvent } from '../lib/practiceAudioRuntime';
 import { unlockAudioContext } from '../lib/voiceGuide';
-import { SusokukanSession, type SusokukanState, SUSOKUKAN_TOTAL_SEC } from '../lib/susokukanSession';
+import { SusokukanSession, type SusokukanState, SUSOKUKAN_TOTAL_SEC, SUSOKUKAN_AUDIO } from '../lib/susokukanSession';
 import { buildSukshmaCues, buildTodaySteps, TODAY_NEXT_TEXT, type TodayStep } from '../lib/todayPractice';
 
 /**
@@ -21,6 +21,23 @@ export function TodayPracticePage({ asanaId, focusLabel, onBackHome, onFinished 
   // -1: not started; steps.length: all done
   const [index, setIndex] = useState(-1);
   const [announcing, setAnnouncing] = useState(false);
+  // Phones only let a sound player start from a tap. 数息観 uses its own player, so it is unlocked by the 始める tap
+  // (played silently and paused) and handed to the 数息観 step minutes later.
+  const susokuAudio = useRef<HTMLAudioElement | null>(null);
+  const start = () => {
+    unlockAudioContext();
+    try {
+      const audio = new Audio(SUSOKUKAN_AUDIO);
+      audio.preload = 'auto';
+      audio.muted = true;
+      const unmute = () => { audio.pause(); audio.currentTime = 0; audio.muted = false; };
+      void audio.play().then(unmute, () => { audio.muted = false; });
+      susokuAudio.current = audio;
+    } catch {
+      susokuAudio.current = null;
+    }
+    setIndex(0);
+  };
 
   const goNext = (from: number) => {
     const next = from + 1;
@@ -40,7 +57,7 @@ export function TodayPracticePage({ asanaId, focusLabel, onBackHome, onFinished 
               <li key={s.id}><span className="today-practice-num">{i + 1}</span><span className="today-practice-label">{s.label}</span><span className="today-practice-min">{s.minutesLabel}</span></li>
             ))}
           </ol>
-          <button type="button" className="primary-button top-today-start" onClick={() => { unlockAudioContext(); setIndex(0); }}>始める</button>
+          <button type="button" className="primary-button top-today-start" onClick={start}>始める</button>
           <p className="today-practice-note">音声が流れます。途中で止めたいときは、いつでも「やめる」を押してください。痛みや違和感があるときは無理をしないでください。</p>
         </section>
         <button type="button" className="text-link-button today-practice-back" onClick={onBackHome}>ホームに戻る</button>
@@ -69,22 +86,26 @@ export function TodayPracticePage({ asanaId, focusLabel, onBackHome, onFinished 
       </div>
       <div className="today-practice-head">
         <strong>{index + 1}. {step.label}</strong>
-        <button type="button" className="ghost-button" onClick={onBackHome}>やめる</button>
+        <div className="today-practice-head-actions">
+          {/* 電車の中など、今できないものは飛ばして次へ進める */}
+          <button type="button" className="ghost-button" onClick={() => goNext(index)}>とばす</button>
+          <button type="button" className="ghost-button" onClick={onBackHome}>やめる</button>
+        </div>
       </div>
       {announcing && step.nextAudioKey ? (
         <Announce key={`announce-${index}`} audioKey={step.nextAudioKey} onDone={() => setAnnouncing(false)} />
       ) : (
-        <StepRunner key={`step-${index}`} step={step} onComplete={() => goNext(index)} />
+        <StepRunner key={`step-${index}`} step={step} susokuAudio={susokuAudio.current} onComplete={() => goNext(index)} />
       )}
     </div>
   );
 }
 
-function StepRunner({ step, onComplete }: { step: TodayStep; onComplete: () => void }) {
+function StepRunner({ step, susokuAudio, onComplete }: { step: TodayStep; susokuAudio: HTMLAudioElement | null; onComplete: () => void }) {
   if (step.kind === 'breath') {
     return <section className="panel today-practice-step" data-testid={`today-step-${step.id}`}><BreathworkExperience entryId={step.id} onComplete={onComplete} /></section>;
   }
-  if (step.kind === 'meditation') return <SusokukanStep onComplete={onComplete} />;
+  if (step.kind === 'meditation') return <SusokukanStep audio={susokuAudio} onComplete={onComplete} />;
   return <CueStep step={step} onComplete={onComplete} />;
 }
 
@@ -138,12 +159,14 @@ function useRuntime(practiceId: string, cues: PracticeCue[], totalSec: number | 
   return { subtitle, remaining };
 }
 
-function SusokukanStep({ onComplete }: { onComplete: () => void }) {
+function SusokukanStep({ audio, onComplete }: { audio: HTMLAudioElement | null; onComplete: () => void }) {
   const [state, setState] = useState<SusokukanState>({ status: 'idle', elapsed: 0, subtitle: '' });
   const doneRef = useRef(onComplete);
   doneRef.current = onComplete;
   useEffect(() => {
-    const session = new SusokukanSession(setState);
+    // The session clears the player's source when it stops; give it back so the unlocked player can be used again.
+    const reuse = audio ? () => { if (!audio.getAttribute('src')) audio.src = SUSOKUKAN_AUDIO; return audio; } : undefined;
+    const session = reuse ? new SusokukanSession(setState, reuse) : new SusokukanSession(setState);
     session.start();
     return () => session.dispose();
   }, []);
