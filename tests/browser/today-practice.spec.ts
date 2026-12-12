@@ -16,3 +16,34 @@ test('ホームの「今日の実践を始める」で、5つの順番が出て�
   await page.getByRole('button', { name: 'やめる' }).click();
   await expect(page.getByTestId('top-today-card')).toBeVisible();
 });
+
+test('今日の実践：「とばす」で次へ進め、数息観は「始める」で準備した音声プレーヤーで流れる', async ({ page }) => {
+  // スマホは、タップから始めた音声プレーヤーでないと再生させない。数息観の説明が「始める」で用意した同じプレーヤーで流れることを確かめる。
+  await page.addInitScript(() => {
+    const Orig = window.Audio;
+    (window as unknown as { __susoku: string[] }).__susoku = [];
+    window.Audio = function (src?: string) {
+      if (src && src.includes('susokukan-intro')) (window as unknown as { __susoku: string[] }).__susoku.push('new');
+      return new Orig(src);
+    } as unknown as typeof Audio;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('button', { name: '無料AI診断を始める' }).first().click();
+  await page.getByRole('button', { name: '診断結果を見る' }).click();
+  await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
+  await page.getByRole('button', { name: '今日の実践を始める' }).click();
+  await page.getByTestId('today-practice-intro').getByRole('button', { name: '始める', exact: true }).click();
+  const susokuCount = () => page.evaluate(() => (window as unknown as { __susoku: string[] }).__susoku.length);
+  expect(await susokuCount()).toBe(1);
+  for (const label of ['微細な運動', 'アーサナ', '完全呼吸', 'クンバカ']) {
+    await expect(page.locator('.today-practice-head strong')).toContainText(label);
+    await page.getByRole('button', { name: 'とばす' }).click();
+  }
+  await expect(page.locator('.today-practice-head strong')).toContainText('数息観');
+  await expect(page.getByTestId('today-step-susokukan-5min')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.today-practice-subtitle')).not.toContainText('音声を再生できませんでした');
+  expect(await susokuCount()).toBe(1);
+  await page.getByRole('button', { name: 'とばす' }).click();
+  await expect(page.getByTestId('today-practice-done')).toBeVisible();
+});
