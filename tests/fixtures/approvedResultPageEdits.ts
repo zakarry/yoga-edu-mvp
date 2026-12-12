@@ -10,10 +10,13 @@
 // - 2026-12-10 (owner: 次お願いします): each score shows which answers raised/lowered it and one 「伸ばすには」 line.
 // - 2026-12-10 (owner report: Box Breathing audio started by itself on 診断結果を見る): the result page's Box
 //   Breathing waits for 「はじめる」; other places keep autoStart.
+// - 2026-12-12 (owner: 「Aかな」 — one continuous 今日の実践): BreathworkExperience tells its caller when it has finished.
 // - 2026-12-11 (owner: 「次おねがい」 after one diagnosis with ②): the result follows ②. Teachers and schools only for
 //   「先生・教室を探したい」 (or results without ②), プロYoga検定 is highlighted for 「学びたい」, 講師診断 for 「教えたい」.
 export const APPROVED_RESULT_PAGE_EDITS: ReadonlyArray<readonly [string, string]> = [
   // Newest first: these sit on top of the edits below, so they are undone before them.
+  ["  autoStart = true,\n  onComplete,\n}: {\n  entryId: string;\n  steps?: { num: string; title: string; body: string }[];\n  /** false: wait for the 「はじめる」 button instead of playing the guide as soon as it appears */\n  autoStart?: boolean;\n  /** Called once when the guide has finished (今日の実践 moves on to the next step). */\n  onComplete?: () => void;\n}) {\n  const onCompleteRef = useRef(onComplete);\n  onCompleteRef.current = onComplete;", "  autoStart = true,\n}: {\n  entryId: string;\n  steps?: { num: string; title: string; body: string }[];\n  /** false: wait for the 「はじめる」 button instead of playing the guide as soon as it appears */\n  autoStart?: boolean;\n}) {"],
+  ["        setIsRunning(false);\n        setIsCompleted(true);\n        setActiveLayer(undefined);\n        setPreparing(true);\n        onCompleteRef.current?.();", "        setIsRunning(false);\n        setIsCompleted(true);\n        setActiveLayer(undefined);\n        setPreparing(true);"],
   ["  onDetail: (item: SearchItem) => void;\n  /** 診断の②「このあと、したいこと」: self / teacher / learn / teach */\n  intents?: string[];\n  onOpenTeacherDiagnosis?: () => void;\n}\n\nconst BOX_BREATHING_STEPS", "  onDetail: (item: SearchItem) => void;\n}\n\nconst BOX_BREATHING_STEPS"],
   ["onOpenBreathworkGuide, onDetail, intents, onOpenTeacherDiagnosis }: ResultPageProps) {", "onOpenBreathworkGuide, onDetail }: ResultPageProps) {"],
   ["  const hasListings = result.allRecommendedItems.length > 0;\n  // Teachers and schools are shown to people who asked for them in ② (and to older results without ②).\n  const wantsTeacher = !intents || intents.length === 0 || intents.includes('teacher');\n", "  const hasListings = result.allRecommendedItems.length > 0;\n"],
