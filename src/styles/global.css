@@ -10974,3 +10974,18 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 /* 2026-12-11 one diagnosis: ① あなたのいま / ② このあと、したいこと */
 .diagnosis-part-title { margin: 28px 0 10px; font-size: 1.15rem; }
 .diagnosis-part-note { margin: 4px 0 12px; font-size: 0.9rem; opacity: 0.8; }
+
+/* 2026-12-12 home: 「今日、何をする？」 only */
+.top-today-home { display: flex; flex-direction: column; gap: 14px; }
+.top-today-title { margin: 0; font-size: 1.35rem; line-height: 1.5; color: var(--navy); }
+.top-other-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.top-other-title { margin: 0; font-size: 1rem; color: var(--navy); }
+.top-other-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.top-other-button { min-height: 52px; padding: 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--paper); color: var(--navy); font-weight: 600; text-align: left; cursor: pointer; }
+.top-first-learn { margin-top: 16px; }
+.top-first-list { margin: 8px 0 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 6px; line-height: 1.6; }
+.top-first-links { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 12px; }
+.top-first-links .text-link-button { min-height: 44px; }
+.mobile-menu-group { display: block; margin: 14px 0 4px; font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+@media (max-width: 768px) { .menu-toggle { display: none !important; } }
+.mobile-bottom-nav button.mbn-center:not(.mbn-active) .mbn-label { color: var(--navy); }
