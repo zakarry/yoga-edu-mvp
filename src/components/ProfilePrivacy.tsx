@@ -130,7 +130,7 @@ export function PrivacySection() {
     <section className="panel mypage-section">
       <div className="section-inline-header tight">
         <h3>Yoga Memory設定</h3>
-        <p>何をクラウドに保存するか、あなた自身が選択できます。デフォルトはすべてOFFです。</p>
+        <p>何をアカウントに保存するか、あなた自身が選べます。上の3つ（診断・練習の記録・AI先生の利用）は初めからオンで、いつでもオフにできます。残りは初めからオフです。</p>
       </div>
       <div className="privacy-toggle-list">
         {privacyItems.map((item) => (
