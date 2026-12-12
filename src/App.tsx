@@ -66,6 +66,7 @@ import type { PrivacySettings } from './lib/auth';
 import { DiagnosisSavePrompt, DiagnosisLoginToSaveCard } from './components/DiagnosisSavePrompt';
 import { TodayPracticePage } from './components/TodayPracticePage';
 import { pickTodayAsana } from './lib/todayPractice';
+import { getCatalogEntry } from './lib/poseCatalog';
 import { SavedRecordsManager } from './components/SavedRecordsManager';
 import { getBreathworkEntry } from './lib/breathworkCatalog';
 
@@ -1428,10 +1429,8 @@ export default function App() {
     ? buildResultScoreSummary(latestDiagnosis.scores).reduce((low, item) => (item.value < low.value ? item : low))
     : null;
   // 「今日の実践を始める」: one continuous practice (微細な運動 → アーサナ → 完全呼吸 → Box Breathing → 数息観).
-  const openTodayPractice = () => {
-    if (!latestDiagnosis) return;
-    moveTo('today-practice');
-  };
+  // Without a diagnosis it still works (山のポーズ); the AI先生 「今日のヨガを始める」 opens it too.
+  const openTodayPractice = () => moveTo('today-practice');
 
   // Bottom-nav AI先生: always open the conversation directly (the long introduction is under 「設定・記録」).
   const openAITeacherFromNav = () => moveToAITeacherChat();
@@ -1560,7 +1559,7 @@ export default function App() {
       links: [
         { label: 'AI診断', action: () => moveTo('diagnosis') },
         { label: 'ヨガを探す', action: () => openSearchWithType('all') },
-        { label: 'AI先生', action: () => moveTo('ai-teacher') },
+        { label: 'AI先生', action: moveToAITeacherChat },
       ],
     },
     {
@@ -1677,7 +1676,7 @@ export default function App() {
               <>
                 <section className="panel top-today-home" data-testid="top-today-card">
                   <span className="top-today-kicker">あなたの今日</span>
-                  <h1 className="top-today-title">伸ばしどころは「{todayFocus.label}」。<br />今日は「{latestDiagnosis.result.recommendedYogaPose.title}」から。</h1>
+                  <h1 className="top-today-title">伸ばしどころは「{todayFocus.label}」。<br />今日は「{getCatalogEntry(pickTodayAsana(latestDiagnosis.result.recommendedYogaPose, todayFocus.key))?.nameJa ?? latestDiagnosis.result.recommendedYogaPose.title}」から。</h1>
                   <button type="button" className="primary-button top-today-start" onClick={openTodayPractice}>今日の実践を始める</button>
                   <p className="top-today-meta">
                     前回の診断：{latestDiagnosis.result.typeName}（{new Date(latestDiagnosis.createdAt).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}）
@@ -1689,6 +1688,8 @@ export default function App() {
                     <button type="button" className="top-other-button" onClick={moveToAITeacherChat}>AI先生と話す</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('sports-yoga')}>目的別ヨガ</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('box-breathing')}>呼吸だけ（2分）</button>
+                    <button type="button" className="top-other-button" onClick={() => moveTo('learn')}>学びを深める</button>
+                    <button type="button" className="top-other-button" onClick={() => moveTo('pro-drill')}>ヨガAIドリルに挑戦</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('diagnosis')}>もう一度診断する</button>
                   </div>
                 </section>
@@ -1770,7 +1771,7 @@ export default function App() {
             onDetail={setDetailItem}
             onBackHome={() => moveTo('home')}
             cloudDiagnosisSection={<><CloudDiagnosisSection onStartDiagnosis={() => moveTo('diagnosis')} /><SavedRecordsManager onDeleted={forgetDeletedDiagnoses} /></>}
-            cloudPracticeSection={<CloudPracticeSection onStartAITeacher={() => moveTo('ai-teacher')} />}
+            cloudPracticeSection={<CloudPracticeSection onStartAITeacher={moveToAITeacherChat} />}
             teachingJourneySection={<MyTeachingJourney onStartTeacherDiagnosis={() => moveTo('teacher-diagnosis')} onOpenProYoga={() => moveTo('pro-yoga')} />}
             myTeacherSection={<MyTeacherSection refreshToken={teacherRelationshipRefresh} />}
             aiTeacherMemorySection={<AITeacherMemorySection />}
@@ -1951,9 +1952,10 @@ export default function App() {
           <LearnHubPage
             onBackHome={() => moveTo('home')}
             onOpenProYoga={() => moveTo('pro-yoga')}
+            onOpenDrill={() => moveTo('pro-drill')}
             onOpenBoxBreathing={() => moveTo('box-breathing')}
             onOpenBreathingMeditation={() => moveTo('breathing-meditation')}
-            onOpenAITeacher={() => moveTo('ai-teacher')}
+            onOpenAITeacher={moveToAITeacherChat}
             onOpenSacredSites={() => moveTo('sacred-sites')}
             onOpenBreathworkKnowledge={(breathworkId) => {
               setAiTeacherInitialPoseId(breathworkId);
@@ -2001,6 +2003,7 @@ export default function App() {
             initialKnowledgeContext={aiTeacherKnowledgeContext}
             entryTarget={entryTarget}
             openChat={aiTeacherOpenChat}
+            onOpenTodayPractice={openTodayPractice}
           />
         )}
         {page === 'breathing-meditation' && (

@@ -58,6 +58,8 @@ interface MyAITeacherPageProps {
   entryTarget?: string | null;
   /** Open directly on the chat step (home "AI先生と話す"). */
   openChat?: boolean;
+  /** 今日の実践（HYPの順の一続きのプログラム）を開く。 */
+  onOpenTodayPractice?: () => void;
 }
 
 type StepId = 'home' | 'step1' | 'step2' | 'step3' | 'step4' | 'step5' | 'step6' | 'step7' | 'step8';
@@ -399,7 +401,7 @@ function resolvePosesFromProgram(prog: TodayProgram | null): ConcretePose[] {
   return poses;
 }
 
-export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onOpenProYoga, latestDiagnosis, initialMinutes, initialPoseId, initialKnowledgeContext, entryTarget, openChat }: MyAITeacherPageProps) {
+export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onOpenProYoga, latestDiagnosis, initialMinutes, initialPoseId, initialKnowledgeContext, entryTarget, openChat, onOpenTodayPractice }: MyAITeacherPageProps) {
   const auth = useAuth();
   const [step, setStep] = useState<StepId>(openChat ? 'step5' : 'home');
   // Every step change (and the direct-chat entry) brings the opened step into view;
@@ -1671,8 +1673,8 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
               </button>
             )}
             {gateVerdictAllowsGeneration(planGateVerdict) && (
-              <button className="primary-button" onClick={() => void handleGenerateProgram()} disabled={safetyBlocked}>
-                {safetyBlocked ? '安全のため現在プログラム生成を制限しています' : '今日のプログラムを生成する'}
+              <button className="primary-button" onClick={() => { if (onOpenTodayPractice) { onOpenTodayPractice(); return; } void handleGenerateProgram(); }} disabled={safetyBlocked}>
+                {safetyBlocked ? '安全のため現在プログラム生成を制限しています' : onOpenTodayPractice ? '今日の実践を始める' : '今日のプログラムを生成する'}
               </button>
             )}
             {planGateVerdict === 'BLOCK_LOADING' && (
@@ -2021,6 +2023,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
                   )}
                   <div className="ai-teacher-chat-chips">
                     <button type="button" className="select-chip" onClick={() => {
+                      if (onOpenTodayPractice && gateVerdictAllowsGeneration(planGateVerdict) && !safetyBlocked) { onOpenTodayPractice(); return; }
                       setChatFocus(false);
                       if (gateVerdictAllowsGeneration(planGateVerdict) && !safetyBlocked) { void handleGenerateProgram(); return; }
                       setStep('home');
