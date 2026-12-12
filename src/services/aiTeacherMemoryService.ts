@@ -209,6 +209,8 @@ export function createUserReportedConcern(area: string, text: string): {
 
 export interface MemorySummary {
   favoritePractices: string[];
+  /** 本人が「これは好みではない」と答えたもの。おすすめにも会話にも出さない。 */
+  dislikedPractices: string[];
   frequentPractices: string[];
   preferredDuration: number | null;
   preferredTime: string | null;
@@ -223,6 +225,7 @@ export function summarizeMemory(entries: MemoryEntry[]): MemorySummary {
   const active = entries.filter((e) => e.active);
   return {
     favoritePractices: active.filter((e) => e.type === 'favorite_practice').map((e) => e.label),
+    dislikedPractices: active.filter((e) => e.type === 'disliked_practice').map((e) => e.label),
     frequentPractices: active.filter((e) => e.type === 'frequent_practice').map((e) => e.label),
     preferredDuration: (() => {
       const e = active.find((e) => e.type === 'preferred_duration');

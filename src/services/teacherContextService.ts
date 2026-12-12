@@ -5,6 +5,7 @@ import {
   type AITeacherPersona, type AITeacherGrowth, type LocalPracticeLog,
 } from '../lib/aiTeacherStorage';
 import { getMemory, summarizeMemory, loadLocalMemory, type MemorySummary } from './aiTeacherMemoryService';
+import { supabase } from '../lib/supabase';
 import type { TodayContext } from '../types/aiTeacherLayers';
 
 export type PracticeType = 'asana' | 'pranayama' | 'dhyana' | 'sequence' | 'program';
@@ -135,6 +136,13 @@ export function getRecentDurationPattern(records: PracticeRecord[]): number | un
   return Math.round(recent.reduce((sum, r) => sum + (r.duration_min ?? 0), 0) / recent.length);
 }
 
+/** Not logged in: this phone's own memory is the member's own. Logged in: their setting decides. */
+export async function memoryAllowed(userId: string | null): Promise<boolean> {
+  if (!userId || !supabase) return true;
+  const { data } = await supabase.from('privacy_settings').select('allow_ai_memory').eq('user_id', userId).maybeSingle();
+  return data?.allow_ai_memory === true;
+}
+
 export async function buildTeacherContext(
   userId: string | null,
   growth: AITeacherGrowth,
@@ -173,7 +181,8 @@ export async function buildTeacherContext(
     summary.favoriteTypes = growth.favoriteTypes;
   }
 
-  const memoryEntries = await getMemory(userId);
+  // A member who turned 「AI先生に好みと診断を使わせる」 off has nothing of theirs sent to AI先生.
+  const memoryEntries = (await memoryAllowed(userId)) ? await getMemory(userId) : [];
   const memorySummary = summarizeMemory(memoryEntries);
 
   return {
