@@ -54,8 +54,22 @@ test('時間の表示は、案内が実際にかかる長さに合わせる（�
   const { asanaActualSec, asanaMinutesLabel } = await import('../src/lib/todayPractice');
   const { getActivePoses } = await import('../src/lib/poseCatalog');
   const { buildAsanaCues } = await import('../src/lib/asanaCueBuilder');
-  const { execSync } = await import('node:child_process');
-  const seconds = (key: string) => parseFloat(execSync(`ffprobe -v error -show_entries format=duration -of csv=p=0 public/voice/${key}.${existsSync(`public/voice/${key}.mp3`) ? 'mp3' : 'wav'}`).toString());
+  const { readFileSync } = await import('node:fs');
+  // Length of a PCM .wav recording from its own header (no outside tool needed).
+  const seconds = (key: string) => {
+    const b = readFileSync(`public/voice/${key}.wav`);
+    assert.equal(b.toString('ascii', 0, 4), 'RIFF', key);
+    let at = 12;
+    let byteRate = 0;
+    while (at + 8 <= b.length) {
+      const id = b.toString('ascii', at, at + 4);
+      const size = b.readUInt32LE(at + 4);
+      if (id === 'fmt ') byteRate = b.readUInt32LE(at + 16);
+      if (id === 'data') return Math.min(size, b.length - at - 8) / byteRate;
+      at += 8 + size + (size % 2);
+    }
+    throw new Error(`no data chunk: ${key}`);
+  };
   for (const pose of getActivePoses().filter((p) => p.type === 'asana')) {
     const cues = buildAsanaCues(pose, pose.defaultDurationMin);
     const timed = cues.some((c) => typeof (c as { scheduledAtSec?: number }).scheduledAtSec === 'number');
