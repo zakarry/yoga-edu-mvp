@@ -35,3 +35,8 @@ Deno.test('ai-teacher-explanation: 診断の決まりは _shared と同じ内容
   if (m[1] !== shared) throw new Error('inlined diagnosis block differs from _shared');
   if (!src.includes('privacy?.allow_ai_memory === true')) throw new Error('consent is not checked on the server');
 });
+
+Deno.test('「今日は何をしたら」には、診断の理由を添えて今日の実践を勧める指示がある', () => {
+  const s = buildDiagnosisSection(true, row);
+  for (const must of ['今日は何をしたらよい', '診断で伸ばしどころが○○だったので', '今日の実践', '数息観', '本人の今の言葉']) if (!s.includes(must)) throw new Error(`missing ${must}`);
+});

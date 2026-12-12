@@ -98,7 +98,8 @@ export function buildDiagnosisSection(allowAiMemory: boolean, diagnosis: Diagnos
   const lines = ['\n\n【AI診断（本人が利用に同意）】'];
   if (type) lines.push(`タイプ: ${type}`);
   if (focus) lines.push(`伸ばしどころ: ${focus}`);
-  lines.push('会話に関係があるときだけ「診断で伸ばしどころが○○だったので」のように理由として短く触れてください。診断を根拠に効果や改善を約束しないでください。本人の今の言葉を診断より優先してください。');
+  lines.push('「今日は何をしたらよい？」「何から始めたらいい？」のように今日の練習を相談されたら、最初に「診断で伸ばしどころが○○だったので」と理由を一言添えて、アプリの「今日の実践」（微細な運動→アーサナ→完全呼吸→クンバカ→数息観の瞑想、約11分。ホームの「今日の実践を始める」から）を勧めてください。');
+  lines.push('それ以外の話では、会話に関係があるときだけ理由として短く触れてください。診断を根拠に効果や改善を約束しないでください。本人の今の言葉（気分・体調・時間）を診断より優先してください。');
   return lines.join('\n');
 }
 // END inlined from ../_shared/diagnosisContext.ts
