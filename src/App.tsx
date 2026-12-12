@@ -67,6 +67,7 @@ import { DiagnosisSavePrompt, DiagnosisLoginToSaveCard } from './components/Diag
 import { TodayPracticePage, SingleAsanaPractice } from './components/TodayPracticePage';
 import { pickTodayAsanaWithReason, type AsanaTaste } from './lib/todayPractice';
 import { loadAsanaTaste, recordPractice } from './lib/practiceRecord';
+import { usePracticeActivity } from './lib/usePracticeActivity';
 import { PracticeDoneWatcher } from './components/PracticeDoneWatcher';
 import { getBreathworkEntry } from './lib/breathworkCatalog';
 import { PracticePickPage } from './components/PracticePickPage';
@@ -1438,6 +1439,10 @@ export default function App() {
   const todayFocus = latestDiagnosis
     ? buildResultScoreSummary(latestDiagnosis.scores).reduce((low, item) => (item.value < low.value ? item : low))
     : null;
+  // 久しぶりに開いた人には、ホームの言葉をやわらげる（7日以上あいたとき）。
+  const { activity: practiceActivity } = usePracticeActivity();
+  const awayDays = practiceActivity.daysSinceLast;
+  const isBack = awayDays !== null && awayDays >= 7;
   const todayAsana = pickTodayAsanaWithReason(latestDiagnosis?.result.recommendedYogaPose, todayFocus?.key, asanaTaste);
   // Re-read whenever the home or the practice opens, so a memory the member changed or deleted in the karte
   // changes the next choice.
@@ -1696,7 +1701,8 @@ export default function App() {
             {latestDiagnosis && todayFocus ? (
               <>
                 <section className="panel top-today-home" data-testid="top-today-card">
-                  <span className="top-today-kicker">あなたの今日</span>
+                  <span className="top-today-kicker">{isBack ? 'おかえりなさい' : 'あなたの今日'}</span>
+                  {isBack && <p className="top-today-why" data-testid="top-today-back">{awayDays}日ぶりです。短いものからで大丈夫です。</p>}
                   <h1 className="top-today-title">伸ばしどころは「{todayFocus.label}」。<br />今日は「{getCatalogEntry(todayAsana.id)?.nameJa ?? latestDiagnosis.result.recommendedYogaPose.title}」から。</h1>
                   {todayAsana.why !== 'focus' && (
                     <p className="top-today-why" data-testid="top-today-why">
@@ -1804,6 +1810,7 @@ export default function App() {
             myTeacherSection={<MyTeacherSection refreshToken={teacherRelationshipRefresh} />}
             aiTeacherMemorySection={<AITeacherMemorySection />}
             onOpenTodayPractice={openTodayPractice}
+            onStartAsana={(id) => { setSingleAsanaId(id); moveTo('single-asana'); }}
           />
         )}
 

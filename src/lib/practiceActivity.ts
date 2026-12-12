@@ -17,6 +17,8 @@ export interface PracticeActivity {
   todayIndex: number;
   totalDays: number;
   topAsana: string | null;
+  /** asana names, most practiced first (up to 3) */
+  topAsanas: string[];
   /** whole days since the last record; null when there is none */
   daysSinceLast: number | null;
 }
@@ -72,7 +74,7 @@ export function buildPracticeActivity(logs: ActivityLog[], now: Date = new Date(
   }
 
   const count = (row: ActivityRow) => week[row].filter(Boolean).length;
-  const topAsana = [...asanaCount.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  const ranked = [...asanaCount.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name);
   return {
     streak,
     longestStreak,
@@ -81,7 +83,44 @@ export function buildPracticeActivity(logs: ActivityLog[], now: Date = new Date(
     weekCounts: { asana: count('asana'), pranayama: count('pranayama'), dhyana: count('dhyana') },
     todayIndex,
     totalDays: days.size,
-    topAsana,
+    topAsana: ranked[0] ?? null,
+    topAsanas: ranked.slice(0, 3),
     daysSinceLast: last ? Math.round((today.getTime() - startOfDay(last).getTime()) / DAY) : null,
   };
+}
+
+// ── 週の目標 ──
+// The member's own goal for the week ("週2日"). Kept on this phone: it is about their own practice, so it does not
+// depend on the AI先生 setting, and it is not sent to AI先生.
+
+const GOAL_KEY = 'yogai-weekly-goal-v1';
+export const WEEKLY_GOAL_CHOICES = [1, 2, 3, 5, 7] as const;
+
+export function loadWeeklyGoal(): number | null {
+  try {
+    const n = Number(localStorage.getItem(GOAL_KEY));
+    return (WEEKLY_GOAL_CHOICES as readonly number[]).includes(n) ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveWeeklyGoal(days: number | null): void {
+  try {
+    if (days === null) localStorage.removeItem(GOAL_KEY);
+    else localStorage.setItem(GOAL_KEY, String(days));
+  } catch {
+    // ignore
+  }
+}
+
+export function weeklyGoalLabel(days: number): string {
+  return days === 7 ? '毎日' : `週${days}日`;
+}
+
+/** Counted fact about this week against the member's own goal. No praise, no blame. */
+export function weeklyGoalText(goal: number | null, weekDays: number): string | null {
+  if (!goal) return null;
+  if (weekDays >= goal) return `今週は${weekDays}日。自分で決めた目標（${weeklyGoalLabel(goal)}）に届きました。`;
+  return `今週は${weekDays}日 / 目標 ${weeklyGoalLabel(goal)}。`;
 }

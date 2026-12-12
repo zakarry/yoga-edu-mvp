@@ -11086,3 +11086,12 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 .karte-link { justify-self: start; min-height: 44px; }
 .karte-group-title { margin: 8px 4px 0; font-size: 15px; color: var(--navy, #1f2a44); }
 .karte-rediagnose { width: 100%; min-height: 48px; }
+
+/* カルテ：週の目標・アプリ以外の記録・私の定番 */
+.karte-goal, .karte-outside { display: grid; gap: 8px; }
+.karte-chip-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.karte-chip-row .select-chip[aria-pressed="true"] { background: #6c8a76; color: #fff; border-color: #6c8a76; }
+.karte-regular-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.karte-regular { display: grid; gap: 6px; justify-items: center; padding: 10px; border: 1px solid var(--line, #e2e8f0); border-radius: 14px; background: #fff; color: var(--navy, #1f2a44); cursor: pointer; min-height: 44px; }
+.karte-regular img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 10px; background: #f6f8f6; }
+.karte-regular-name { font-size: 13px; font-weight: 700; line-height: 1.4; text-align: center; }

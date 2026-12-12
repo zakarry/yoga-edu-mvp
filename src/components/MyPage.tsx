@@ -7,10 +7,11 @@ import { CardList } from './CardList';
 import { useAuth } from '../lib/auth';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { ProfileSection, PrivacySection } from './ProfilePrivacy';
-import { getPracticeLogs } from '../services/practiceLogService';
-import { loadLocalPracticeLogs } from '../lib/aiTeacherStorage';
-import { buildPracticeActivity, type ActivityLog, type ActivityRow } from '../lib/practiceActivity';
+import { usePracticeActivity } from '../lib/usePracticeActivity';
+import { loadWeeklyGoal, saveWeeklyGoal, weeklyGoalText, weeklyGoalLabel, WEEKLY_GOAL_CHOICES, type ActivityRow } from '../lib/practiceActivity';
+import { recordPractice, type RecordedType } from '../lib/practiceRecord';
 import { getMemory } from '../services/aiTeacherMemoryService';
+import { getCatalogEntryByName } from '../lib/poseCatalog';
 
 export type WellnessScores = {
   flexibility: number;
@@ -43,6 +44,8 @@ interface MyPageProps {
   aiTeacherMemorySection?: ReactNode;
   /** 今日の実践（ホームと同じもの）を開く。 */
   onOpenTodayPractice?: () => void;
+  /** 「私の定番」から、そのアーサナを始める。 */
+  onStartAsana?: (poseId: string) => void;
 }
 
 const scoreDefinitions: Array<{
@@ -164,18 +167,28 @@ function buildChangeComment(latest: DiagnosisHistoryRecord, previous?: Diagnosis
 /** ヨガの活動: counted from the practice records (account when saving is on, otherwise this phone). */
 function PracticeActivityCard() {
   const auth = useAuth();
-  const [logs, setLogs] = useState<ActivityLog[]>(() => loadLocalPracticeLogs());
-  const inAccount = !!auth.user && !!auth.privacy?.save_practice_history;
-  useEffect(() => {
-    let alive = true;
-    const local = loadLocalPracticeLogs();
-    if (!inAccount || !auth.user) { setLogs(local); return; }
-    void getPracticeLogs(auth.user.id).then(({ data }) => { if (alive) setLogs([...(data ?? []), ...local]); });
-    return () => { alive = false; };
-  }, [auth.user?.id, inAccount]); // eslint-disable-line react-hooks/exhaustive-deps
-  const a = buildPracticeActivity(logs);
+  const { activity: a, inAccount, reload } = usePracticeActivity();
+  const [goal, setGoal] = useState<number | null>(() => loadWeeklyGoal());
+  const [goalOpen, setGoalOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [added, setAdded] = useState<string | null>(null);
   const rows: Array<[ActivityRow, string]> = [['asana', 'アーサナ'], ['pranayama', '呼吸'], ['dhyana', '瞑想']];
   const days = ['月', '火', '水', '木', '金', '土', '日'];
+  const goalText = weeklyGoalText(goal, a.weekDays);
+
+  const chooseGoal = (days: number | null) => {
+    saveWeeklyGoal(days);
+    setGoal(days);
+    setGoalOpen(false);
+  };
+  // アプリ以外で行ったヨガ: recorded as today, in the member's own words of which kind it was.
+  const addOutside = async (type: RecordedType, label: string) => {
+    setAddOpen(false);
+    await recordPractice(auth, { type, name: 'アプリ以外のヨガ', durationMin: 1 });
+    setAdded(`${label}を、今日の記録に足しました。`);
+    reload();
+  };
+
   return (
     <section id="activity" className="panel karte-card" data-testid="karte-activity">
       <span className="karte-kicker">ヨガの活動</span>
@@ -209,10 +222,78 @@ function PracticeActivityCard() {
           </dl>
         </>
       )}
+
+      <div className="karte-goal" data-testid="karte-goal">
+        {goalText && <p className="karte-fact">{goalText}</p>}
+        {goalOpen ? (
+          <div className="karte-chip-row">
+            {WEEKLY_GOAL_CHOICES.map((d) => (
+              <button type="button" key={d} className="select-chip" aria-pressed={goal === d} onClick={() => chooseGoal(d)}>{weeklyGoalLabel(d)}</button>
+            ))}
+            {goal !== null && <button type="button" className="select-chip" onClick={() => chooseGoal(null)}>決めない</button>}
+          </div>
+        ) : (
+          <button type="button" className="text-link-button karte-link" onClick={() => setGoalOpen(true)}>
+            {goal ? '週の目標を変える' : '週の目標を決める'}
+          </button>
+        )}
+      </div>
+
+      <div className="karte-outside">
+        {addOpen ? (
+          <div className="karte-chip-row" data-testid="karte-outside-choices">
+            <span className="karte-note">今日、何をしましたか？</span>
+            <button type="button" className="select-chip" onClick={() => void addOutside('asana', 'アーサナ')}>アーサナ</button>
+            <button type="button" className="select-chip" onClick={() => void addOutside('pranayama', '呼吸')}>呼吸</button>
+            <button type="button" className="select-chip" onClick={() => void addOutside('dhyana', '瞑想')}>瞑想</button>
+            <button type="button" className="text-link-button" onClick={() => setAddOpen(false)}>やめる</button>
+          </div>
+        ) : (
+          <button type="button" className="text-link-button karte-link" onClick={() => { setAdded(null); setAddOpen(true); }}>教室など、アプリ以外で行ったヨガを記録する</button>
+        )}
+        {added && <p className="karte-fact" aria-live="polite">{added}</p>}
+      </div>
+
       <p className="karte-note">
         {inAccount ? '記録はアカウントに保存しています。' : 'いまは、このスマホだけに記録しています。ログインして「練習の記録を保存する」をオンにすると、別のスマホでも見られます。'}
-        印のない日は「未記録」です。
+        週の目標は、このスマホに覚えます。印のない日は「未記録」です。
       </p>
+    </section>
+  );
+}
+
+/** 私の定番: the asanas this member actually comes back to — 「またやりたい」 first, then the ones practiced most. */
+function MyRegularsCard({ onStartAsana }: { onStartAsana: (poseId: string) => void }) {
+  const auth = useAuth();
+  const { activity } = usePracticeActivity();
+  const [favorites, setFavorites] = useState<string[]>([]);
+  useEffect(() => {
+    let alive = true;
+    const off = !!auth.user && !auth.privacy?.allow_ai_memory;
+    void (off ? Promise.resolve([]) : getMemory(auth.user?.id ?? null)).then((entries) => {
+      if (alive) setFavorites(entries.filter((e) => e.active && e.type === 'favorite_practice').map((e) => e.label));
+    });
+    return () => { alive = false; };
+  }, [auth.user?.id, auth.privacy?.allow_ai_memory]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const items = [...new Set([...favorites, ...activity.topAsanas])]
+    .map((name) => ({ name, entry: getCatalogEntryByName(name) }))
+    .filter((x): x is { name: string; entry: NonNullable<ReturnType<typeof getCatalogEntryByName>> } => !!x.entry && x.entry.type === 'asana' && x.entry.status === 'active')
+    .slice(0, 3);
+  if (items.length === 0) return null;
+
+  return (
+    <section id="regulars" className="panel karte-card" data-testid="karte-regulars">
+      <span className="karte-kicker">私の定番</span>
+      <p className="karte-note">「またやりたい」と答えたものと、よく行っているアーサナです。押すと、すぐ始められます。</p>
+      <div className="karte-regular-row">
+        {items.map(({ entry }) => (
+          <button type="button" key={entry.id} className="karte-regular" onClick={() => onStartAsana(entry.id)}>
+            {entry.image && <img src={entry.image} alt="" loading="lazy" />}
+            <span className="karte-regular-name">{entry.nameJa}</span>
+          </button>
+        ))}
+      </div>
     </section>
   );
 }
@@ -252,7 +333,7 @@ function TeacherRemembersCard({ onOpenSettings }: { onOpenSettings: () => void }
   );
 }
 
-export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosisSection, cloudPracticeSection, teachingJourneySection, myTeacherSection, aiTeacherMemorySection, onOpenTodayPractice }: MyPageProps) {
+export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosisSection, cloudPracticeSection, teachingJourneySection, myTeacherSection, aiTeacherMemorySection, onOpenTodayPractice, onStartAsana }: MyPageProps) {
   const includeDemo = useDirectoryDemo();
   const auth = useAuth();
   const latest = history[0];
@@ -382,6 +463,7 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
       </section>
 
       <PracticeActivityCard />
+      {onStartAsana && <MyRegularsCard onStartAsana={onStartAsana} />}
       <TeacherRemembersCard onOpenSettings={openSettings} />
 
       {schools.length > 0 && (

@@ -62,3 +62,29 @@ test('AI先生のプログラムは練習した日に数え、太陽礼拝はア
   assert.equal(a.weekDays, 2);
   assert.deepEqual(a.week.asana, [false, false, true, false, false, false, false]);
 });
+
+test('週の目標は、達した日も届いていない日も、数えた事実だけを言う', async () => {
+  const { weeklyGoalText } = await import('../src/lib/practiceActivity');
+  assert.equal(weeklyGoalText(null, 3), null);
+  assert.equal(weeklyGoalText(3, 1), '今週は1日 / 目標 週3日。');
+  assert.equal(weeklyGoalText(7, 2), '今週は2日 / 目標 毎日。');
+  assert.equal(weeklyGoalText(3, 3), '今週は3日。自分で決めた目標（週3日）に届きました。');
+  assert.equal(weeklyGoalText(2, 5), '今週は5日。自分で決めた目標（週2日）に届きました。');
+  for (const text of [weeklyGoalText(3, 0), weeklyGoalText(3, 3)]) {
+    assert.doesNotMatch(text ?? '', /足りません|サボ|がんばり|残念|もっと/);
+  }
+});
+
+test('私の定番：よく行うアーサナを多い順に3つまで', () => {
+  const logs = [
+    ...Array(3).fill(0).map(() => ({ practice_type: 'asana', practice_name: '山のポーズ', created_at: at(2026, 12, 10) })),
+    ...Array(2).fill(0).map(() => ({ practice_type: 'asana', practice_name: '立ち木のポーズ', created_at: at(2026, 12, 9) })),
+    { practice_type: 'asana', practice_name: '三角のポーズ', created_at: at(2026, 12, 8) },
+    { practice_type: 'asana', practice_name: 'チャイルドポーズ', created_at: at(2026, 12, 7) },
+    { practice_type: 'pranayama', practice_name: '完全呼吸', created_at: at(2026, 12, 7) },
+  ];
+  const a = buildPracticeActivity(logs, now);
+  // 同数のときは、記録の新しいほう（配列の前のほう）を先に出す
+  assert.deepEqual(a.topAsanas, ['山のポーズ', '立ち木のポーズ', '三角のポーズ']);
+  assert.equal(a.topAsana, '山のポーズ');
+});
