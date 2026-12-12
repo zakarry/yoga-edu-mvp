@@ -186,7 +186,7 @@ export function CloudPracticeSection({ onStartAITeacher }: { onStartAITeacher?: 
     return (
       <section className="panel mypage-section">
         <h3>My Practice</h3>
-        <p>Yoga Memory設定で「実践履歴を保存する」がONのとき、実践記録がクラウドに保存されます。</p>
+        <p>設定の「練習の記録を保存する」がオンのとき、記録はアカウントに保存され、別のスマホでも見られます。</p>
       </section>
     );
   }

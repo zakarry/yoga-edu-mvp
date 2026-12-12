@@ -18,8 +18,8 @@ const privacyItems: Array<{
   label: string;
   description: string;
 }> = [
-  { key: 'save_diagnosis', label: 'AI診断を保存する', description: '診断結果をクラウドに保存し、別の端末からも見返せるようにします。' },
-  { key: 'save_practice_history', label: '実践履歴を保存する', description: 'アーサナ・呼吸法・瞑想の実践記録をクラウドに保存します。' },
+  { key: 'save_diagnosis', label: 'AI診断を保存する', description: 'オンにすると、診断の結果をアカウントに保存し、別のスマホでも見返せます。オフのときは、このスマホの中だけに残ります。' },
+  { key: 'save_practice_history', label: '練習の記録を保存する', description: 'オンにすると、アーサナ・呼吸法・瞑想の記録をアカウントに保存し、別のスマホでも見られます。オフのときは、このスマホの中だけに残ります。' },
   { key: 'allow_ai_memory', label: 'AI先生に好みと診断を使わせる', description: 'AI先生があなたの好みと、最新のAI診断のタイプ・伸ばしどころを踏まえて提案します。診断の回答や体の状態は使いません。' },
   { key: 'allow_teacher_sharing', label: 'リアル先生との共有を許可する', description: 'ONにしても現段階で自動共有は行いません。将来、あなたが確認したタイミングでのみ共有します。' },
   { key: 'allow_analytics', label: '統計・サービス改善への利用を許可する', description: '個人が特定されない形で集計し、Yoga AIの内容や使いやすさの改善に使うことを許可します。' },
