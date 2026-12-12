@@ -1680,102 +1680,36 @@ export default function App() {
       <main className="main-shell">
         {page === 'home' && (
           <div className="page-shell top-renewal">
-            {/* === LOGGED-IN HERO: one primary action (AI先生). Other entries live in the sections below and the bottom nav. === */}
-            {auth.user ? (
+            {/* Home answers one question: 「今日、何をする？」. Someone who has a diagnosis starts from 「あなたの今日」;
+                someone new gets one button, the free diagnosis. Everything else lives under 探す / AI先生 / カルテ / メニュー. */}
+            {latestDiagnosis && todayFocus ? (
               <>
-                <section className="hero-panel federation-hero top-hero top-hero-logged-in">
-                  <div className="hero-copy-block">
-                    <h1>今日のヨガを始めましょう</h1>
-                    <p className="hero-subcopy">AI先生があなたに合う今日のプログラムを一緒に考えます。</p>
-                  </div>
-                  {/* あなたの今日: the latest diagnosis is the shared base for ホーム, AI先生 and カルテ. */}
-                  <div className="top-today-card" data-testid="top-today-card">
-                    <span className="top-today-kicker">あなたの今日</span>
-                    {latestDiagnosis && todayFocus ? (
-                      <>
-                        <p className="top-today-main">
-                          伸ばしどころは<strong>「{todayFocus.label}」</strong>。今日は<strong>「{latestDiagnosis.result.recommendedYogaPose.title}」</strong>から。
-                        </p>
-                        <button type="button" className="primary-button top-today-start" onClick={openTodayPractice}>今日の実践を始める</button>
-                        <p className="top-today-meta">
-                          前回の診断：{latestDiagnosis.result.typeName}（{new Date(latestDiagnosis.createdAt).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}）
-                          <button type="button" className="text-link-button" onClick={() => moveTo('diagnosis')}>もう一度診断する</button>
-                        </p>
-                      </>
-                    ) : (
-                      <>
-                        <p className="top-today-main">まず1分の診断で、今のあなたの伸ばしどころを見つけましょう。</p>
-                        <button type="button" className="primary-button top-today-start" onClick={() => moveTo('diagnosis')}>無料診断を始める</button>
-                      </>
-                    )}
-                  </div>
-                  <div className="hero-actions wrap top-hero-actions top-hero-actions-logged-in">
-                    <button className={`${latestDiagnosis ? 'ghost-button' : 'primary-button'} hero-primary-cta hero-cta-ai-teacher`} onClick={moveToAITeacherChat}>
-                      <span className="hero-cta-icon">🧘</span>
-                      <span>AI先生と話す</span>
-                    </button>
-                  </div>
-                  <p className="top-ai-teacher-note">AI先生はリアルの先生を置き換えるものではありません。レッスンとレッスンの間の日々の実践を支えます。</p>
+                <section className="panel top-today-home" data-testid="top-today-card">
+                  <span className="top-today-kicker">あなたの今日</span>
+                  <h1 className="top-today-title">伸ばしどころは「{todayFocus.label}」。<br />今日は「{latestDiagnosis.result.recommendedYogaPose.title}」から。</h1>
+                  <button type="button" className="primary-button top-today-start" onClick={openTodayPractice}>今日の実践を始める</button>
+                  <p className="top-today-meta">
+                    前回の診断：{latestDiagnosis.result.typeName}（{new Date(latestDiagnosis.createdAt).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}）
+                  </p>
                 </section>
-
-                {/* Daily Yoga — quick routine */}
-                <section className="panel top-daily-panel">
-                  <div className="section-inline-header">
-                    <div>
-                      <h3>今日のルーティーン</h3>
-                      <p className="top-section-sub">1分でも、5分でも。毎日の呼吸とヨガを無理なく続ける。</p>
-                    </div>
-                  </div>
-                  <div className="top-daily-grid">
-                    <button className="top-daily-card" onClick={() => moveTo('box-breathing')}>
-                      <span className="top-daily-time">2分</span>
-                      <strong>Box Breathing</strong>
-                      <span>4秒吸う・止める・吐く・止める</span>
-                    </button>
-                    <button className="top-daily-card" onClick={() => moveTo('breathing-meditation')}>
-                      <span className="top-daily-time">5分</span>
-                      <strong>呼吸＋瞑想</strong>
-                      <span>呼吸3分＋短い瞑想2分</span>
-                    </button>
-                    <button className="top-daily-card" onClick={() => moveToAITeacher(10)}>
-                      <span className="top-daily-time">10分</span>
-                      <strong>今日のヨガ</strong>
-                      <span>アーサナ中心に体を動かす</span>
-                    </button>
-                    <button className="top-daily-card top-daily-card-featured" onClick={() => moveToAITeacher(20)}>
-                      <span className="top-daily-time">20分</span>
-                      <strong>AI先生</strong>
-                      <span>AI先生と今日のプログラムを</span>
-                    </button>
-                  </div>
-                  <p className="top-daily-status">実践履歴はmyYOGAカルテに記録されます</p>
-                </section>
-
-                {/* 目的別ヨガ */}
-                <section className="panel top-sports-panel">
-                  <div className="section-inline-header">
-                    <div>
-                      <h3>目的別ヨガ</h3>
-                      <p className="top-section-sub">スポーツ・武道・歌のための、アーサナ・呼吸・瞑想。</p>
-                    </div>
-                  </div>
-                  <div className="sports-yoga-chips">
-                    {SPORTS_YOGA_PAGES.map((p) => (
-                      <button key={p.id} className="sports-yoga-chip" onClick={() => { setSportsYogaId(p.id); moveTo('sports-yoga'); }}>{p.name}</button>
-                    ))}
+                <section className="top-other-actions" aria-label="ほかのこと">
+                  <h2 className="top-other-title">ほかのことをする</h2>
+                  <div className="top-other-grid">
+                    <button type="button" className="top-other-button" onClick={moveToAITeacherChat}>AI先生と話す</button>
+                    <button type="button" className="top-other-button" onClick={() => moveTo('sports-yoga')}>目的別ヨガ</button>
+                    <button type="button" className="top-other-button" onClick={() => moveTo('box-breathing')}>呼吸だけ（2分）</button>
+                    <button type="button" className="top-other-button" onClick={() => moveTo('diagnosis')}>もう一度診断する</button>
                   </div>
                 </section>
               </>
             ) : (
-              /* === LOGGED-OUT HERO: diagnosis as primary CTA === */
               <>
                 <section className="hero-panel top-hero top-hero-logged-out top-hero-brushed">
                   <div className="top-hero-content">
                     <div className="hero-copy-block top-hero-brushed-copy">
                       <span className="top-hero-lead">今日より、ちょっといい私へ</span>
                       <h1 className="top-hero-headline">自分に合うヨガは、<br className="top-hero-br" />続く！</h1>
-                      <div className="top-hero-brand">Yoga AI</div>
-                      <p className="hero-subcopy top-hero-subcopy">レッスン探しから習慣化まで、AIがサポート。</p>
+                      <p className="hero-subcopy top-hero-subcopy">1〜2分の無料診断で、いまのあなたの伸ばしどころと、今日の練習が分かります。</p>
                     </div>
                     <div className="hero-actions wrap top-hero-actions">
                       <button className="primary-button hero-primary-cta top-hero-primary" onClick={() => moveTo('diagnosis')}>無料AI診断を始める</button>
@@ -1786,276 +1720,20 @@ export default function App() {
                     <div className="top-hero-visual-overlay" />
                   </div>
                 </section>
-
-                {/* Yoga AIでできること */}
-                <section className="panel top-capabilities-panel">
-                  <div className="section-inline-header">
-                    <h3>Yoga AIでできること</h3>
-                    <p className="top-section-sub">自分に合うヨガを見つけて、今日から続ける。</p>
-                  </div>
-                  <div className="top-capabilities-flow">
-                    <button className="top-capability-card" onClick={() => moveTo('diagnosis')}>
-                      <span className="top-capability-num">1</span>
-                      <strong>自分に合うヨガを見つける</strong>
-                      <span className="top-capability-desc">AI診断で、今の自分に合うヨガを提案</span>
-                      <span className="top-capability-cta">AI診断を始める →</span>
-                    </button>
-                    <span className="top-capability-arrow" aria-hidden="true">→</span>
-                    <button className="top-capability-card" onClick={() => moveTo('ai-teacher')}>
-                      <span className="top-capability-num">2</span>
-                      <strong>今日のヨガを実践する</strong>
-                      <span className="top-capability-desc">AI先生と、その日の状態に合わせて実践</span>
-                      <span className="top-capability-cta">AI先生を開く →</span>
-                    </button>
-                    <span className="top-capability-arrow" aria-hidden="true">→</span>
-                    <button className="top-capability-card" onClick={() => moveTo('my-page')}>
-                      <span className="top-capability-num">3</span>
-                      <strong>ヨガを続ける</strong>
-                      <span className="top-capability-desc">myYOGAカルテに記録して、習慣化をサポート</span>
-                      <span className="top-capability-cta">myYOGAカルテを見る →</span>
-                    </button>
-                    <span className="top-capability-arrow" aria-hidden="true">→</span>
-                    <button className="top-capability-card" onClick={() => moveTo('learn')}>
-                      <span className="top-capability-num">4</span>
-                      <strong>探せる・学べる</strong>
-                      <span className="top-capability-desc">先生・スクール・イベント・資格へ</span>
-                      <span className="top-capability-cta">学び・検定を見る →</span>
-                    </button>
-                  </div>
+                <section className="panel top-first-learn">
+                  <h2 className="top-other-title">診断で分かること</h2>
+                  <ol className="top-first-list">
+                    <li>からだ・こころ・呼吸の、いまの傾向</li>
+                    <li>今日の練習（アーサナ → 呼吸 → 瞑想）</li>
+                    <li>次の一歩（先生探し・学び）</li>
+                  </ol>
                 </section>
-
-                {/* Daily Yoga */}
-                <section className="panel top-daily-panel">
-                  <div className="section-inline-header">
-                    <div>
-                      <h3>今日のルーティーン</h3>
-                      <p className="top-section-sub">1分でも、5分でも。毎日の呼吸とヨガを無理なく続ける。</p>
-                    </div>
-                  </div>
-                  <div className="top-daily-grid">
-                    <button className="top-daily-card" onClick={() => moveTo('box-breathing')}>
-                      <span className="top-daily-time">2分</span>
-                      <strong>Box Breathing</strong>
-                      <span>4秒吸う・止める・吐く・止める</span>
-                    </button>
-                    <button className="top-daily-card" onClick={() => moveTo('breathing-meditation')}>
-                      <span className="top-daily-time">5分</span>
-                      <strong>呼吸＋瞑想</strong>
-                      <span>呼吸3分＋短い瞑想2分</span>
-                    </button>
-                    <button className="top-daily-card" onClick={() => moveToAITeacher(10)}>
-                      <span className="top-daily-time">10分</span>
-                      <strong>今日のヨガ</strong>
-                      <span>アーサナ中心に体を動かす</span>
-                    </button>
-                    <button className="top-daily-card top-daily-card-featured" onClick={() => moveToAITeacher(20)}>
-                      <span className="top-daily-time">20分</span>
-                      <strong>AI先生</strong>
-                      <span>AI先生と今日のプログラムを</span>
-                    </button>
-                  </div>
-                </section>
-
-                {/* 目的別ヨガ */}
-                <section className="panel top-sports-panel">
-                  <div className="section-inline-header">
-                    <div>
-                      <h3>目的別ヨガ</h3>
-                      <p className="top-section-sub">スポーツ・武道・歌のための、アーサナ・呼吸・瞑想。</p>
-                    </div>
-                  </div>
-                  <div className="sports-yoga-chips">
-                    {SPORTS_YOGA_PAGES.map((p) => (
-                      <button key={p.id} className="sports-yoga-chip" onClick={() => { setSportsYogaId(p.id); moveTo('sports-yoga'); }}>{p.name}</button>
-                    ))}
-                  </div>
-                </section>
-
-                {/* AI先生 */}
-                <section className="panel top-ai-teacher-panel">
-                  <div className="top-ai-teacher-inner">
-                    <div className="top-ai-teacher-copy">
-                      <span className="eyebrow">AI先生</span>
-                      <h3>あなた専属のAI先生</h3>
-                      <p>診断や実践履歴、あなたの好みを参考に今日のアーサナ・呼吸・瞑想を一緒に考えます。</p>
-                      <div className="top-ai-teacher-features">
-                        <span>今日のプログラム</span>
-                        <span>AI先生との対話</span>
-                        <span>カメラ実践</span>
-                        <span>実践記録</span>
-                        <span>先生が育つ</span>
-                      </div>
-                      <button className="primary-button" onClick={() => moveTo('ai-teacher')}>AI先生を開く</button>
-                      <p className="top-ai-teacher-note">AI先生はリアルの先生を置き換えるものではありません。レッスンとレッスンの間の日々の実践を支えます。</p>
-                    </div>
-                  </div>
-                </section>
+                <div className="top-first-links">
+                  <button type="button" className="text-link-button" onClick={moveToAITeacherChat}>まず AI先生と話してみる</button>
+                  <button type="button" className="text-link-button" onClick={() => moveTo('sports-yoga')}>目的別ヨガ（スポーツ・武道・歌）</button>
+                </div>
               </>
             )}
-
-            {/* === SHARED SECTIONS (both logged-in and logged-out) === */}
-
-            {/* 地図から探す */}
-            <section className="panel top-map-section">
-              <div className="section-inline-header">
-                <div>
-                  <h3>近くのヨガを、地図から探す。</h3>
-                  <p className="top-section-sub">先生・スクール・イベント・ヨガクラブを地域や現在地から探せます。</p>
-                </div>
-              </div>
-              <div className="top-map-tabs">
-                {(['all', 'teacher', 'school', 'event', 'club'] as const).map((type) => (
-                  <button
-                    key={type}
-                    className={mapFilterType === type ? 'tab-button active' : 'tab-button'}
-                    onClick={() => setMapFilterType(type)}
-                  >
-                    {type === 'all' ? 'すべて' : type === 'teacher' ? '先生' : type === 'school' ? 'スクール' : type === 'event' ? 'イベント' : 'ヨガクラブ'}
-                  </button>
-                ))}
-              </div>
-              <MapView items={allItems} selectedType={mapFilterType} onSelectItem={setDetailItem} />
-              <div className="top-map-cta">
-                <button className="secondary-button" onClick={() => { setSearchType(mapFilterType); moveTo('search'); }}>一覧で見る</button>
-              </div>
-            </section>
-
-            {/* Yoga Knowledge */}
-            <section className="panel top-knowledge-panel">
-              <div className="section-inline-header">
-                <h3>実践したことを、もっと知る。</h3>
-              </div>
-              <div className="top-knowledge-grid">
-                <button className="top-knowledge-card" onClick={() => guardDictionary('https://yogaorg.jp/yoga_zukan/', 'ヨガ図鑑')}>
-                  <span className="top-knowledge-icon">📖</span>
-                  <strong>ヨガ図鑑</strong>
-                  <p>ヨガの哲学、人体、指導、アーサナ、呼吸、瞑想まで。体系的に理解するための知識ライブラリ。</p>
-                  <span className="top-knowledge-cta">ヨガ図鑑を見る →</span>
-                </button>
-                <button className="top-knowledge-card" onClick={() => guardDictionary('https://yogaorg.jp/breathing/', '呼吸図鑑')}>
-                  <span className="top-knowledge-icon">🌬️</span>
-                  <strong>呼吸図鑑</strong>
-                  <p>呼吸の方法・考え方・学びまで。毎日の呼吸実践を深める知識入口。</p>
-                  <span className="top-knowledge-cta">呼吸図鑑を見る →</span>
-                </button>
-              </div>
-              <div className="top-knowledge-bridge">
-                <p>今日の実践 → 図鑑で詳しく知る</p>
-                <span>タダーサナ → ヨガ図鑑で詳しく見る　／　Box Breathing → 呼吸図鑑で詳しく見る</span>
-              </div>
-            </section>
-
-            {/* 学び・検定 */}
-            <section className="panel top-learning-panel">
-              <div className="section-inline-header">
-                <h3>実践から、学びへ。</h3>
-              </div>
-              <div className="top-learning-flow">
-                <span className="top-learning-step">実践</span>
-                <span className="top-learning-arrow">↓</span>
-                <span className="top-learning-step">図鑑</span>
-                <span className="top-learning-arrow">↓</span>
-                <span className="top-learning-step">理解</span>
-                <span className="top-learning-arrow">↓</span>
-                <span className="top-learning-step">検定</span>
-              </div>
-              <div className="top-learning-grid">
-                <div className="top-learning-group">
-                  <h4>一般向け</h4>
-                  <a className="top-learning-item" href="https://yogaorg.jp/exam/index.html" target="_blank" rel="noopener noreferrer">ヨガ検定3級</a>
-                  <a className="top-learning-item" href="https://breathing-manager-ce-rktk.bolt.host" target="_blank" rel="noopener noreferrer">呼吸マネージャー検定</a>
-                </div>
-                <div className="top-learning-group">
-                  <h4>深く学ぶ</h4>
-                  <span className="top-learning-item top-learning-item-disabled">ヨガ検定2級（準備中）</span>
-                </div>
-                <div className="top-learning-group">
-                  <h4>指導者向け</h4>
-                  <a className="top-learning-item" href="https://yogaorg.jp/yoga_manager.html" target="_blank" rel="noopener noreferrer">ヨガマネージャー認定講座</a>
-                  <button className="top-learning-item" onClick={() => moveTo('pro-yoga')}>Pro Yoga</button>
-                </div>
-              </div>
-            </section>
-
-            {/* myYOGAカルテ */}
-            <section className="panel top-myyoga-panel">
-              <div className="section-inline-header">
-                <div>
-                  <h3>続けたことが、あなたのYoga Journeyになる。</h3>
-                  <p className="top-section-sub">AI診断・実践・学習・Pro YogaをひとつのYoga Memoryとして記録します。</p>
-                </div>
-              </div>
-              <div className="top-myyoga-tags">
-                <span>AI診断</span>
-                <span>My Practice</span>
-                <span>AI先生利用履歴</span>
-                <span>My Teacher</span>
-                <span>診断履歴</span>
-                <span>My Teaching Journey</span>
-                <span>Pro Yoga進捗</span>
-              </div>
-              <button className="primary-button" onClick={() => moveTo('my-page')}>myYOGAカルテを見る</button>
-            </section>
-
-            {/* ヨガ指導者の方へ */}
-            <section className="panel top-teacher-panel">
-              <div className="section-inline-header">
-                <div>
-                  <span className="eyebrow">For Teachers</span>
-                  <h3>ヨガを教えている方へ</h3>
-                </div>
-              </div>
-              <div className="top-teacher-grid">
-                <button className="top-teacher-card" onClick={() => moveTo('teacher-diagnosis')}>
-                  <strong>先生AI診断</strong>
-                  <span>自分の指導レベルを知る</span>
-                </button>
-                <button className="top-teacher-card" onClick={() => moveTo('pro-yoga')}>
-                  <strong>Pro Yoga</strong>
-                  <span>プロフェッショナルYoga検定</span>
-                </button>
-                <button className="top-teacher-card" onClick={() => moveTo('my-page')}>
-                  <strong>My Teaching Journey</strong>
-                  <span>指導の成長を記録</span>
-                </button>
-                <button className="top-teacher-card" onClick={() => moveTo('listing-select')}>
-                  <strong>掲載する</strong>
-                  <span>先生・スクール・イベントを掲載</span>
-                </button>
-              </div>
-              <button className="gold-button top-teacher-cta" onClick={() => moveTo('teacher-diagnosis')}>先生向けYoga AIを見る</button>
-            </section>
-
-            {/* Yoga AIとは */}
-            <section className="panel top-about-yoga-ai-panel">
-              <div className="section-inline-header">
-                <span className="eyebrow">Yoga AIとは</span>
-                <h3>「探す」から「続ける」まで、あなたのYoga Journeyを支える</h3>
-              </div>
-              <p className="top-about-yoga-ai-desc">
-                自分を知る。今日ヨガをする。先生や場所を探す。呼吸やヨガを学ぶ。<br />
-                続けた記録が、あなたのYoga Journeyになります。
-              </p>
-              <div className="top-about-yoga-ai-features">
-                <span>AI診断で自分を知る</span>
-                <span>AI先生と実践する</span>
-                <span>地図から先生・スクールを探す</span>
-                <span>ヨガ図鑑・呼吸図鑑で学ぶ</span>
-                <span>実践記録がYoga Journeyに</span>
-              </div>
-            </section>
-
-            {/* ヨガの聖地と文化 */}
-            <section className="panel top-sacred-panel">
-              <div className="top-sacred-inner">
-                <div>
-                  <span className="eyebrow">Culture</span>
-                  <h3>ヨガの聖地と文化</h3>
-                  <p>聖地や文化を知ることで、実践がより深くなります。</p>
-                </div>
-                <button className="secondary-button" onClick={() => moveTo('sacred-sites')}>ヨガの聖地と文化を見る</button>
-              </div>
-            </section>
           </div>
         )}
 
@@ -2708,15 +2386,24 @@ export default function App() {
               <button onClick={() => setMobileNavOpen(false)}>×</button>
             </div>
             <nav className="mobile-menu-list">
-              <button onClick={() => moveTo('ai-teacher')}>今日のヨガ</button>
-              <button onClick={() => moveTo('ai-teacher')}>AI先生</button>
-              <button onClick={() => openSearchWithType('all')}>ヨガを探す</button>
-              <button onClick={() => moveTo('my-page')}>myYOGAカルテ</button>
-              <button onClick={() => moveTo('learn')}>学び・検定</button>
+              {auth.user ? (
+                <button onClick={() => { setMobileNavOpen(false); auth.signOut(); }}>ログアウト</button>
+              ) : (
+                <button onClick={() => { setMobileNavOpen(false); setAuthOpenSignal((v) => v + 1); }}>ログイン / 無料会員登録</button>
+              )}
+              <span className="mobile-menu-group">始める</span>
               <button onClick={() => moveTo('diagnosis')}>AI診断</button>
-              <button onClick={() => moveTo('teacher-diagnosis')}>先生AI診断</button>
+              <button onClick={() => moveTo('sports-yoga')}>目的別ヨガ</button>
+              <button onClick={() => moveTo('box-breathing')}>Box Breathing（2分）</button>
+              <button onClick={() => moveTo('breathing-meditation')}>呼吸＋瞑想（5分）</button>
+              <span className="mobile-menu-group">学ぶ</span>
+              <button onClick={() => moveTo('learn')}>学び・検定・図鑑</button>
               <button onClick={() => moveTo('pro-yoga')}>Pro Yoga</button>
               <button onClick={() => moveTo('sacred-sites')}>ヨガの聖地と文化</button>
+              <span className="mobile-menu-group">教える人へ</span>
+              <button onClick={() => moveTo('teacher-diagnosis')}>先生AI診断</button>
+              <button onClick={() => moveTo('listing-select')}>先生・スクール・イベントを掲載する</button>
+              <span className="mobile-menu-group">Yoga AIについて</span>
               <button onClick={() => moveTo('site-map')}>Yoga AIでできること</button>
               <button onClick={() => moveTo('terms')}>利用規約</button>
               <button onClick={() => moveTo('privacy')}>プライバシーポリシー</button>
