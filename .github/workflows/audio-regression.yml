@@ -25,7 +25,7 @@ jobs:
         with:
           deno-version: v2.9.6
       # Actual production/preview entrypoints, local auth stubs. No provider/DB or deploy credentials.
-      - run: deno test --node-modules-dir=none --allow-env --allow-read tests/ai-teacher-release.test.ts
+      - run: deno test --node-modules-dir=none --allow-env --allow-read tests/ai-teacher-release.test.ts tests/ai-teacher-diagnosis-context.test.ts
   browser-practice:
     runs-on: ubuntu-latest
     timeout-minutes: 15
