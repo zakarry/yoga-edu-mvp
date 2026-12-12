@@ -2098,7 +2098,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
                 placeholder={chatFocus ? 'AI先生に話しかける' : 'メッセージを入力…'}
                 aria-label="AI先生へのメッセージ"
               />
-              <button className="primary-button" onClick={() => handleSendChat()} disabled={chatTyping}>{chatTyping ? '…' : '送信'}</button>
+              <button className="primary-button" onClick={() => handleSendChat()} disabled={chatTyping || !chatInput.trim()}>{chatTyping ? '…' : '送信'}</button>
             </div>
             <p className="ai-teacher-safety-note">
               痛み・怪我・妊娠・既往症などについては個別提案を行いません。専門家にご相談ください。

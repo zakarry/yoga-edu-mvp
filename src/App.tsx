@@ -1222,7 +1222,7 @@ export default function App() {
   }, [liffState.initialized, liffState.isInClient, liffState.isLoggedIn, auth.authReady, auth.user, auth.loading]);
 
   const ENTRY_PAGE_MAP: Record<string, PageKey> = {
-    today: 'ai-teacher',
+    today: 'today-practice',
     teacher: 'ai-teacher',
     'event-demo': 'ai-teacher',
     search: 'search',
@@ -1240,7 +1240,9 @@ export default function App() {
     const target = ENTRY_PAGE_MAP[entryTarget];
     if (target) {
       if (target === 'sports-yoga') setSportsYogaId(entrySection);
-      moveTo(target);
+      // LINE rich menu 「AI先生」 opens the conversation, like the bottom tab (12/12).
+      if (entryTarget === 'teacher') moveToAITeacherChat();
+      else moveTo(target);
       if (entrySection) {
         let attempts = 0;
         const maxAttempts = 30;

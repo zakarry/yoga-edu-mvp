@@ -40,3 +40,12 @@ test('AI先生で「設定・記録」を開いたあと、下のAI先生をも�
   await expect(page.getByRole('button', { name: '今日のヨガを始める' })).toBeVisible();
   await expect(page.getByPlaceholder('AI先生に話しかける')).toBeVisible();
 });
+
+test('LINEのリッチメニュー：AI先生は会話、今日のヨガは今日の実践が開く', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?entry=teacher');
+  await expect(page.getByPlaceholder('AI先生に話しかける')).toBeVisible();
+  await expect(page.getByText('あなたのAI先生')).toHaveCount(0);
+  await page.goto('/?entry=today');
+  await expect(page.getByTestId('today-practice-intro')).toBeVisible();
+});
