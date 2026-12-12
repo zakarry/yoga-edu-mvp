@@ -1437,13 +1437,8 @@ export default function App() {
     moveTo('ai-teacher');
   };
 
-  // Bottom-nav AI先生: the first time, show the AI先生 introduction; after that, open the conversation directly.
-  const AI_TEACHER_INTRO_SEEN_KEY = 'yogai-ai-teacher-intro-seen-v1';
-  const openAITeacherFromNav = () => {
-    let seen = false;
-    try { seen = window.localStorage.getItem(AI_TEACHER_INTRO_SEEN_KEY) === '1'; window.localStorage.setItem(AI_TEACHER_INTRO_SEEN_KEY, '1'); } catch { /* storage unavailable: show the intro */ }
-    if (seen) moveToAITeacherChat(); else moveTo('ai-teacher');
-  };
+  // Bottom-nav AI先生: always open the conversation directly (the long introduction is under 「設定・記録」).
+  const openAITeacherFromNav = () => moveToAITeacherChat();
 
   const moveToAITeacherChat = () => {
     setAiTeacherMinutes(undefined);
@@ -1636,7 +1631,7 @@ export default function App() {
             <button className="nav-mobile-home" onClick={() => moveTo('home')}>TOPへ戻る</button>
             <button onClick={() => moveTo('diagnosis')}>AI診断</button>
             <button onClick={() => openSearchWithType('all', page === 'results')}>ヨガを探す</button>
-            <button onClick={() => moveTo('ai-teacher')}>AI先生</button>
+            <button onClick={moveToAITeacherChat}>AI先生</button>
             <button onClick={() => moveTo('my-page')}>myYOGAカルテ</button>
             <button onClick={() => moveTo('learn')}>学び・検定</button>
             <button onClick={() => moveTo('site-map')}>メニュー</button>

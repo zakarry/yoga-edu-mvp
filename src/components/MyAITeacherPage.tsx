@@ -2016,6 +2016,9 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
               {chatMessages.length === 0 && (
                 <>
                   <h2 className="ai-teacher-chat-title">今日はどうしますか？</h2>
+                  {practiceCount === 0 && (
+                    <p className="ai-teacher-chat-first-note">AI先生が、今日のあなたに合わせてヨガ・呼吸・瞑想を一緒に考えます。下から選ぶか、気軽に話しかけてください。</p>
+                  )}
                   <div className="ai-teacher-chat-chips">
                     <button type="button" className="select-chip" onClick={() => {
                       setChatFocus(false);
