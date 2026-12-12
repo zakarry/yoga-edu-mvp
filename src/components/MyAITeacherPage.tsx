@@ -416,6 +416,9 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
   const [growth, setGrowth] = useState<AITeacherGrowth>(loadGrowth());
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatInput, setChatInput] = useState('');
+  // Opened from the AI先生 icon or 「AI先生と話す」: show only the conversation (greeting, a few starters, the input).
+  // 「設定・記録」 brings back the full AI先生 page with its steps.
+  const [chatFocus, setChatFocus] = useState(Boolean(openChat));
   const [practiceActive, setPracticeActive] = useState(false);
   const [practiceType, setPracticeType] = useState<'asana' | 'pranayama' | 'dhyana' | 'sequence' | 'program' | null>(null);
   const [activePracticeName, setActivePracticeName] = useState<string | null>(null);
@@ -844,9 +847,10 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
     setDryRunLoading(false);
   }, [dryRunInput, auth.user, persona, growth, conversationContext]);
 
-  const handleSendChat = useCallback(() => {
-    if (!chatInput.trim() || chatTyping) return;
-    const userMsg: ChatMessage = { role: 'user', text: chatInput };
+  const handleSendChat = useCallback((override?: unknown) => {
+    const sendText = typeof override === 'string' ? override : chatInput;
+    if (!sendText.trim() || chatTyping) return;
+    const userMsg: ChatMessage = { role: 'user', text: sendText };
     // Build conversation turns from existing chat history (before adding new message)
     const turns = buildConversationTurns(chatMessages);
     setChatMessages((prev) => [...prev, userMsg]);
@@ -1436,7 +1440,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
           <p className="event-demo-hero-hint">ログイン不要・数分で体験できます</p>
         </section>
       )}
-      {(!isEventDemo || step !== 'home') && (
+      {(!isEventDemo || step !== 'home') && !(chatFocus && step === 'step5') && (
       <section className="hero-panel compact-hero ai-teacher-hero">
         <div className="ai-teacher-hero-main">
           <div className="ai-teacher-hero-top-bar">
@@ -1574,7 +1578,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
       )}
 
       {/* Step navigation */}
-      {!isEventDemo && (
+      {!isEventDemo && !(chatFocus && step === 'step5') && (
       <nav className="ai-teacher-step-nav">
         <button className={step === 'home' ? 'active' : ''} onClick={() => setStep('home')}>Home</button>
         {steps.map((s) => (
@@ -2003,10 +2007,35 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
       {/* STEP 5: Chat */}
       {step === 'step5' && (
         <section className="panel ai-teacher-step-panel">
-          <h3>STEP 5 — 先生と対話</h3>
-          <div className="ai-teacher-chat">
-            <div className="ai-teacher-chat-messages">
+          {chatFocus ? (
+            <div className="ai-teacher-chat-head" data-testid="ai-teacher-chat-focus">
+              <div className="ai-teacher-chat-head-row">
+                <span className="ai-teacher-chat-kicker">Namaste</span>
+                <button type="button" className="ghost-button ai-teacher-chat-settings" onClick={() => { setChatFocus(false); setStep('home'); }}>設定・記録</button>
+              </div>
               {chatMessages.length === 0 && (
+                <>
+                  <h2 className="ai-teacher-chat-title">今日はどうしますか？</h2>
+                  <div className="ai-teacher-chat-chips">
+                    <button type="button" className="select-chip" onClick={() => {
+                      setChatFocus(false);
+                      if (gateVerdictAllowsGeneration(planGateVerdict) && !safetyBlocked) { void handleGenerateProgram(); return; }
+                      setStep('home');
+                      if (planGateVerdict === 'REQUIRE_TODAY_CHECK') setShowTodayCheck(true);
+                    }}>今日のヨガを始める</button>
+                    {['肩が重い', '寝る前にゆるめたい', '呼吸だけ5分'].map((t) => (
+                      <button key={t} type="button" className="select-chip" onClick={() => handleSendChat(t)} disabled={chatTyping}>{t}</button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          ) : (
+            <h3>STEP 5 — 先生と対話</h3>
+          )}
+          <div className="ai-teacher-chat">
+            <div className="ai-teacher-chat-messages" hidden={chatFocus && chatMessages.length === 0 && !chatTyping}>
+              {chatMessages.length === 0 && !chatFocus && (
                 <p className="ai-teacher-chat-empty">
                   {practiceCount === 0
                     ? `${persona?.name ?? 'AI先生'}です。今日のプログラムについて、変えたいことはありますか？`
@@ -2050,9 +2079,10 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') handleSendChat(); }}
-                placeholder="メッセージを入力…"
+                placeholder={chatFocus ? 'AI先生に話しかける' : 'メッセージを入力…'}
+                aria-label="AI先生へのメッセージ"
               />
-              <button className="primary-button" onClick={handleSendChat} disabled={chatTyping}>{chatTyping ? '…' : '送信'}</button>
+              <button className="primary-button" onClick={() => handleSendChat()} disabled={chatTyping}>{chatTyping ? '…' : '送信'}</button>
             </div>
             <p className="ai-teacher-safety-note">
               痛み・怪我・妊娠・既往症などについては個別提案を行いません。専門家にご相談ください。
@@ -3250,6 +3280,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
 
       }
       {/* Quick links */}
+      {!(chatFocus && step === 'step5') && (
       <section className="panel ai-teacher-quick-links">
         <div className="section-inline-header tight">
           <h3>関連する機能</h3>
@@ -3259,6 +3290,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
           <button className="quick-link-card" onClick={onOpenProYoga}><strong>Pro Yoga</strong><span>資格・検定の学習を始める</span></button>
         </div>
       </section>
+      )}
     </div>
   );
 }

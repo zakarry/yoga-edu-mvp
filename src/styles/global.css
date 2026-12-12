@@ -10974,3 +10974,14 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 /* 2026-12-11 one diagnosis: ① あなたのいま / ② このあと、したいこと */
 .diagnosis-part-title { margin: 28px 0 10px; font-size: 1.15rem; }
 .diagnosis-part-note { margin: 4px 0 12px; font-size: 0.9rem; opacity: 0.8; }
+
+/* 2026-12-12 AI先生: chat-first view */
+.ai-teacher-chat-head { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.ai-teacher-chat-head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ai-teacher-chat-kicker { font-size: 0.85rem; font-weight: 700; color: var(--green-strong); }
+.ai-teacher-chat-settings { min-height: 44px; }
+.ai-teacher-chat-title { margin: 0; font-size: 1.5rem; color: var(--navy); }
+.ai-teacher-chat-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ai-teacher-chat-chips .select-chip { min-height: 44px; }
+.ai-teacher-chat-input-row .primary-button { white-space: nowrap; flex-shrink: 0; }
+.ai-teacher-chat-messages[hidden] { display: none; }
