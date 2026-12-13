@@ -1784,20 +1784,39 @@ export default function App() {
                 </section>
                 <section className="top-other-actions" aria-label="ほかのこと">
                   <h2 className="top-other-title">ほかのことをする</h2>
-                  <div className="top-other-grid">
-                    <button type="button" className="top-other-button" onClick={moveToAITeacherChat}>AI先生と話す</button>
-                    <button type="button" className="top-other-button" onClick={() => moveTo('sports-yoga')}>目的別ヨガ</button>
-                    <button type="button" className="top-other-button" onClick={() => moveTo('practice-pick-asana')}>アーサナだけ</button>
-                    <button type="button" className="top-other-button" onClick={() => moveTo('surya-namaskar')}>太陽礼拝</button>
-                    <button type="button" className="top-other-button" onClick={() => moveTo('practice-pick-breath')}>呼吸だけ</button>
-                    <button type="button" className="top-other-button" onClick={() => moveTo('meditation')}>瞑想だけ</button>
-                    <button type="button" className="top-other-button" onClick={() => moveTo('toe-yoga')}>足指yoga</button>
-                    <button type="button" className="top-other-button" onClick={() => moveTo('mudra')}>ムドラ</button>
-                    <button type="button" className="top-other-button" onClick={() => moveTo('bandha')}>バンダ</button>
-                    <button type="button" className="top-other-button" onClick={() => moveTo('learn')}>学びを深める</button>
-                    <button type="button" className="top-other-button" onClick={() => moveTo('pro-drill')}>ヨガAIドリルに挑戦</button>
-                    <button type="button" className="top-other-button" onClick={() => moveTo('diagnosis')}>もう一度診断する</button>
-                  </div>
+                  {[
+                    { label: 'からだを動かす', items: [
+                      { text: 'アーサナだけ', go: () => moveTo('practice-pick-asana') },
+                      { text: '太陽礼拝', go: () => moveTo('surya-namaskar') },
+                      { text: '足指yoga', go: () => moveTo('toe-yoga') },
+                    ] },
+                    { label: '呼吸する', items: [
+                      { text: '呼吸だけ', go: () => moveTo('practice-pick-breath') },
+                      { text: 'バンダ', go: () => moveTo('bandha') },
+                    ] },
+                    { label: '瞑想する', items: [
+                      { text: '瞑想だけ', go: () => moveTo('meditation') },
+                      { text: 'ムドラ', go: () => moveTo('mudra') },
+                    ] },
+                    { label: '学ぶ', items: [
+                      { text: '学びを深める', go: () => moveTo('learn') },
+                      { text: 'ヨガAIドリルに挑戦', go: () => moveTo('pro-drill') },
+                    ] },
+                    { label: 'そのほか', items: [
+                      { text: 'AI先生と話す', go: moveToAITeacherChat },
+                      { text: '目的別ヨガ', go: () => moveTo('sports-yoga') },
+                      { text: 'もう一度診断する', go: () => moveTo('diagnosis') },
+                    ] },
+                  ].map((group) => (
+                    <div key={group.label} className="top-other-group">
+                      <h3 className="top-other-group-title">{group.label}</h3>
+                      <div className="top-other-grid">
+                        {group.items.map((item) => (
+                          <button key={item.text} type="button" className="top-other-button" onClick={item.go}>{item.text}</button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
                 </section>
               </>
             ) : (
@@ -1825,6 +1844,12 @@ export default function App() {
                     <li>今日の練習（アーサナ → 呼吸 → 瞑想）</li>
                     <li>次の一歩（先生探し・学び）</li>
                   </ol>
+                </section>
+                <section className="panel top-train-home" data-testid="top-train-card-first">
+                  <span className="top-today-kicker">🚃 電車yoga</span>
+                  <h2 className="top-train-title">診断の前でも、今すぐできます</h2>
+                  <p className="top-train-copy">通勤の電車で座ったまま約10分。足指yoga → 完全呼吸 → クンバカ → 瞑想（数息観かマインドフルネス瞑想）。</p>
+                  <button type="button" className="secondary-button top-train-start" onClick={openTrainYoga}>電車yogaを始める</button>
                 </section>
                 <div className="top-first-links">
                   <button type="button" className="text-link-button" onClick={moveToAITeacherChat}>まず AI先生と話してみる</button>
