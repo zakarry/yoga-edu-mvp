@@ -562,7 +562,7 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
               <span className="result-step-badge">スコア</span>
               <h3>今の状態を5つでチェック</h3>
               <p className="result-section-copy">
-                診断で答えた経験・運動習慣・目標・体の状態から計算した、0〜100の目安です。数字が高いほど、その面がすでに育っている（または今の目標と重なっている）ことを表します。低いところは「これから伸ばせるところ」です。体力測定や医学的な検査ではありません。
+                診断で答えた経験・運動習慣・目標・体の状態から計算した、0〜100の目安です。数字が高いほど、その面がすでに育っている（または今の目標と重なっている）ことを表します。低いところは「これから伸ばせるところ」です。5つのうち、いちばん低いところを「伸ばしどころ」として出しています。体力測定や医学的な検査ではありません。
               </p>
               <details className="result-score-explanation">
                 <summary>このスコアは？</summary>
@@ -589,10 +589,19 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
                 <div className="result-score-bar" aria-hidden="true">
                   <span style={{ width: `${item.value}%` }} />
                 </div>
-                {item.reasons && (item.reasons.up.length > 0 || item.reasons.down.length > 0) && (
+                {item.key === focusScore?.key && (
+                  <p className="result-score-focus-link" data-testid="result-score-focus-link">
+                    {focusMatchesPractice ? `だから今日のおすすめは「${pose.title}」です。` : `今日のおすすめは「${pose.title}」です。`}
+                  </p>
+                )}
+                {item.reasons && (item.reasons.up.length > 0 || item.reasons.down.length > 0) ? (
                   <p className="result-score-reasons">
                     {item.reasons.up.length > 0 && <span>上げた答え：{item.reasons.up.join('、')}</span>}
                     {item.reasons.down.length > 0 && <span>下げた答え：{item.reasons.down.join('、')}</span>}
+                  </p>
+                ) : (
+                  <p className="result-score-reasons" data-testid="result-score-no-reason">
+                    <span>今回の答えの中に、この点数を大きく動かしたものはありませんでした。</span>
                   </p>
                 )}
                 {item.growHint && <p className="result-score-grow"><strong>伸ばすには</strong>{item.growHint}</p>}
