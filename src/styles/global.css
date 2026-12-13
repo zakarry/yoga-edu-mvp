@@ -10986,6 +10986,10 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 .top-today-home { display: flex; flex-direction: column; gap: 14px; }
 .top-today-title { margin: 0; font-size: 1.35rem; line-height: 1.5; color: var(--navy); }
 .top-other-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.top-other-group { display: grid; gap: 8px; }
+.top-other-group + .top-other-group { margin-top: 14px; }
+.top-other-group-title { margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--muted, #64748b); }
+
 .top-other-title { margin: 0; font-size: 1rem; color: var(--navy); }
 .top-other-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .top-other-button { min-height: 52px; padding: 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--paper); color: var(--navy); font-weight: 600; text-align: left; cursor: pointer; }
