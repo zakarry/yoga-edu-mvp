@@ -61,7 +61,7 @@ import { getActiveMeditations, getMeditationEntry } from './lib/meditationCatalo
 import { MeditationExperience } from './components/MeditationExperience';
 import { SuryaNamaskarExperience } from './components/SuryaNamaskarExperience';
 import { getActiveSequences } from './lib/sequenceCatalog';
-import { saveDiagnosis, getDiagnosisHistory } from './services/diagnosisService';
+import { saveDiagnosis, getDiagnosisHistory, type DiagnosisRecord } from './services/diagnosisService';
 import { toStorableDiagnosisInput } from './lib/healthData';
 import { explainScores, SCORE_GROW_HINTS } from './lib/scoreExplain';
 import { recordConsentEvent, hasConsentDecision } from './lib/consentService';
@@ -1444,6 +1444,24 @@ export default function App() {
   }, [auth.user?.id, auth.privacy?.save_diagnosis]);
 
   const latestDiagnosis = diagnosisHistory[0] ?? null;
+  // AI先生にも、ホームと同じ診断を渡す。端末に残る記録には安全状態の欄がないので、
+  // 画面に出す項目だけを写し、安全の扱いは今までどおり会話ごとの確認に任せる。
+  const latestDiagnosisForTeacher = useMemo<DiagnosisRecord | null>(() => (latestDiagnosis ? {
+    id: latestDiagnosis.id,
+    user_id: auth.user?.id ?? '',
+    diagnosis_type: 'student',
+    schema_version: '',
+    answers_json: null,
+    condition_record_json: null,
+    learning_record_json: null,
+    result_type: latestDiagnosis.result.typeName,
+    score_json: null,
+    safety_state: 'normal',
+    safety_urgency: 'none',
+    requires_human_review: false,
+    safety_category: null,
+    created_at: latestDiagnosis.createdAt,
+  } : null), [latestDiagnosis, auth.user?.id]);
   const todayFocus = latestDiagnosis
     ? buildResultScoreSummary(latestDiagnosis.scores).reduce((low, item) => (item.value < low.value ? item : low))
     : null;
@@ -1716,6 +1734,13 @@ export default function App() {
                   <span className="top-today-kicker">{isBack ? 'おかえりなさい' : 'あなたの今日'}</span>
                   {isBack && <p className="top-today-why" data-testid="top-today-back">{awayDays}日ぶりです。短いものからで大丈夫です。</p>}
                   <h1 className="top-today-title">伸ばしどころは「{todayFocus.label}」。<br />今日は「{getCatalogEntry(todayAsana.id)?.nameJa ?? latestDiagnosis.result.recommendedYogaPose.title}」から。</h1>
+                  {latestDiagnosis.result.recommendedYogaPose?.type !== 'asana' && latestDiagnosis.result.recommendedYogaPose?.title && (
+                    <p className="top-today-why" data-testid="top-today-recommendation">
+                      診断では「{latestDiagnosis.result.recommendedYogaPose.title}」をおすすめしました。今日の実践はアーサナから始めるので、ここでは伸ばしどころに合う「{getCatalogEntry(todayAsana.id)?.nameJa ?? 'アーサナ'}」を選んでいます。
+                      {latestDiagnosis.result.recommendedYogaPose.type === 'pranayama' && '「ほかのことをする」の「呼吸だけ」から行えます。'}
+                      {latestDiagnosis.result.recommendedYogaPose.type === 'dhyana' && '「ほかのことをする」の「瞑想だけ」から行えます。'}
+                    </p>
+                  )}
                   {todayAsana.why !== 'focus' && (
                     <p className="top-today-why" data-testid="top-today-why">
                       {todayAsana.why === 'again' ? '前に「またやりたい」と答えたアーサナです。' : '前に「好みではない」と答えたアーサナを避けて選びました。'}
@@ -2057,7 +2082,7 @@ export default function App() {
             onOpenDiagnosis={() => moveTo('diagnosis')}
             onOpenMyPage={() => moveTo('my-page')}
             onOpenProYoga={() => moveTo('pro-yoga')}
-            latestDiagnosis={null}
+            latestDiagnosis={latestDiagnosisForTeacher}
             initialMinutes={aiTeacherMinutes}
             initialPoseId={aiTeacherInitialPoseId}
             initialKnowledgeContext={aiTeacherKnowledgeContext}

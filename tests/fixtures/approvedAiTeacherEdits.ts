@@ -27,7 +27,10 @@
 //   電車yogaの組み立て画面を開く（プロパティと、ボタンを押したときの分岐の追加だけ）。Newest first.
 // - 2026-12-14 (owner, 外部レビューを受けて): 音声エンジン名や内部状態（engine / speechSynthesis / voices など）が
 //   一般の利用者に見えていた。調査用に残したまま、管理者にだけ表示する。Newest first.
+// - 2026-12-14 (owner, 外部レビューを受けて): 実践の画面へ直接入ると「STEP 6 — 実践AI先生」とだけ出て、
+//   何をするところか分からなかった。実践名が分かるときは見出しに出す。Newest first.
 const APPROVED_EDITS: ReadonlyArray<readonly [approved: string, original: string]> = [
+  ["          <h3>{activePracticeName ? `${activePracticeName}を実践する` : '実践（STEP 6）'}</h3>\n", "          <h3>STEP 6 — 実践AI先生</h3>\n"],
   ["                    {voiceName && auth.profile?.is_admin && <span className=\"ai-teacher-voice-status-name\">音声: {voiceName}</span>}\n", "                    {voiceName && <span className=\"ai-teacher-voice-status-name\">音声: {voiceName}</span>}\n"],
   ["                {auth.profile?.is_admin && (\n                <div className=\"ai-teacher-voice-diag\">\n                  <span>engine: {engineType === 'browser-tts' ? 'Browser TTS' : engineType === 'audio-file' ? 'AudioContext' : 'none'}</span>", "                <div className=\"ai-teacher-voice-diag\">\n                  <span>engine: {engineType === 'browser-tts' ? 'Browser TTS' : engineType === 'audio-file' ? 'AudioContext' : 'none'}</span>"],
   ["                  {voiceDiag.errorCode && <span className=\"ai-teacher-voice-diag-error\">error: {voiceDiag.errorCode}</span>}\n                </div>\n                )}", "                  {voiceDiag.errorCode && <span className=\"ai-teacher-voice-diag-error\">error: {voiceDiag.errorCode}</span>}\n                </div>"],
