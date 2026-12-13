@@ -4,11 +4,12 @@ import { unlockAudioContext } from '../lib/voiceGuide';
 import { asanaMinutesLabel } from '../lib/todayPractice';
 
 /** ホーム「アーサナだけ」「呼吸だけ」：自分で一つ選んで、そのまま始める。 */
-export function PracticePickPage({ kind, onPickAsana, onPickBreath, onBackHome }: {
+export function PracticePickPage({ kind, onPickAsana, onPickBreath, onBackHome, onOpenSurya }: {
   kind: 'asana' | 'breath';
   onPickAsana: (id: string) => void;
   onPickBreath: (id: string) => void;
   onBackHome: () => void;
+  onOpenSurya?: () => void;
 }) {
   const asanas = getActivePoses().filter((p) => p.type === 'asana');
   const breaths = getActiveBreathwork();
@@ -18,6 +19,9 @@ export function PracticePickPage({ kind, onPickAsana, onPickBreath, onBackHome }
         <span className="top-today-kicker">{kind === 'asana' ? 'アーサナだけ' : '呼吸だけ'}</span>
         <h1 className="top-today-title">{kind === 'asana' ? 'やりたいアーサナを選んでください' : 'やりたい呼吸法を選んでください'}</h1>
         <p className="today-practice-note">{kind === 'asana' ? '押すと、音声の案内ですぐに始まります。' : '押すと、その呼吸法の画面が開きます。'}痛みや違和感があるときは無理をしないでください。</p>
+        {kind === 'asana' && onOpenSurya && (
+          <button type="button" className="secondary-button" data-testid="practice-pick-surya" onClick={onOpenSurya}>太陽礼拝（AYUSH省公認の12の動き）を見る →</button>
+        )}
       </section>
       <ul className="practice-pick-list">
         {kind === 'asana'

@@ -1720,6 +1720,7 @@ export default function App() {
                     <button type="button" className="top-other-button" onClick={moveToAITeacherChat}>AI先生と話す</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('sports-yoga')}>目的別ヨガ</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('practice-pick-asana')}>アーサナだけ</button>
+                    <button type="button" className="top-other-button" onClick={() => moveTo('surya-namaskar')}>太陽礼拝</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('practice-pick-breath')}>呼吸だけ</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('meditation')}>瞑想だけ</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('learn')}>学びを深める</button>
@@ -2136,6 +2137,7 @@ export default function App() {
             onPickAsana={(id) => { setSingleAsanaId(id); moveTo('single-asana'); }}
             onPickBreath={(id) => { setBreathworkEntryId(id); moveTo('breathwork-practice'); }}
             onBackHome={() => moveTo('home')}
+            onOpenSurya={() => moveTo('surya-namaskar')}
           />
         )}
         {page === 'single-asana' && singleAsanaId && (

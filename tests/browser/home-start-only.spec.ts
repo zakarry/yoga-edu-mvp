@@ -14,7 +14,7 @@ test('ホームは「今日、何をする？」だけ：初めての人は診�
   await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
   await expect(page.getByTestId('top-today-card')).toBeVisible();
   await expect(page.getByRole('button', { name: '今日の実践を始める' })).toBeVisible();
-  await expect(page.locator('.top-other-grid button')).toHaveCount(8);
+  await expect(page.locator('.top-other-grid button')).toHaveCount(9);
   // 診断のおすすめが呼吸でも、見出しは今日の実践で実際に行うアーサナの名前を出す。
   const asanaName = (await page.locator('.top-today-title').innerText()).match(/今日は「(.+)」から/)?.[1] ?? '';
   await page.getByRole('button', { name: '今日の実践を始める' }).click();
@@ -22,6 +22,10 @@ test('ホームは「今日、何をする？」だけ：初めての人は診�
   await page.getByRole('button', { name: 'ホームに戻る' }).click();
   await page.getByRole('button', { name: 'ヨガAIドリルに挑戦' }).click();
   await expect(page.getByText('ヨガAIドリル｜検定対策')).toBeVisible();
+  await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
+  // ホームの「ほかのことをする」から太陽礼拝へ
+  await page.getByRole('button', { name: '太陽礼拝', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'インド政府AYUSH省 公認 太陽礼拝' })).toBeVisible();
   await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
   await expect(page.getByRole('button', { name: '無料AI診断を始める' })).toHaveCount(0);
 
