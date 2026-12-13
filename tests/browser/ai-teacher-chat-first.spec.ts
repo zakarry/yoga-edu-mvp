@@ -61,3 +61,14 @@ test('AI先生に「電車でヨガしたい」と話しかけると、電車yog
   await page.getByRole('button', { name: '電車yogaを始める' }).click();
   await expect(page.getByTestId('train-yoga-setup').locator('.today-practice-list li')).toHaveCount(4);
 });
+
+test('AI先生に「会社の椅子でできることは？」と話しかけても、電車yogaを案内する', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('.mobile-bottom-nav button', { hasText: 'AI先生' }).click();
+  await page.getByPlaceholder('AI先生に話しかける').fill('会社の椅子でできることは？');
+  await page.getByRole('button', { name: '送信' }).click();
+  await expect(page.locator('.ai-teacher-chat-messages')).toContainText('座ったままなら「電車yoga」が使えます');
+  await page.getByRole('button', { name: '電車yogaを始める' }).click();
+  await expect(page.getByTestId('train-yoga-setup')).toBeVisible();
+});
