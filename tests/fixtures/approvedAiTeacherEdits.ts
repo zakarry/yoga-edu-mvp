@@ -25,7 +25,13 @@
 //   「今日はどうしますか？」 stays right under it. Newest first.
 // - 2026-12-13 (owner: 「先生は、電車yoga勧めてくれない」): 「電車でヨガしたい」への返事に付く「電車yogaを始める」ボタンで、
 //   電車yogaの組み立て画面を開く（プロパティと、ボタンを押したときの分岐の追加だけ）。Newest first.
+// - 2026-12-14 (owner, 外部レビューを受けて): 音声エンジン名や内部状態（engine / speechSynthesis / voices など）が
+//   一般の利用者に見えていた。調査用に残したまま、管理者にだけ表示する。Newest first.
 const APPROVED_EDITS: ReadonlyArray<readonly [approved: string, original: string]> = [
+  ["                    {voiceName && auth.profile?.is_admin && <span className=\"ai-teacher-voice-status-name\">音声: {voiceName}</span>}\n", "                    {voiceName && <span className=\"ai-teacher-voice-status-name\">音声: {voiceName}</span>}\n"],
+  ["                {auth.profile?.is_admin && (\n                <div className=\"ai-teacher-voice-diag\">\n                  <span>engine: {engineType === 'browser-tts' ? 'Browser TTS' : engineType === 'audio-file' ? 'AudioContext' : 'none'}</span>", "                <div className=\"ai-teacher-voice-diag\">\n                  <span>engine: {engineType === 'browser-tts' ? 'Browser TTS' : engineType === 'audio-file' ? 'AudioContext' : 'none'}</span>"],
+  ["                  {voiceDiag.errorCode && <span className=\"ai-teacher-voice-diag-error\">error: {voiceDiag.errorCode}</span>}\n                </div>\n                )}", "                  {voiceDiag.errorCode && <span className=\"ai-teacher-voice-diag-error\">error: {voiceDiag.errorCode}</span>}\n                </div>"],
+  ["                {engineType === 'audio-file' && auth.profile?.is_admin && (() => {", "                {engineType === 'audio-file' && (() => {"],
   ["    } else if (action.type === 'open_today_plan') {\n      setStep('step2');\n    }\n  }, [onOpenTrainYoga]);\n", "    } else if (action.type === 'open_today_plan') {\n      setStep('step2');\n    }\n  }, []);\n"],
   ["  onOpenTodayPractice?: () => void;\n  /** 電車yoga（座ったままの組み立て画面）を開く。 */\n  onOpenTrainYoga?: () => void;\n", "  onOpenTodayPractice?: () => void;\n"],
   ["entryTarget, openChat, onOpenTodayPractice, onOpenTrainYoga, chatRequest }: MyAITeacherPageProps) {", "entryTarget, openChat, onOpenTodayPractice, chatRequest }: MyAITeacherPageProps) {"],

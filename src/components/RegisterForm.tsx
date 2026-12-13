@@ -59,8 +59,8 @@ export function RegisterForm({ title, subtitle, sections, onSubmit }: RegisterFo
         </div>
         {submitted && (
           <div className="status-card soft-green">
-            <strong>フロント内ダミー登録を保存しました</strong>
-            <p>一覧・地図・おすすめに反映されます。ログインやDB接続はまだ不要です。</p>
+            <strong>登録内容をこの画面に反映しました</strong>
+            <p>一覧・地図・おすすめにすぐ表示されます。まだ保存する仕組みがないため、ページを閉じると消えます。</p>
           </div>
         )}
       </section>

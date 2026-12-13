@@ -2432,7 +2432,7 @@ export default function App() {
               <span className="footer-brand-logo" aria-hidden="true">YJ</span>
               <span className="footer-brand-copy">
                 <strong>Yoga Organization of Japan</strong>
-                <small>ヨガ教育・診断・学びの導線をつなぐ公式感のあるプラットフォーム</small>
+                <small>ヨガの診断・実践・学びをつなぐ、全日本ヨガ連盟のプラットフォーム</small>
               </span>
             </button>
           </section>
