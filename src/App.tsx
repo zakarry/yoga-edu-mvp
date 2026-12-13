@@ -1248,6 +1248,13 @@ export default function App() {
     train: 'today-practice',
   };
 
+  // 画面ごとのURL。ENTRY_PAGE_MAP の先に書いてあるキーを、その画面の代表のURLにする
+  // （today-practice は today、ai-teacher は teacher）。
+  const PAGE_ENTRY_KEY: Partial<Record<PageKey, string>> = {};
+  for (const [key, target] of Object.entries(ENTRY_PAGE_MAP)) {
+    if (!PAGE_ENTRY_KEY[target]) PAGE_ENTRY_KEY[target] = key;
+  }
+
   useEffect(() => {
     if (entryNavigated || !entryTarget || !auth.authReady) return;
     setEntryNavigated(true);
@@ -1485,6 +1492,24 @@ export default function App() {
   // 電車yoga: 今日の実践の画面を、座ったままの組み立て（足指yoga → 呼吸 → 瞑想）から開く。
   const [todaySeated, setTodaySeated] = useState(false);
   const openTrainYoga = () => { setTodaySeated(true); moveTo('today-practice'); };
+
+  // 画面が変わったらアドレスバーも変える。共有したURLで同じ画面が開き、履歴の「戻る」もそのまま使える。
+  useEffect(() => {
+    if (!liffState.initialized) return;
+    const params = new URLSearchParams(window.location.search);
+    // 電車yogaは今日の実践と同じ画面なので、電車yogaで開いたときは train のURLにする。
+    const key = page === 'today-practice' && todaySeated ? 'train' : PAGE_ENTRY_KEY[page];
+    if (key) params.set('entry', key);
+    else params.delete('entry');
+    // section は、その画面にいる間だけ残す。
+    if (entryTarget && ENTRY_PAGE_MAP[entryTarget] !== page) params.delete('section');
+    const query = params.toString();
+    const next = window.location.pathname + (query ? `?${query}` : '');
+    if (next !== window.location.pathname + window.location.search) {
+      window.history.replaceState({ ...(window.history.state ?? {}), yogaPage: page }, '', next);
+    }
+  }, [page, todaySeated, liffState.initialized]);
+
   useEffect(() => { if (page !== 'today-practice') setTodaySeated(false); }, [page]);
 
   // Bottom-nav AI先生: always open the conversation directly (the long introduction is under 「設定・記録」).
