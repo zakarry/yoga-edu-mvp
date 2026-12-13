@@ -2588,11 +2588,11 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
                     <span className="ai-teacher-voice-status-text">
                       {voiceStatus === 'playing' ? '再生中' : voiceStatus === 'stopped' ? '停止中' : voiceStatus === 'available' ? '利用可能' : '利用不可'}
                     </span>
-                    {voiceName && <span className="ai-teacher-voice-status-name">音声: {voiceName}</span>}
+                    {voiceName && auth.profile?.is_admin && <span className="ai-teacher-voice-status-name">音声: {voiceName}</span>}
                     {voiceError && <span className="ai-teacher-voice-status-error">音声ガイドを再生できませんでした。字幕を見ながら実践できます。</span>}
                   </div>
                 )}
-                <div className="ai-teacher-voice-diag">
+                <div className="ai-teacher-voice-diag" hidden={!auth.profile?.is_admin}>
                   <span>engine: {engineType === 'browser-tts' ? 'Browser TTS' : engineType === 'audio-file' ? 'AudioContext' : 'none'}</span>
                   <span>speechSynthesis: {ttsAvailable ? 'available' : 'unavailable'}</span>
                   {ttsAvailable && <span>voices: {voiceDiag.voicesCount}件</span>}
@@ -2606,7 +2606,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
                 {engineType === 'audio-file' && (() => {
                   const ad = getAudioDiagnostic();
                   return (
-                    <div className="ai-teacher-voice-diag">
+                    <div className="ai-teacher-voice-diag" hidden={!auth.profile?.is_admin}>
                       <span>context: {ad.contextState}</span>
                       {ad.lastCue && <span>lastCue: {ad.lastCue}</span>}
                       {ad.lastPlayResult && <span>play: {ad.lastPlayResult}</span>}

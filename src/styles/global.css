@@ -11167,3 +11167,6 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 .top-train-title { margin: 8px 0 6px; font-size: 1.2rem; color: var(--navy); }
 .top-train-copy { margin: 0 0 12px; font-size: 0.9rem; line-height: 1.7; color: var(--muted); }
 .top-train-start { width: 100%; min-height: 48px; }
+
+/* 2026-12-14 音声の内部表示は管理者だけ */
+.ai-teacher-voice-diag[hidden] { display: none !important; }

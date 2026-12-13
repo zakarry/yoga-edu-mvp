@@ -25,7 +25,11 @@
 //   「今日はどうしますか？」 stays right under it. Newest first.
 // - 2026-12-13 (owner: 「先生は、電車yoga勧めてくれない」): 「電車でヨガしたい」への返事に付く「電車yogaを始める」ボタンで、
 //   電車yogaの組み立て画面を開く（プロパティと、ボタンを押したときの分岐の追加だけ）。Newest first.
+// - 2026-12-14 (owner approved): 音声エンジンの内部表示（engine / speechSynthesis / context など）と音声の名前は、管理者にだけ見せる。Newest first.
 const APPROVED_EDITS: ReadonlyArray<readonly [approved: string, original: string]> = [
+  ["                <div className=\"ai-teacher-voice-diag\" hidden={!auth.profile?.is_admin}>\n                  <span>engine:", "                <div className=\"ai-teacher-voice-diag\">\n                  <span>engine:"],
+  ["                    <div className=\"ai-teacher-voice-diag\" hidden={!auth.profile?.is_admin}>\n                      <span>context:", "                    <div className=\"ai-teacher-voice-diag\">\n                      <span>context:"],
+  ["{voiceName && auth.profile?.is_admin && <span className=\"ai-teacher-voice-status-name\">", "{voiceName && <span className=\"ai-teacher-voice-status-name\">"],
   ["    } else if (action.type === 'open_today_plan') {\n      setStep('step2');\n    }\n  }, [onOpenTrainYoga]);\n", "    } else if (action.type === 'open_today_plan') {\n      setStep('step2');\n    }\n  }, []);\n"],
   ["  onOpenTodayPractice?: () => void;\n  /** 電車yoga（座ったままの組み立て画面）を開く。 */\n  onOpenTrainYoga?: () => void;\n", "  onOpenTodayPractice?: () => void;\n"],
   ["entryTarget, openChat, onOpenTodayPractice, onOpenTrainYoga, chatRequest }: MyAITeacherPageProps) {", "entryTarget, openChat, onOpenTodayPractice, chatRequest }: MyAITeacherPageProps) {"],
