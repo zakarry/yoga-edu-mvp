@@ -11141,3 +11141,12 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 .today-practice-mudra strong { display: block; font-size: 0.95rem; }
 .today-practice-mudra p { margin: 2px 0; font-size: 0.85rem; line-height: 1.6; }
 .today-practice-mudra small { font-size: 0.75rem; color: var(--muted); }
+
+/* 2026-12-13 電車yoga：瞑想の選択と足指yoga */
+.train-yoga-choice { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; padding: 0; border: 0; }
+.train-yoga-choice legend { padding: 0; margin-bottom: 6px; font-size: 0.9rem; font-weight: 700; color: var(--navy); }
+.train-yoga-choice label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 999px; background: #fff; cursor: pointer; }
+.train-yoga-choice label.is-active { border-color: #6fae8c; box-shadow: 0 0 0 2px #6fae8c; }
+.toe-step-title { font-size: 1.05rem; color: var(--navy); }
+.toe-step-image { aspect-ratio: 12 / 7; }
+.toe-step-note { margin: 0; font-size: 0.8rem; color: var(--muted); line-height: 1.6; text-align: left; }
