@@ -47,3 +47,18 @@ test('今日の実践：「とばす」で次へ進め、数息観は「始め�
   await page.getByRole('button', { name: 'とばす' }).click();
   await expect(page.getByTestId('today-practice-done')).toBeVisible();
 });
+
+test('電車yoga：座ったまま、完全呼吸から始まり、Box Breathingと瞑想で手の形（チン→ディヤーナ）が紹介される', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?entry=today');
+  await page.getByTestId('today-practice-train').click();
+  await expect(page.locator('.today-practice-dot')).toHaveCount(3);
+  await expect(page.locator('.today-practice-head strong')).toContainText('完全呼吸');
+  await expect(page.getByTestId('today-practice-mudra')).toHaveCount(0);
+  await page.getByRole('button', { name: 'とばす' }).click();
+  await expect(page.locator('.today-practice-head strong')).toContainText('クンバカ');
+  await expect(page.getByTestId('today-practice-mudra')).toContainText('チン・ムドラ');
+  await page.getByRole('button', { name: 'とばす' }).click();
+  await expect(page.locator('.today-practice-head strong')).toContainText('数息観');
+  await expect(page.getByTestId('today-practice-mudra')).toContainText('ディヤーナ・ムドラ');
+});

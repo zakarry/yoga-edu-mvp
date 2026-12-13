@@ -8,7 +8,8 @@ import { useAuth } from '../lib/auth';
 import { recordPractice, saveAsanaAnswer, canRememberTaste, type RecordedType } from '../lib/practiceRecord';
 import { asanaActualSec, asanaMinutesLabel, type AsanaAnswer, type AsanaTaste } from '../lib/todayPractice';
 import { SusokukanSession, type SusokukanState, SUSOKUKAN_TOTAL_SEC, SUSOKUKAN_AUDIO } from '../lib/susokukanSession';
-import { buildSukshmaCues, buildTodaySteps, TODAY_NEXT_TEXT, type TodayStep } from '../lib/todayPractice';
+import { buildSeatedSteps, buildSukshmaCues, buildTodaySteps, todayMudraId, TODAY_NEXT_TEXT, type TodayStep } from '../lib/todayPractice';
+import { getMudra } from '../data/mudras';
 
 /**
  * 今日の実践: 微細な運動 → アーサナ → 完全呼吸 → Box Breathing → 数息観, one after another.
@@ -24,14 +25,17 @@ export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome,
 }) {
   // The asana is fixed when the page opens: answering the question at the end changes the NEXT recommendation, not this screen.
   const [asanaId] = useState(asanaIdNow);
-  const steps = buildTodaySteps(asanaId);
+  // 電車yoga: 座ったまま、呼吸と瞑想だけを行う。
+  const [seated, setSeated] = useState(false);
+  const steps = seated ? buildSeatedSteps(asanaId) : buildTodaySteps(asanaId);
   // -1: not started; steps.length: all done
   const [index, setIndex] = useState(-1);
   const [announcing, setAnnouncing] = useState(false);
   // Phones only let a sound player start from a tap. 数息観 uses its own player, so it is unlocked by the 始める tap
   // (played silently and paused) and handed to the 数息観 step minutes later.
   const susokuAudio = useRef<HTMLAudioElement | null>(null);
-  const start = () => {
+  const start = (seatedMode = false) => {
+    setSeated(seatedMode);
     unlockAudioContext();
     try {
       const audio = new Audio(SUSOKUKAN_AUDIO);
@@ -80,7 +84,11 @@ export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome,
               <li key={s.id}><span className="today-practice-num">{i + 1}</span><span className="today-practice-label">{s.label}</span><span className="today-practice-min">{s.minutesLabel}</span></li>
             ))}
           </ol>
-          <button type="button" className="primary-button top-today-start" onClick={start}>始める</button>
+          <button type="button" className="primary-button top-today-start" onClick={() => start()}>始める</button>
+          <button type="button" className="secondary-button today-practice-train" data-testid="today-practice-train" onClick={() => start(true)}>
+            <span className="today-practice-train-icon" aria-hidden="true">🚃</span>
+            <span className="today-practice-train-text"><strong>電車yoga</strong><small>座ったまま、呼吸と瞑想だけ（約9分）</small></span>
+          </button>
           <p className="today-practice-note">音声が流れます。途中で止めたいときは、いつでも「やめる」を押してください。痛みや違和感があるときは無理をしないでください。</p>
         </section>
         <button type="button" className="text-link-button today-practice-back" onClick={onBackHome}>ホームに戻る</button>
@@ -116,12 +124,29 @@ export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome,
           <button type="button" className="ghost-button" onClick={onBackHome}>やめる</button>
         </div>
       </div>
+      {!announcing && <MudraHint step={step} />}
       {announcing && step.nextAudioKey ? (
         <Announce key={`announce-${index}`} audioKey={step.nextAudioKey} onDone={() => setAnnouncing(false)} />
       ) : (
         <StepRunner key={`step-${index}`} step={step} susokuAudio={susokuAudio.current} onComplete={() => completeStep(index)} />
       )}
     </div>
+  );
+}
+
+/** 手の形を添えたい人への紹介。添えなくてもよい。 */
+function MudraHint({ step }: { step: TodayStep }) {
+  const mudra = getMudra(todayMudraId(step));
+  if (!mudra) return null;
+  return (
+    <aside className="today-practice-mudra" data-testid="today-practice-mudra">
+      <img src={mudra.image} alt="" width={1200} height={800} />
+      <div>
+        <strong>手の形を添えるなら：{mudra.nameJa}</strong>
+        <p>{mudra.shape}</p>
+        <small>添えなくてもかまいません。指に力を入れず、痛みやしびれがあればほどきます。</small>
+      </div>
+    </aside>
   );
 }
 

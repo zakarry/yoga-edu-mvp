@@ -11129,3 +11129,15 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 .mudra-sources { font-size: 13px; }
 .mudra-btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .mudra-about { font-size: 13px; color: #556; line-height: 1.8; margin: 6px 0 0; }
+
+/* 2026-12-13 電車yoga と、今日の実践のムドラ紹介 */
+.today-practice-train { display: flex; align-items: center; gap: 12px; text-align: left; min-height: 56px; }
+.today-practice-train-icon { font-size: 1.8rem; line-height: 1; }
+.today-practice-train-text { display: flex; flex-direction: column; }
+.today-practice-train-text strong { font-size: 1.05rem; }
+.today-practice-train-text small { font-size: 0.8rem; font-weight: 400; color: var(--muted); }
+.today-practice-mudra { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; background: #f6faf7; text-align: left; }
+.today-practice-mudra img { width: 96px; height: auto; aspect-ratio: 3 / 2; object-fit: contain; border-radius: 8px; background: #fff; flex-shrink: 0; }
+.today-practice-mudra strong { display: block; font-size: 0.95rem; }
+.today-practice-mudra p { margin: 2px 0; font-size: 0.85rem; line-height: 1.6; }
+.today-practice-mudra small { font-size: 0.75rem; color: var(--muted); }

@@ -125,6 +125,21 @@ export function buildSukshmaCues(): PracticeCue[] {
   return cues;
 }
 
+/** 電車yoga: 座ったまま、呼吸と瞑想だけ。順番は今日の実践と同じ（完全呼吸 → クンバカ → 数息観）。 */
+export function buildSeatedSteps(asanaId: string): TodayStep[] {
+  return buildTodaySteps(asanaId).filter((s) => s.kind === 'breath' || s.kind === 'meditation');
+}
+
+/**
+ * 手の形を添えたい人への紹介（任意）。呼吸はチン、瞑想はディヤーナ（2026-12-13 owner）。
+ * 完全呼吸は、お腹・胸・鎖骨に手を添える案内が画面にあるので、ムドラは紹介しない。
+ */
+export function todayMudraId(step: Pick<TodayStep, 'kind' | 'id'>): string | null {
+  if (step.kind === 'meditation') return 'dhyana';
+  if (step.kind === 'breath' && step.id !== 'complete-yoga-breathing') return 'chin';
+  return null;
+}
+
 export const TODAY_NEXT_TEXT: Record<string, string> = {
   'voice-today-next-asana': '次は、アーサナです。',
   'voice-today-next-complete-breath': '次は、完全呼吸です。',
