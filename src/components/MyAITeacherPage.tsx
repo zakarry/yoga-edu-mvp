@@ -60,6 +60,8 @@ interface MyAITeacherPageProps {
   openChat?: boolean;
   /** 今日の実践（HYPの順の一続きのプログラム）を開く。 */
   onOpenTodayPractice?: () => void;
+  /** 電車yoga（座ったままの組み立て画面）を開く。 */
+  onOpenTrainYoga?: () => void;
   /** Bumped each time the app asks for the conversation (bottom tab etc.), even when this page is already open. */
   chatRequest?: number;
 }
@@ -403,7 +405,7 @@ function resolvePosesFromProgram(prog: TodayProgram | null): ConcretePose[] {
   return poses;
 }
 
-export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onOpenProYoga, latestDiagnosis, initialMinutes, initialPoseId, initialKnowledgeContext, entryTarget, openChat, onOpenTodayPractice, chatRequest }: MyAITeacherPageProps) {
+export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onOpenProYoga, latestDiagnosis, initialMinutes, initialPoseId, initialKnowledgeContext, entryTarget, openChat, onOpenTodayPractice, onOpenTrainYoga, chatRequest }: MyAITeacherPageProps) {
   const auth = useAuth();
   const [step, setStep] = useState<StepId>(openChat ? 'step5' : 'home');
   // Every step change (and the direct-chat entry) brings the opened step into view;
@@ -929,6 +931,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
   }, [chatInput, chatTyping, chatMessages, persona, teacherContext, growth, conversationContext, todayContext, sessionSafetyBlocked, auth.user, auth.profile?.is_admin]);
 
   const handlePracticeAction = useCallback((action: TeacherResponseAction) => {
+    if (action.type === 'open_train_yoga') { onOpenTrainYoga?.(); return; }
     if (!action.targetId) return;
     setPracticeEntrySource('step5');
     // handlePracticeAction body continues below
@@ -978,7 +981,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
     } else if (action.type === 'open_today_plan') {
       setStep('step2');
     }
-  }, []);
+  }, [onOpenTrainYoga]);
 
   useEffect(() => {
     if (!timerRunning || practicePaused || simpleTimerTotalRef.current === 0) return;

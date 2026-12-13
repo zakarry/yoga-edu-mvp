@@ -19,7 +19,7 @@ import { getMudra } from '../data/mudras';
  * 今日の実践: 微細な運動 → アーサナ → 完全呼吸 → Box Breathing → 数息観, one after another.
  * After each step a recorded "次は…" line plays and the next step starts by itself.
  */
-export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome, onFinished, onTasteChange, onOpenBandha }: {
+export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome, onFinished, onTasteChange, onOpenBandha, startSeated }: {
   asanaId: string;
   focusLabel?: string;
   onBackHome: () => void;
@@ -28,12 +28,14 @@ export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome,
   onTasteChange?: (taste: AsanaTaste) => void;
   /** 電車yogaの組み立て画面から、バンダの紹介ページを開く。 */
   onOpenBandha?: () => void;
+  /** ホームの「電車yoga」などから開いたとき：電車yogaの組み立て画面から始める。 */
+  startSeated?: boolean;
 }) {
   // The asana is fixed when the page opens: answering the question at the end changes the NEXT recommendation, not this screen.
   const [asanaId] = useState(asanaIdNow);
   // 電車yoga: 座ったまま、呼吸と瞑想だけを行う。
   const [seated, setSeated] = useState(false);
-  const [seatedSetup, setSeatedSetup] = useState(false);
+  const [seatedSetup, setSeatedSetup] = useState(!!startSeated);
   const [seatedMeditation, setSeatedMeditation] = useState<SeatedMeditationId>('susokukan-5min');
   const steps = seated ? buildSeatedSteps(asanaId, seatedMeditation) : buildTodaySteps(asanaId);
   // -1: not started; steps.length: all done

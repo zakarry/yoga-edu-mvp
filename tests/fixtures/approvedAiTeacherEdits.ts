@@ -23,7 +23,13 @@
 //   so 「またやりたい／これは好みではない」 reach AI先生 before a program is generated. Newest first.
 // - 2026-12-13 (owner: 「AI先生のスタートの言葉を What’s up, Yogi? に」): the conversation opens with the phrase as its title;
 //   「今日はどうしますか？」 stays right under it. Newest first.
+// - 2026-12-13 (owner: 「先生は、電車yoga勧めてくれない」): 「電車でヨガしたい」への返事に付く「電車yogaを始める」ボタンで、
+//   電車yogaの組み立て画面を開く（プロパティと、ボタンを押したときの分岐の追加だけ）。Newest first.
 const APPROVED_EDITS: ReadonlyArray<readonly [approved: string, original: string]> = [
+  ["    } else if (action.type === 'open_today_plan') {\n      setStep('step2');\n    }\n  }, [onOpenTrainYoga]);\n", "    } else if (action.type === 'open_today_plan') {\n      setStep('step2');\n    }\n  }, []);\n"],
+  ["  onOpenTodayPractice?: () => void;\n  /** 電車yoga（座ったままの組み立て画面）を開く。 */\n  onOpenTrainYoga?: () => void;\n", "  onOpenTodayPractice?: () => void;\n"],
+  ["entryTarget, openChat, onOpenTodayPractice, onOpenTrainYoga, chatRequest }: MyAITeacherPageProps) {", "entryTarget, openChat, onOpenTodayPractice, chatRequest }: MyAITeacherPageProps) {"],
+  ["  const handlePracticeAction = useCallback((action: TeacherResponseAction) => {\n    if (action.type === 'open_train_yoga') { onOpenTrainYoga?.(); return; }\n    if (!action.targetId) return;\n", "  const handlePracticeAction = useCallback((action: TeacherResponseAction) => {\n    if (!action.targetId) return;\n"],
   ["                  <h2 className=\"ai-teacher-chat-title\" lang=\"en\">What’s up, Yogi?</h2>\n                  <p className=\"ai-teacher-chat-lead\">今日はどうしますか？</p>\n", "                  <h2 className=\"ai-teacher-chat-title\">今日はどうしますか？</h2>\n"],
   ["function buildLocalContextFast(growth: AITeacherGrowth, sessionIntent?: ConversationContext, todayContext?: TodayContext, userId?: string, memorySummaryOverride?: MemorySummary): TeacherContext {", "function buildLocalContextFast(growth: AITeacherGrowth, sessionIntent?: ConversationContext, todayContext?: TodayContext, userId?: string): TeacherContext {"],
   ["    memorySummary: memorySummaryOverride ?? summarizeMemory(loadLocalMemory()),", "    memorySummary: summarizeMemory(loadLocalMemory()),"],
