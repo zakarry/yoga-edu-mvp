@@ -133,8 +133,8 @@ export const SPORTS_YOGA_PAGES: SportsYogaPage[] = [
       title: '「ゴルファーのためのヨガ」を広めた人',
       text: 'ゴルファーで認定ヨガ指導者のキャサリン・ロバーツは、「Yoga for Golfers」というプログラムをつくり、アメリカのゴルフチャンネルで同じ名前の番組のホストを務めました。2004年には本『Yoga for Golfers』を出し、ゴルファー向けに選んだポーズ、呼吸のしかた、心を静める方法、イメージの使い方を1冊にまとめています。ゴルフチャンネルのコラムでも、この本の呼吸の章を紹介しています。',
       sources: [
-        { label: 'Apple Books『Yoga for Golfers』（Katherine Roberts）', href: 'https://books.apple.com/us/book/yoga-for-golfers/id530388025' },
-        { label: 'Golf Channel（Katherine Roberts「Breathing Awareness」）', href: 'https://www.golfchannel.com/news/article-katherine-roberts-breathing-awareness' },
+        { label: 'Katherine Roberts『Yoga for Golfers』McGraw Hill、2004年（Apple Books）', href: 'https://books.apple.com/us/book/yoga-for-golfers/id530388025' },
+        { label: 'Golf Channel「Breathing Awareness」（Katherine Roberts、2005年9月16日）', href: 'https://www.golfchannel.com/news/article-katherine-roberts-breathing-awareness' },
       ],
     },
   },
@@ -173,15 +173,15 @@ export const SPORTS_YOGA_PAGES: SportsYogaPage[] = [
     voice: {
       title: 'レジェンドの言葉 — ライアン・ギグス',
       text: 'マンチェスター・ユナイテッドで40歳までプレーしたライアン・ギグスは、ハムストリング（太ももの裏）のけがをくり返したことをきっかけに、29〜30歳でヨガを始めました。ヨガは頭からつま先まで、体のすみずみを感じさせてくれる。そして、40歳までプレーを続けられたのは、ヨガが大きな助けになったからだ——と語っています。',
-      sourceLabel: 'RISING（rsng.com）ライアン・ギグスのインタビュー',
+      sourceLabel: 'RISING（rsng.com）「Ryan Giggs: Yoga kept him playing until he was forty」',
       sourceHref: 'https://rsng.com/categories/movement-fuel/articles/ryan-giggs-reveals-how-yoga-helped-him-become-the-most-successful-british-footballer-in-history',
     },
     field: {
       title: 'ギグスのヨガDVDと、次の世代',
       text: 'ギグスは37歳だった2011年、ヨガをもとにした練習DVD「Giggs Fitness」を出しました。インストラクターのサラ・ラムスデンとつくったもので、柔軟性・体幹・バランス・全身の力を育てる内容です。20代半ばのギグスは、太ももの裏と腰の不調でシーズンに10〜12試合を欠場していました。のちにアーセナルのDFになるロブ・ホールディングは、子どものころ母親からこのDVDを贈られ、ヨガがギグスの選手生活を長くしたという話を聞いて自分もやろうと決め、その後も続けています。アーセナルでは、6人ほどの選手とフレドリック・ユングベリがヨガに取り組んでいたと語っています。',
       sources: [
-        { label: 'Irish Examiner（DVD発売の記事）', href: 'https://www.irishexaminer.com/world/arid-20140935.html' },
-        { label: 'Sports Yoga（Sarah Ramsden）「Giggs Fitness」', href: 'https://www.sportsyoga.co.uk/yoga-for-athletes/giggs-fitness/' },
+        { label: 'Irish Examiner「Giggs togs out for DVD debut」（2011年1月3日）', href: 'https://www.irishexaminer.com/world/arid-20140935.html' },
+        { label: 'Sports Yoga（Sarah Ramsden）「Giggs Fitness」（2022年1月12日更新）', href: 'https://www.sportsyoga.co.uk/yoga-for-athletes/giggs-fitness/' },
         { label: 'Arsenal.com（ロブ・ホールディングのインタビュー）', href: 'https://www.arsenal.com/node/55296' },
       ],
     },
@@ -207,14 +207,14 @@ export const SPORTS_YOGA_PAGES: SportsYogaPage[] = [
     voice: {
       title: 'NFLの言葉 — エディ・ジョージ',
       text: 'ハイズマン賞を受け、NFLのオールプロに選ばれたランニングバックのエディ・ジョージは、1997年、テネシー・オイラーズ（現タイタンズ）でのルーキーシーズンからヨガを続けてきました。ヨガは、リーグで長くプレーし、あのポジションをあれだけ長く務められたことに本当に役立ったと思う——と語っています。',
-      sourceLabel: 'STACK（エディ・ジョージのインタビュー記事）',
+      sourceLabel: 'STACK「Eddie George’s Recovery Workout for Football Players」',
       sourceHref: 'https://www.stack.com/?p=223308',
     },
     field: {
       title: 'NFL選手とつくったヨガのプログラム',
       text: 'エディ・ジョージは、多くのトップ選手を指導してきたヨガ指導者ケント・カティッチと、映像プログラム「Yoga for Strength with Eddie George」（2015年）をつくりました。4つの練習でできていて、太陽礼拝で体を温める練習、呼吸のコントロールで持久力をつくり、股関節を開くポーズと立位のポーズで脚を強くする練習、立位のポーズで土台とバランスをつくる練習、そして締めくくりのクールダウンです。動きと呼吸から入り、最後は静かに終える流れになっています。',
       sources: [
-        { label: 'Athletic Yoga（Kent Katich）各回の説明', href: 'https://athleticyoga.vhx.tv/packages/athletic-yoga-yoga-for-strength-with-eddie-george/videos/eddie-george-core-strength-endurance' },
+        { label: 'Athletic Yoga（GAIAM／Kent Katich）「Eddie George: Core Strength & Endurance」ほか各回の説明（視聴は有料）', href: 'https://athleticyoga.vhx.tv/packages/athletic-yoga-yoga-for-strength-with-eddie-george/videos/eddie-george-core-strength-endurance' },
         { label: 'Apple TV「Yoga for Strength with Eddie George」', href: 'https://tv.apple.com/us/show/yoga-for-strength-with-eddie-george/umc.cmc.2zok8a7j097f5xvupocz4i0e8' },
       ],
     },
@@ -240,15 +240,15 @@ export const SPORTS_YOGA_PAGES: SportsYogaPage[] = [
     voice: {
       title: 'メジャーリーガーの言葉 — カイル・ヘンドリックス',
       text: 'シカゴ・カブスの投手カイル・ヘンドリックスは、春季キャンプでヨガを始め、投げる日以外は毎日続けるようになりました。マウンドでは落ち着いているつもりでも、呼吸を意識したことはなかった。今はピンチの場面で一瞬だけ息に意識を向け、ゆっくり吸ってゆっくり吐く。ヨガは心の面で大きな道具になっている——と語っています。',
-      sourceLabel: 'MLB.com（Carrie Muskat、2017年3月25日）',
+      sourceLabel: 'MLB.com「Yoga keeps Hendricks centered on mound」（Carrie Muskat、2017年3月25日）',
       sourceHref: 'https://www.mlb.com/news/cubs-kyle-hendricks-finds-strength-in-yoga-c220896142',
     },
     field: {
       title: 'メジャーリーグのクラブハウスでは',
       text: 'MLBの球団でも、ヨガは体づくりに取り入れられています。ボルティモア・オリオールズでは、ヨガ指導者トレーシー・ヘイズの機能的ヨガが球団のプログラムになり、横隔膜を使った効率のよい呼吸も教えています。2020年の夏には、MLB全体で股関節の動き・体幹・呼吸を中心にしたクラスが行われました。投球の指導と研究で知られるドライブライン・ベースボールは、踏み出した足が着いた瞬間に腰は開き、上半身はまだ閉じている「捻転差」と、胸椎（背中の中ほど）を回せることが投球に大切だとしています。そのための動きとして、猫と牛のポーズ、鳩のポーズ、橋のポーズ、座って行う90/90の股関節回旋などが紹介されています。',
       sources: [
-        { label: 'MLB.com（Logan Jones、2020年9月23日）', href: 'https://www.mlb.com/news/featured/yoga-baseball-balancing-the-power-of-the-mind-and-body' },
-        { label: 'Driveline Baseball（Kyle Rogers、2017年5月12日）', href: 'https://drivelinebaseball.com/blogs/blog/mobility-pitching-mechanics' },
+        { label: 'MLB.com「Yoga & Baseball: Balancing the Power of the Mind and Body」（Logan Jones、2020年9月23日）', href: 'https://www.mlb.com/news/featured/yoga-baseball-balancing-the-power-of-the-mind-and-body' },
+        { label: 'Driveline Baseball「Mobility & Pitching Mechanics」（Kyle Rogers、2017年5月12日）', href: 'https://drivelinebaseball.com/blogs/blog/mobility-pitching-mechanics' },
       ],
     },
   },
@@ -333,9 +333,9 @@ export const SPORTS_YOGA_PAGES: SportsYogaPage[] = [
 ];
 
 export const SPORTS_YOGA_SOURCES = [
-  { label: 'Rooks JD ほか（2017）Journal of Cognitive Enhancement', href: 'https://link.springer.com/article/10.1007/s41465-017-0016-5' },
-  { label: 'Wu J, Ai L（2025）PLOS ONE', href: 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12193906/' },
-  { label: 'インド政府AYUSH省 共通ヨガ・プロトコル（CYP）', href: 'https://www.mea.gov.in/images/pdf/common-yoga-protocol-english.pdf' },
+  { label: 'Rooks JD ほか（2017）J Cogn Enhanc 1:141–153', href: 'https://link.springer.com/article/10.1007/s41465-017-0016-5' },
+  { label: 'Wu J, Ai L（2025）PLoS One 20(6):e0327134', href: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12193906/' },
+  { label: 'インド政府AYUSH省 共通ヨガ・プロトコル（CYP）第4版・2019年5月', href: 'https://www.mea.gov.in/images/pdf/common-yoga-protocol-english.pdf' },
 ];
 
 export function getSportsYogaPage(id: string | null | undefined): SportsYogaPage | undefined {
