@@ -2140,7 +2140,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
       {/* STEP 6: Normal practice — only when not safetyBlocked and not practiceEntryBlocked */}
       {step === 'step6' && !safetyBlocked && !practiceEntryBlocked && (
         <section className="panel ai-teacher-step-panel">
-          <h3>STEP 6 — 実践AI先生</h3>
+          <h3>{activePracticeName ? `${activePracticeName}を実践する` : '実践（STEP 6）'}</h3>
           <p className="ai-teacher-step-intro">お手本や呼吸ガイドを見てから、順番に実践します。全部終わったら記録しましょう。</p>
           {planIsStale && program && (
             <div className="ai-teacher-practice-gate-block">
