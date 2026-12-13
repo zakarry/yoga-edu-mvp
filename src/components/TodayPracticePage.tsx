@@ -153,12 +153,16 @@ export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome,
 
   const step = steps[index];
   return (
-    <div className="page-shell today-practice-shell">
+    <div className="page-shell today-practice-shell today-practice-running">
       <div className="today-practice-progress" aria-label={`${steps.length}つ中 ${index + 1}つ目`}>
         {steps.map((s, i) => <span key={s.id} className={`today-practice-dot ${i < index ? 'is-done' : i === index ? 'is-current' : ''}`} />)}
       </div>
       <div className="today-practice-head">
-        <strong>{index + 1}. {step.label}</strong>
+        <div className="today-practice-head-title">
+          <strong>{step.label}</strong>
+          {/* 何番目で、どれくらいかかるかを数字で出す */}
+          <span className="today-practice-head-meta" data-testid="today-practice-head-meta">{index + 1} / {steps.length}・{step.minutesLabel}</span>
+        </div>
         <div className="today-practice-head-actions">
           {/* 電車の中など、今できないものは飛ばして次へ進める */}
           <button type="button" className="ghost-button" onClick={() => goNext(index)}>とばす</button>
