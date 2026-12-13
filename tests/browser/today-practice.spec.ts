@@ -47,3 +47,27 @@ test('今日の実践：「とばす」で次へ進め、数息観は「始め�
   await page.getByRole('button', { name: 'とばす' }).click();
   await expect(page.getByTestId('today-practice-done')).toBeVisible();
 });
+
+test('電車yoga：瞑想を選んで始めると、足指yoga → 完全呼吸 → Box Breathing → 選んだ瞑想の順に進む', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?entry=today');
+  await page.getByTestId('today-practice-train').click();
+  const setup = page.getByTestId('train-yoga-setup');
+  await expect(setup.locator('.today-practice-list li')).toHaveCount(4);
+  await setup.getByLabel('マインドフルネス瞑想').check();
+  await expect(setup.locator('.today-practice-list li').last()).toContainText('マインドフルネス瞑想');
+  await setup.getByRole('button', { name: '始める', exact: true }).click();
+  await expect(page.locator('.today-practice-dot')).toHaveCount(4);
+  await expect(page.locator('.today-practice-head strong')).toContainText('足指yoga');
+  await expect(page.getByTestId('today-step-toe-train')).toContainText('足裏の3点を感じる');
+  await page.getByRole('button', { name: 'とばす' }).click();
+  await expect(page.locator('.today-practice-head strong')).toContainText('完全呼吸');
+  await expect(page.getByTestId('today-practice-mudra')).toHaveCount(0);
+  await page.getByRole('button', { name: 'とばす' }).click();
+  await expect(page.locator('.today-practice-head strong')).toContainText('クンバカ');
+  await expect(page.getByTestId('today-practice-mudra')).toContainText('チン・ムドラ');
+  await page.getByRole('button', { name: 'とばす' }).click();
+  await expect(page.locator('.today-practice-head strong')).toContainText('マインドフルネス瞑想');
+  await expect(page.getByTestId('today-step-mindfulness-5min')).toBeVisible();
+  await expect(page.getByTestId('today-practice-mudra')).toContainText('ディヤーナ・ムドラ');
+});

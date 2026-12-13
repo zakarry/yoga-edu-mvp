@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { buildTodaySteps, buildSukshmaCues, pickTodayAsana, TODAY_NEXT_TEXT } from '../src/lib/todayPractice';
+import { buildTodaySteps, buildSeatedSteps, todayMudraId, buildSukshmaCues, pickTodayAsana, SEATED_MEDITATIONS, TODAY_NEXT_TEXT } from '../src/lib/todayPractice';
+import { getMeditationEntry } from '../src/lib/meditationCatalog';
+import { buildMeditationCues } from '../src/lib/meditationCueBuilder';
+import { TRAIN_TOE_COURSE, TRAIN_TOE_TOTAL_SEC } from '../src/data/toeYoga';
+import { getMudra } from '../src/data/mudras';
 import { getCatalogEntry } from '../src/lib/poseCatalog';
 
 test('今日の実践は『ハタ・ヨーガ・プラディーピカー』の順：微細な運動 → アーサナ → 完全呼吸 → Box Breathing → 数息観', () => {
@@ -85,4 +89,30 @@ test('時間の表示は、案内が実際にかかる長さに合わせる（�
   assert.equal(asanaMinutesLabel('vrksasana'), '約2分半');
   assert.equal(asanaMinutesLabel('tadasana'), '1分');
   assert.equal(buildTodaySteps('vrksasana')[1].minutesLabel, '約2分半');
+});
+
+test('電車yogaは座ったままの4つ（足指yoga → 完全呼吸 → Box Breathing → 瞑想）で、瞑想は数息観かマインドフルネス瞑想を選べる', () => {
+  const steps = buildSeatedSteps('tadasana');
+  assert.deepEqual(steps.map((s) => s.id), ['toe-train', 'complete-yoga-breathing', 'box-breathing', 'susokukan-5min']);
+  // 完全呼吸は体に手を添える案内があるので、ムドラは紹介しない。
+  assert.deepEqual(steps.map((s) => todayMudraId(s)), [null, null, 'chin', 'dhyana']);
+  assert.deepEqual(buildTodaySteps('tadasana').slice(0, 2).map((s) => todayMudraId(s)), [null, null]);
+  for (const id of ['chin', 'dhyana']) assert.ok(getMudra(id) && existsSync(`public${getMudra(id)!.image}`), id);
+
+  assert.deepEqual(SEATED_MEDITATIONS.map((m) => m.id), ['susokukan-5min', 'mindfulness-5min']);
+  const mindful = buildSeatedSteps('tadasana', 'mindfulness-5min').at(-1)!;
+  assert.equal(mindful.id, 'mindfulness-5min');
+  assert.equal(todayMudraId(mindful), 'dhyana');
+  // 「最後は、数息観の瞑想です。」は数息観用の録音なので、マインドフルネス瞑想の前には流さない。
+  assert.equal(mindful.nextAudioKey, undefined);
+  const entry = getMeditationEntry('mindfulness-5min')!;
+  for (const c of buildMeditationCues(entry).filter((c) => c.type === 'voice')) assert.ok(c.audioKey && existsSync(`public/voice/${c.audioKey}.mp3`), c.audioKey);
+});
+
+test('足指yogaの電車コースは4つで合計60秒、図があり、根拠の位置づけを持つ', () => {
+  assert.equal(TRAIN_TOE_COURSE.parts.length, 4);
+  assert.equal(TRAIN_TOE_TOTAL_SEC, 60);
+  for (const p of TRAIN_TOE_COURSE.parts) assert.ok(p.title && p.how && existsSync(`public${p.image}`), p.title);
+  assert.match(TRAIN_TOE_COURSE.basis, /検証した試験は、本資料の根拠に含まれない/);
+  assert.match(TRAIN_TOE_COURSE.standing, /手すり/);
 });

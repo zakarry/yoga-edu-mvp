@@ -6,7 +6,7 @@ import { getCatalogEntry } from './poseCatalog';
  * 微細な運動 → アーサナ → 完全呼吸 → クンバカ（Box Breathing）→ 瞑想（数息観）.
  * Only the asana changes with the latest diagnosis; the order never changes.
  */
-export type TodayStepKind = 'sukshma' | 'asana' | 'breath' | 'meditation';
+export type TodayStepKind = 'sukshma' | 'asana' | 'breath' | 'meditation' | 'toe';
 
 export interface TodayStep {
   kind: TodayStepKind;
@@ -123,6 +123,37 @@ export function buildSukshmaCues(): PracticeCue[] {
   cues.push({ id: 'sukshma-end', type: 'voice', audioKey: 'voice-sukshma-end', displayText: '手と足の先まで、目が覚めました。', speechText: '手と足の先まで、目が覚めました。' });
   cues.push({ id: 'sukshma-complete', type: 'complete' });
   return cues;
+}
+
+/** 電車yogaで選べる瞑想。どちらも録音済みの5分。 */
+export const SEATED_MEDITATIONS = [
+  { id: 'susokukan-5min', nameJa: '数息観' },
+  { id: 'mindfulness-5min', nameJa: 'マインドフルネス瞑想' },
+] as const;
+export type SeatedMeditationId = typeof SEATED_MEDITATIONS[number]['id'];
+
+/**
+ * 電車yoga: 座ったまま行う。足指yoga（約1分・音声なし）→ 完全呼吸 → クンバカ → 瞑想（数息観かマインドフルネス瞑想を選ぶ）。
+ * 微細な運動（手指・足指）から始めて呼吸、瞑想へ進む順番は、今日の実践と同じ。
+ */
+export function buildSeatedSteps(asanaId: string, meditationId: SeatedMeditationId = 'susokukan-5min'): TodayStep[] {
+  const base = buildTodaySteps(asanaId);
+  const breaths = base.filter((s) => s.kind === 'breath');
+  const meditation: TodayStep = meditationId === 'susokukan-5min'
+    ? base.find((s) => s.kind === 'meditation')!
+    // 「最後は、数息観の瞑想です。」の録音は数息観用なので、マインドフルネス瞑想では流さない。
+    : { kind: 'meditation', id: 'mindfulness-5min', label: '瞑想（マインドフルネス瞑想）', minutesLabel: '5分' };
+  return [{ kind: 'toe', id: 'toe-train', label: '足指yoga', minutesLabel: '約1分' }, ...breaths, meditation];
+}
+
+/**
+ * 手の形を添えたい人への紹介（任意）。呼吸はチン、瞑想はディヤーナ（2026-12-13 owner）。
+ * 完全呼吸は、お腹・胸・鎖骨に手を添える案内が画面にあるので、ムドラは紹介しない。
+ */
+export function todayMudraId(step: Pick<TodayStep, 'kind' | 'id'>): string | null {
+  if (step.kind === 'meditation') return 'dhyana';
+  if (step.kind === 'breath' && step.id !== 'complete-yoga-breathing') return 'chin';
+  return null;
 }
 
 export const TODAY_NEXT_TEXT: Record<string, string> = {
