@@ -98,6 +98,9 @@ export function AITeacherMemorySection({ refreshToken = 0 }: AITeacherMemorySect
         <p className="result-section-copy">
           AI先生が長期的に理解しているあなたの好みや不安を確認・編集できます。ログインするとクラウド保存されます。
         </p>
+        {!loading && entries.length > 0 && (
+          <p className="result-section-copy ai-teacher-memory-howto">「無効化」は記録を残したまま使わないようにします（あとで「有効化」で戻せます）。「削除」は記録そのものを消します。</p>
+        )}
         {loading ? (
           <p className="auth-unavailable-text">読み込み中…</p>
         ) : entries.length === 0 ? (
@@ -192,6 +195,9 @@ export function AITeacherMemorySection({ refreshToken = 0 }: AITeacherMemorySect
       <p className="result-section-copy">
         AI先生が長期的に理解している好みや不安を確認・編集できます。身体の不安は診断ではなく本人申告として扱われます。
       </p>
+      {!loading && entries.length > 0 && (
+        <p className="result-section-copy ai-teacher-memory-howto">「無効化」は記録を残したまま使わないようにします（あとで「有効化」で戻せます）。「削除」は記録そのものを消します。</p>
+      )}
       {error && <p className="auth-unavailable-text">{error}</p>}
       {loading ? (
         <p className="auth-unavailable-text">読み込み中…</p>

@@ -18,6 +18,9 @@ test('ホーム「アーサナだけ」：一覧から選ぶと、そのアー�
   await expect(page.locator('.today-practice-subtitle')).not.toHaveText('', { timeout: 10_000 });
   await page.getByRole('button', { name: '選び直す' }).click();
   await expect(page.getByTestId('practice-pick-asana')).toBeVisible();
+  // 一覧の上の太陽礼拝のボタンから、太陽礼拝のページへ
+  await page.getByTestId('practice-pick-surya').click();
+  await expect(page.getByRole('heading', { name: 'インド政府AYUSH省 公認 太陽礼拝' })).toBeVisible();
 });
 
 test('ホーム「呼吸だけ」「瞑想だけ」：呼吸法は一覧から選べ、瞑想は瞑想の一覧が開く', async ({ page }) => {
