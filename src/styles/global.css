@@ -11100,3 +11100,32 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 /* カルテ：アカウント保存のお誘い（1回だけ） */
 .karte-offer { display: grid; gap: 8px; padding: 12px; border-radius: 16px; background: #f1f5f2; }
 .karte-offer-yes { min-height: 44px; }
+
+/* 2026-12-13 ムドラ22種 */
+.mudra-reading ul { margin: 8px 0 0; padding-left: 1.2em; line-height: 1.8; font-size: 14px; }
+.mudra-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+.mudra-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0 0 10px; border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 14px; background: #fff; overflow: hidden; cursor: pointer; text-align: left; color: var(--navy); font: inherit; }
+.mudra-card img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: contain; background: #fff; }
+.mudra-card-no, .mudra-card strong, .mudra-card-en { padding: 0 10px; }
+.mudra-card-no { font-size: 12px; font-weight: 700; color: #4d8f6c; }
+.mudra-card strong { font-size: 15px; }
+.mudra-card-en { font-size: 12px; color: #789; }
+.mudra-card.is-active { border-color: #6fae8c; box-shadow: 0 0 0 2px #6fae8c; }
+.mudra-detail h3 { scroll-margin-top: 80px; margin-bottom: 2px; }
+.mudra-en { margin: 0 0 10px; font-size: 13px; color: #789; }
+.mudra-figure { display: block; width: 100%; max-width: 560px; height: auto; aspect-ratio: 3 / 2; object-fit: contain; border-radius: 14px; background: #fff; margin: 0 auto; }
+.mudra-lead { margin: 12px 0 0; line-height: 1.8; font-weight: 600; }
+.mudra-block { margin-top: 18px; }
+.mudra-block h4 { margin: 0 0 6px; font-size: 16px; }
+.mudra-block p { margin: 0; line-height: 1.8; }
+.mudra-block ul { margin: 0; padding-left: 1.2em; line-height: 1.8; }
+.mudra-block li { margin-bottom: 6px; }
+.mudra-tradition { padding: 12px 14px; border-radius: 12px; background: #f6faf7; border-left: 3px solid #6fae8c; }
+.mudra-research { margin-top: 10px !important; padding-top: 10px; border-top: 1px dashed rgba(0, 0, 0, 0.15); font-size: 14px; }
+.mudra-caution { padding: 12px 14px; border-radius: 12px; background: #fffbeb; }
+.mudra-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.06); font-size: 11px; color: #556; vertical-align: middle; }
+.mudra-ref { display: block; font-size: 12px; color: #667; }
+.mudra-ref a, .mudra-sources a { color: #4d8f6c; }
+.mudra-sources { font-size: 13px; }
+.mudra-btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.mudra-about { font-size: 13px; color: #556; line-height: 1.8; margin: 6px 0 0; }

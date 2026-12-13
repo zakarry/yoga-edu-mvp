@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { MUDRAS, MUDRA_SOURCES, getMudraSource } from '../src/data/mudras';
+
+test('ムドラは22種で、それぞれに図・手の形・注意点・研究の位置づけ・出典がある', () => {
+  assert.equal(MUDRAS.length, 22);
+  assert.equal(new Set(MUDRAS.map((m) => m.id)).size, 22);
+  for (const m of MUDRAS) {
+    assert.ok(existsSync(`public${m.image}`), `${m.id}: image`);
+    assert.ok(m.shape && m.practice && m.publicDescription && m.time, m.id);
+    assert.ok(m.benefits.length >= 1 && m.cautions.length >= 1, m.id);
+    // 効用は必ず「研究の位置づけ」と一緒に出す。
+    assert.ok(m.research.length > 20, `${m.id}: research`);
+    assert.ok(m.sourceIds.length >= 1, m.id);
+    for (const id of m.sourceIds) assert.ok(getMudraSource(id), `${m.id}: ${id}`);
+    for (const b of m.benefits) for (const id of b.sourceIds) assert.ok(getMudraSource(id), `${m.id}: ${id}`);
+  }
+});
+
+test('ムドラの出典はhttpsで、公開しない「編集注」と効果の断定を含まない', () => {
+  assert.equal(MUDRA_SOURCES.length, 18);
+  for (const s of MUDRA_SOURCES) assert.match(s.url, /^https:\/\//, s.id);
+  const all = JSON.stringify(MUDRAS);
+  assert.doesNotMatch(all, /編集注/);
+  // 公開用説明と効用の文は、治る・効くと言い切らない。
+  const claims = JSON.stringify(MUDRAS.map((m) => [m.publicDescription, m.benefits.map((b) => b.text)]));
+  assert.doesNotMatch(claims, /治る|治す|治ります|改善します|効きます|予防できます/);
+});

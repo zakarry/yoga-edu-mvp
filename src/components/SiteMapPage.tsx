@@ -33,6 +33,7 @@ export function SiteMapPage({ onNavigate, onOpenSearchWithType }: SiteMapPagePro
         { label: 'Dhyana（瞑想）', page: 'ai-teacher' },
         { label: '太陽礼拝（スーリヤ・ナマスカーラ）', page: 'surya-namaskar' },
         { label: '目的別ヨガ（スポーツ・武道・歌）', page: 'sports-yoga' },
+        { label: 'ムドラ（手の形）22種', page: 'mudra' },
       ],
     },
     {
