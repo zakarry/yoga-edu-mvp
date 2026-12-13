@@ -1245,6 +1245,7 @@ export default function App() {
     mudra: 'mudra',
     bandha: 'bandha',
     toe: 'toe-yoga',
+    train: 'today-practice',
   };
 
   useEffect(() => {
@@ -1255,6 +1256,7 @@ export default function App() {
       if (target === 'sports-yoga') setSportsYogaId(entrySection);
       // LINE rich menu 「AI先生」 opens the conversation, like the bottom tab (12/12).
       if (entryTarget === 'teacher') moveToAITeacherChat();
+      else if (entryTarget === 'train') openTrainYoga();
       else moveTo(target);
       if (entrySection) {
         let attempts = 0;
@@ -1462,6 +1464,10 @@ export default function App() {
   // 「今日の実践を始める」: one continuous practice (微細な運動 → アーサナ → 完全呼吸 → Box Breathing → 数息観).
   // Without a diagnosis it still works (山のポーズ); the AI先生 「今日のヨガを始める」 opens it too.
   const openTodayPractice = () => moveTo('today-practice');
+  // 電車yoga: 今日の実践の画面を、座ったままの組み立て（足指yoga → 呼吸 → 瞑想）から開く。
+  const [todaySeated, setTodaySeated] = useState(false);
+  const openTrainYoga = () => { setTodaySeated(true); moveTo('today-practice'); };
+  useEffect(() => { if (page !== 'today-practice') setTodaySeated(false); }, [page]);
 
   // Bottom-nav AI先生: always open the conversation directly (the long introduction is under 「設定・記録」).
   const openAITeacherFromNav = () => moveToAITeacherChat();
@@ -1720,6 +1726,12 @@ export default function App() {
                     前回の診断：{latestDiagnosis.result.typeName}（{new Date(latestDiagnosis.createdAt).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}）
                   </p>
                 </section>
+                <section className="panel top-train-home" data-testid="top-train-card">
+                  <span className="top-today-kicker">🚃 電車yoga</span>
+                  <h2 className="top-train-title">毎日の通勤で、座ったまま約10分</h2>
+                  <p className="top-train-copy">アーサナができない電車の中でも続けられます。足指yoga → 完全呼吸 → クンバカ → 瞑想（数息観かマインドフルネス瞑想）。手の形（ムドラ）も添えられます。</p>
+                  <button type="button" className="secondary-button top-train-start" onClick={openTrainYoga}>電車yogaを始める</button>
+                </section>
                 <section className="top-other-actions" aria-label="ほかのこと">
                   <h2 className="top-other-title">ほかのことをする</h2>
                   <div className="top-other-grid">
@@ -1729,9 +1741,9 @@ export default function App() {
                     <button type="button" className="top-other-button" onClick={() => moveTo('surya-namaskar')}>太陽礼拝</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('practice-pick-breath')}>呼吸だけ</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('meditation')}>瞑想だけ</button>
+                    <button type="button" className="top-other-button" onClick={() => moveTo('toe-yoga')}>足指yoga</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('mudra')}>ムドラ</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('bandha')}>バンダ</button>
-                    <button type="button" className="top-other-button" onClick={() => moveTo('toe-yoga')}>足指yoga</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('learn')}>学びを深める</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('pro-drill')}>ヨガAIドリルに挑戦</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('diagnosis')}>もう一度診断する</button>
@@ -2115,6 +2127,8 @@ export default function App() {
         )}
         {page === 'today-practice' && (
           <TodayPracticePage
+            key={todaySeated ? 'train' : 'today'}
+            startSeated={todaySeated}
             asanaId={todayAsana.id}
             focusLabel={todayFocus?.label}
             onBackHome={() => moveTo('home')}
@@ -2152,10 +2166,10 @@ export default function App() {
           />
         )}
         {page === 'toe-yoga' && (
-          <ToeYogaPage onBackHome={() => moveTo('home')} onOpenTrainYoga={() => moveTo('today-practice')} />
+          <ToeYogaPage onBackHome={() => moveTo('home')} onOpenTrainYoga={openTrainYoga} />
         )}
         {page === 'bandha' && (
-          <BandhaPage onBackHome={() => moveTo('home')} onOpenTrainYoga={() => moveTo('today-practice')} onOpenMudra={() => moveTo('mudra')} />
+          <BandhaPage onBackHome={() => moveTo('home')} onOpenTrainYoga={openTrainYoga} onOpenMudra={() => moveTo('mudra')} />
         )}
         {page === 'mudra' && (
           <MudraPage

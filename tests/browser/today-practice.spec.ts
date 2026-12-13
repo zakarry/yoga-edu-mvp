@@ -79,5 +79,11 @@ test('電車yogaの組み立て画面から、バンダの紹介ページを開�
   await page.getByTestId('train-yoga-bandha').click();
   await expect(page.getByTestId('bandha-page')).toBeVisible();
   await page.getByTestId('bandha-train').getByRole('button', { name: '電車yogaを開く' }).click();
-  await expect(page.getByTestId('today-practice-intro')).toBeVisible();
+  await expect(page.getByTestId('train-yoga-setup')).toBeVisible();
+});
+
+test('電車yogaの入口リンク（?entry=train）は、組み立て画面を直接開く', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?entry=train');
+  await expect(page.getByTestId('train-yoga-setup').locator('.today-practice-list li')).toHaveCount(4);
 });

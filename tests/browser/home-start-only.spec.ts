@@ -45,6 +45,15 @@ test('ホームは「今日、何をする？」だけ：初めての人は診�
   await expect(page.getByTestId('bandha-train')).toContainText('立っているときは行いません');
   await expect(page.getByTestId('bandha-train')).toContainText('編集上の補足');
   await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
+  // ホームの電車yoga：押すと、座ったままの組み立て画面（足指yoga → 呼吸 → 選べる瞑想）が直接開く。
+  await expect(page.getByTestId('top-train-card')).toContainText('毎日の通勤で');
+  await page.getByTestId('top-train-card').getByRole('button', { name: '電車yogaを始める' }).click();
+  await expect(page.getByTestId('train-yoga-setup').locator('.today-practice-list li')).toHaveCount(4);
+  await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
+  // そのあと「今日の実践を始める」を押すと、いつもの5つから始まる。
+  await page.getByRole('button', { name: '今日の実践を始める' }).click();
+  await expect(page.getByTestId('today-practice-intro').locator('.today-practice-list li')).toHaveCount(5);
+  await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
   // 足指yoga：3つのコースと6つの動き。コースは音声なしで進み、動きの詳細は研究の位置づけと一緒に出る。
   await page.getByRole('button', { name: '足指yoga', exact: true }).click();
   const toe = page.getByTestId('toe-yoga-page');
