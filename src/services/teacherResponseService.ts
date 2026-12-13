@@ -1,3 +1,4 @@
+import { isTrainYogaRequest, TRAIN_YOGA_ACTION, TRAIN_YOGA_REPLY } from './trainYogaIntent';
 import type { TeacherContext } from './teacherContextService';
 import { getKnowledgeRanking, rankKnowledgeCandidates, getSafeExplanationCandidates, type KnowledgeExplanation, type RankedCandidate } from './teacherKnowledgeService';
 import { sanitizeKnowledgePayload, MAX_KNOWLEDGE_ITEMS } from './knowledgeGuardService';
@@ -48,6 +49,7 @@ export type TeacherResponseActionType =
   | 'start_meditation'
   | 'start_sequence'
   | 'open_today_plan'
+  | 'open_train_yoga'
   | 'none';
 
 export interface TeacherResponseAction {
@@ -1441,6 +1443,12 @@ export async function generateTeacherResponse(
   lastRouterDebug = route.debug;
   if (context.userId && import.meta.env.DEV) {
     console.log('[ConversationRouter]', route.debug);
+  }
+
+  // 電車・通勤の中での実践を求められたら、電車yoga（座ったままの組み立て）を案内する。
+  // 痛みや体調の言葉があるとき、安全確認の途中のときは当てはまらず、下のいつもの流れに進む。
+  if (isTrainYogaRequest(userMessage, !!prevContext?.safetyHoldActive)) {
+    return { text: TRAIN_YOGA_REPLY, action: { ...TRAIN_YOGA_ACTION }, responseSource: 'conversation_template', updatedContext: { ...prevContext, lastUserMessage: userMessage } };
   }
 
   // ── Conversation Engine v2: LLM-centric path ──

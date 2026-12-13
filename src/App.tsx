@@ -2065,6 +2065,7 @@ export default function App() {
             openChat={aiTeacherOpenChat}
             chatRequest={aiTeacherChatRequest}
             onOpenTodayPractice={openTodayPractice}
+            onOpenTrainYoga={openTrainYoga}
           />
         )}
         {page === 'breathing-meditation' && (

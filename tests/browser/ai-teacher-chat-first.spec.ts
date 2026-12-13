@@ -50,3 +50,14 @@ test('LINEのリッチメニュー：AI先生は会話、今日のヨガは今�
   await page.goto('/?entry=today');
   await expect(page.getByTestId('today-practice-intro')).toBeVisible();
 });
+
+test('AI先生に「電車でヨガしたい」と話しかけると、電車yogaを案内し、ボタンで組み立て画面が開く', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('.mobile-bottom-nav button', { hasText: 'AI先生' }).click();
+  await page.getByPlaceholder('AI先生に話しかける').fill('電車でヨガしたい');
+  await page.getByRole('button', { name: '送信' }).click();
+  await expect(page.locator('.ai-teacher-chat-messages')).toContainText('電車の中なら「電車yoga」があります');
+  await page.getByRole('button', { name: '電車yogaを始める' }).click();
+  await expect(page.getByTestId('train-yoga-setup').locator('.today-practice-list li')).toHaveCount(4);
+});
