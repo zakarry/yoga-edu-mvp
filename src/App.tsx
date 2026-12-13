@@ -44,6 +44,7 @@ import { AITeacherMemorySection } from './components/AITeacherMemorySection';
 import { MyAITeacherPage } from './components/MyAITeacherPage';
 import { SiteMapPage } from './components/SiteMapPage';
 import { SportsYogaPage } from './components/SportsYogaPage';
+import { MudraPage } from './components/MudraPage';
 import { SPORTS_YOGA_PAGES } from './data/sportsYoga';
 import { BM5AdminPage } from './components/BM5AdminPage';
 import AdminDashboardPage from './components/AdminDashboardPage';
@@ -74,7 +75,7 @@ import { PracticePickPage } from './components/PracticePickPage';
 import { getCatalogEntry } from './lib/poseCatalog';
 import { SavedRecordsManager } from './components/SavedRecordsManager';
 
-type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga' | 'today-practice' | 'practice-pick-asana' | 'practice-pick-breath' | 'single-asana';
+type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga' | 'today-practice' | 'practice-pick-asana' | 'practice-pick-breath' | 'single-asana' | 'mudra';
 
 type FilterType = SearchItem['type'] | 'all';
 
@@ -1239,6 +1240,7 @@ export default function App() {
     sacred: 'sacred-sites',
     'surya-namaskar': 'surya-namaskar',
     sports: 'sports-yoga',
+    mudra: 'mudra',
   };
 
   useEffect(() => {
@@ -1723,6 +1725,7 @@ export default function App() {
                     <button type="button" className="top-other-button" onClick={() => moveTo('surya-namaskar')}>太陽礼拝</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('practice-pick-breath')}>呼吸だけ</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('meditation')}>瞑想だけ</button>
+                    <button type="button" className="top-other-button" onClick={() => moveTo('mudra')}>ムドラ</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('learn')}>学びを深める</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('pro-drill')}>ヨガAIドリルに挑戦</button>
                     <button type="button" className="top-other-button" onClick={() => moveTo('diagnosis')}>もう一度診断する</button>
@@ -2138,6 +2141,15 @@ export default function App() {
             onPickBreath={(id) => { setBreathworkEntryId(id); moveTo('breathwork-practice'); }}
             onBackHome={() => moveTo('home')}
             onOpenSurya={() => moveTo('surya-namaskar')}
+            onOpenMudra={() => moveTo('mudra')}
+          />
+        )}
+        {page === 'mudra' && (
+          <MudraPage
+            initialMudraId={entryTarget === 'mudra' ? entrySection : null}
+            onBackHome={() => moveTo('home')}
+            onOpenBreathPick={() => moveTo('practice-pick-breath')}
+            onOpenMeditation={() => moveTo('meditation')}
           />
         )}
         {page === 'single-asana' && singleAsanaId && (

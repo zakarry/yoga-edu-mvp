@@ -21,6 +21,11 @@ test('ホーム「アーサナだけ」：一覧から選ぶと、そのアー�
   // 一覧の上の太陽礼拝のボタンから、太陽礼拝のページへ
   await page.getByTestId('practice-pick-surya').click();
   await expect(page.getByRole('heading', { name: 'インド政府AYUSH省 公認 太陽礼拝' })).toBeVisible();
+  // 同じ場所のムドラのボタンから、ムドラの一覧へ
+  await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
+  await page.getByRole('button', { name: 'アーサナだけ' }).click();
+  await page.getByTestId('practice-pick-mudra').click();
+  await expect(page.getByTestId('mudra-page')).toBeVisible();
 });
 
 test('ホーム「呼吸だけ」「瞑想だけ」：呼吸法は一覧から選べ、瞑想は瞑想の一覧が開く', async ({ page }) => {

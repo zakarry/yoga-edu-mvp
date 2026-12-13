@@ -14,7 +14,7 @@ test('ホームは「今日、何をする？」だけ：初めての人は診�
   await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
   await expect(page.getByTestId('top-today-card')).toBeVisible();
   await expect(page.getByRole('button', { name: '今日の実践を始める' })).toBeVisible();
-  await expect(page.locator('.top-other-grid button')).toHaveCount(9);
+  await expect(page.locator('.top-other-grid button')).toHaveCount(10);
   // 診断のおすすめが呼吸でも、見出しは今日の実践で実際に行うアーサナの名前を出す。
   const asanaName = (await page.locator('.top-today-title').innerText()).match(/今日は「(.+)」から/)?.[1] ?? '';
   await page.getByRole('button', { name: '今日の実践を始める' }).click();
@@ -26,6 +26,16 @@ test('ホームは「今日、何をする？」だけ：初めての人は診�
   // ホームの「ほかのことをする」から太陽礼拝へ
   await page.getByRole('button', { name: '太陽礼拝', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'インド政府AYUSH省 公認 太陽礼拝' })).toBeVisible();
+  await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
+  // ホームの「ほかのことをする」からムドラへ。一つ選ぶと、効用は伝統的な説明として研究の位置づけと一緒に出る。
+  await page.getByRole('button', { name: 'ムドラ', exact: true }).click();
+  await expect(page.getByTestId('mudra-page').locator('.mudra-card')).toHaveCount(22);
+  await page.getByTestId('mudra-card-jnana').click();
+  const detail = page.getByTestId('mudra-detail');
+  await expect(detail.getByRole('heading', { name: 'ジュニャーナ・ムドラ' })).toBeVisible();
+  await expect(detail.getByRole('heading', { name: '資料に記載された効用（伝統的な説明）' })).toBeVisible();
+  await expect(detail.locator('.mudra-research')).toContainText('比較試験の結果ではない');
+  await expect(detail.locator('.mudra-caution li').first()).toBeVisible();
   await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
   await expect(page.getByRole('button', { name: '無料AI診断を始める' })).toHaveCount(0);
 
