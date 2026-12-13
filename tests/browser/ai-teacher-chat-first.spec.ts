@@ -5,6 +5,7 @@ test('AI先生のアイコンから開くと、初めてでも会話だけが出
   await page.goto('/');
   await page.locator('.mobile-bottom-nav button', { hasText: 'AI先生' }).click();
   await expect(page.getByTestId('ai-teacher-chat-focus')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What’s up, Yogi?' })).toBeVisible();
   await expect(page.getByText('今日はどうしますか？')).toBeVisible();
   await expect(page.locator('.ai-teacher-chat-first-note')).toBeVisible();
   await expect(page.getByText('あなたのAI先生', { exact: true })).toHaveCount(0);

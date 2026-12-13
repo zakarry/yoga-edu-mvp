@@ -2031,7 +2031,8 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
               </div>
               {chatMessages.length === 0 && (
                 <>
-                  <h2 className="ai-teacher-chat-title">今日はどうしますか？</h2>
+                  <h2 className="ai-teacher-chat-title" lang="en">What’s up, Yogi?</h2>
+                  <p className="ai-teacher-chat-lead">今日はどうしますか？</p>
                   {practiceCount === 0 && (
                     <p className="ai-teacher-chat-first-note">AI先生が、今日のあなたに合わせてヨガ・呼吸・瞑想を一緒に考えます。下から選ぶか、気軽に話しかけてください。</p>
                   )}

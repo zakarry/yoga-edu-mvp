@@ -21,7 +21,10 @@
 // - 2026-12-12: 送信 is disabled while the box is empty (it did nothing; found by guard-buttons once LINE 「AI先生」 opened the chat). Newest first.
 // - 2026-12-13: the conversation uses the member's own memory (account when logged in, their AI setting respected),
 //   so 「またやりたい／これは好みではない」 reach AI先生 before a program is generated. Newest first.
+// - 2026-12-13 (owner: 「AI先生のスタートの言葉を What’s up, Yogi? に」): the conversation opens with the phrase as its title;
+//   「今日はどうしますか？」 stays right under it. Newest first.
 const APPROVED_EDITS: ReadonlyArray<readonly [approved: string, original: string]> = [
+  ["                  <h2 className=\"ai-teacher-chat-title\" lang=\"en\">What’s up, Yogi?</h2>\n                  <p className=\"ai-teacher-chat-lead\">今日はどうしますか？</p>\n", "                  <h2 className=\"ai-teacher-chat-title\">今日はどうしますか？</h2>\n"],
   ["function buildLocalContextFast(growth: AITeacherGrowth, sessionIntent?: ConversationContext, todayContext?: TodayContext, userId?: string, memorySummaryOverride?: MemorySummary): TeacherContext {", "function buildLocalContextFast(growth: AITeacherGrowth, sessionIntent?: ConversationContext, todayContext?: TodayContext, userId?: string): TeacherContext {"],
   ["    memorySummary: memorySummaryOverride ?? summarizeMemory(loadLocalMemory()),", "    memorySummary: summarizeMemory(loadLocalMemory()),"],
   ["import { loadLocalMemory, summarizeMemory, getMemory, type MemorySummary } from '../services/aiTeacherMemoryService';", "import { loadLocalMemory, summarizeMemory, getMemory } from '../services/aiTeacherMemoryService';"],
