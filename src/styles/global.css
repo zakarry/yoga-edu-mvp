@@ -11032,6 +11032,12 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 
 /* 今日の実践：「とばす」「やめる」を並べる */
 .today-practice-head-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.today-practice-head { flex-wrap: wrap; }
+.today-practice-head-title { display: grid; gap: 2px; min-width: 0; flex: 1 1 160px; }
+.today-practice-head-title strong { overflow-wrap: anywhere; }
+.today-practice-head-meta { font-size: 0.85rem; color: var(--muted, #64748b); font-variant-numeric: tabular-nums; }
+/* 実践中は、サイトのフッターを出さない（画面を実践だけにする） */
+body:has(.today-practice-running) .site-footer { display: none; }
 
 /* ホーム「アーサナだけ」「呼吸だけ」：選ぶ画面 */
 .practice-pick-shell { display: grid; gap: 16px; }
