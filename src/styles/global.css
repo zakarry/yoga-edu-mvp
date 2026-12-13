@@ -11153,3 +11153,11 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 
 /* 2026-12-13 バンダ */
 .bandha-train-list { margin: 8px 0; padding-left: 1.2em; line-height: 1.8; font-size: 14px; }
+
+/* 2026-12-13 足指yogaのページ */
+.toe-card-image, .mudra-card img.toe-card-image { aspect-ratio: 12 / 7; }
+.toe-figure { aspect-ratio: 12 / 7; max-width: 640px; }
+.toe-steps { white-space: pre-line; }
+.toe-course-parts { margin: 10px 0; padding-left: 1.3em; line-height: 1.8; font-size: 14px; }
+.toe-course-cautions { margin: 6px 0; padding-left: 1.2em; line-height: 1.7; font-size: 13px; color: #556; }
+.toe-course-closing { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: #f6faf7; font-weight: 600; }

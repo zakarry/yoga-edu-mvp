@@ -11,7 +11,8 @@ import { SusokukanSession, type SusokukanState, SUSOKUKAN_TOTAL_SEC, SUSOKUKAN_A
 import { buildSeatedSteps, buildSukshmaCues, buildTodaySteps, todayMudraId, SEATED_MEDITATIONS, TODAY_NEXT_TEXT, type SeatedMeditationId, type TodayStep } from '../lib/todayPractice';
 import { getMeditationEntry } from '../lib/meditationCatalog';
 import { buildMeditationCues } from '../lib/meditationCueBuilder';
-import { TRAIN_TOE_COURSE, TRAIN_TOE_TOTAL_SEC } from '../data/toeYoga';
+import { TRAIN_TOE_COURSE } from '../data/toeYoga';
+import { ToeCourseRunner } from './ToeCourseRunner';
 import { getMudra } from '../data/mudras';
 
 /**
@@ -172,38 +173,6 @@ export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome,
   );
 }
 
-/** 足指yoga（電車コース・約1分）。音声はなく、画面の案内と秒数で進む。 */
-function ToeStep({ onComplete }: { onComplete: () => void }) {
-  const [elapsed, setElapsed] = useState(0);
-  const doneRef = useRef(onComplete);
-  doneRef.current = onComplete;
-  useEffect(() => {
-    const started = performance.now();
-    const tick = window.setInterval(() => setElapsed(Math.floor((performance.now() - started) / 1000)), 250);
-    return () => window.clearInterval(tick);
-  }, []);
-  const finished = elapsed >= TRAIN_TOE_TOTAL_SEC;
-  useEffect(() => { if (finished) doneRef.current(); }, [finished]);
-  let acc = 0;
-  let current = TRAIN_TOE_COURSE.parts.length - 1;
-  for (let i = 0; i < TRAIN_TOE_COURSE.parts.length; i += 1) {
-    if (elapsed < acc + TRAIN_TOE_COURSE.parts[i].sec) { current = i; break; }
-    acc += TRAIN_TOE_COURSE.parts[i].sec;
-  }
-  const part = TRAIN_TOE_COURSE.parts[current];
-  const remaining = Math.max(0, TRAIN_TOE_TOTAL_SEC - elapsed);
-  return (
-    <section className="panel today-practice-step" data-testid="today-step-toe-train">
-      <span className="today-practice-timer">{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}</span>
-      <strong className="toe-step-title">{current + 1}／{TRAIN_TOE_COURSE.parts.length}　{part.title}</strong>
-      <p className="today-practice-subtitle" aria-live="polite">{part.how}</p>
-      <img className="today-practice-image toe-step-image" src={part.image} alt="" width={1200} height={700} />
-      <p className="toe-step-note">{TRAIN_TOE_COURSE.environment}{TRAIN_TOE_COURSE.cautions[0]}</p>
-      <p className="toe-step-note">{TRAIN_TOE_COURSE.basis}</p>
-    </section>
-  );
-}
-
 /** 数息観以外の瞑想（マインドフルネス瞑想）。録音済みの案内を、アーサナと同じ音声の仕組みで流す。 */
 function MeditationCueStep({ id, onComplete }: { id: string; onComplete: () => void }) {
   const entry = getMeditationEntry(id);
@@ -237,7 +206,7 @@ function StepRunner({ step, susokuAudio, onComplete }: { step: TodayStep; susoku
   if (step.kind === 'breath') {
     return <section className="panel today-practice-step" data-testid={`today-step-${step.id}`}><BreathworkExperience entryId={step.id} onComplete={onComplete} /></section>;
   }
-  if (step.kind === 'toe') return <ToeStep onComplete={onComplete} />;
+  if (step.kind === 'toe') return <ToeCourseRunner course={TRAIN_TOE_COURSE} testId="today-step-toe-train" onComplete={onComplete} />;
   if (step.kind === 'meditation' && step.id !== 'susokukan-5min') return <MeditationCueStep id={step.id} onComplete={onComplete} />;
   if (step.kind === 'meditation') return <SusokukanStep audio={susokuAudio} onComplete={onComplete} />;
   return <CueStep step={step} onComplete={onComplete} />;
