@@ -14,7 +14,7 @@ test('ホームは「今日、何をする？」だけ：初めての人は診�
   await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
   await expect(page.getByTestId('top-today-card')).toBeVisible();
   await expect(page.getByRole('button', { name: '今日の実践を始める' })).toBeVisible();
-  await expect(page.locator('.top-other-grid button')).toHaveCount(10);
+  await expect(page.locator('.top-other-grid button')).toHaveCount(11);
   // 診断のおすすめが呼吸でも、見出しは今日の実践で実際に行うアーサナの名前を出す。
   const asanaName = (await page.locator('.top-today-title').innerText()).match(/今日は「(.+)」から/)?.[1] ?? '';
   await page.getByRole('button', { name: '今日の実践を始める' }).click();
@@ -36,6 +36,14 @@ test('ホームは「今日、何をする？」だけ：初めての人は診�
   await expect(detail.getByRole('heading', { name: '資料に記載された効用（伝統的な説明）' })).toBeVisible();
   await expect(detail.locator('.mudra-research')).toContainText('比較試験の結果ではない');
   await expect(detail.locator('.mudra-caution li').first()).toBeVisible();
+  await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
+  // バンダ：4つそれぞれに「行わない人」が出て、電車yogaでの添え方は編集上の補足として分かれている。
+  await page.getByRole('button', { name: 'バンダ', exact: true }).click();
+  const bandha = page.getByTestId('bandha-page');
+  await expect(bandha.getByRole('heading', { name: '行わない人' })).toHaveCount(4);
+  await expect(page.getByTestId('bandha-maha')).toContainText('妊娠中の人');
+  await expect(page.getByTestId('bandha-train')).toContainText('立っているときは行いません');
+  await expect(page.getByTestId('bandha-train')).toContainText('編集上の補足');
   await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
   await expect(page.getByRole('button', { name: '無料AI診断を始める' })).toHaveCount(0);
 

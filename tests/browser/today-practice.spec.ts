@@ -71,3 +71,13 @@ test('電車yoga：瞑想を選んで始めると、足指yoga → 完全呼吸 
   await expect(page.getByTestId('today-step-mindfulness-5min')).toBeVisible();
   await expect(page.getByTestId('today-practice-mudra')).toContainText('ディヤーナ・ムドラ');
 });
+
+test('電車yogaの組み立て画面から、バンダの紹介ページを開ける', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?entry=today');
+  await page.getByTestId('today-practice-train').click();
+  await page.getByTestId('train-yoga-bandha').click();
+  await expect(page.getByTestId('bandha-page')).toBeVisible();
+  await page.getByTestId('bandha-train').getByRole('button', { name: '電車yogaを開く' }).click();
+  await expect(page.getByTestId('today-practice-intro')).toBeVisible();
+});
