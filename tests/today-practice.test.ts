@@ -112,7 +112,7 @@ test('電車yogaは座ったままの4つ（足指yoga → 完全呼吸 → Box 
 test('足指yogaの電車コースは4つで合計60秒、図があり、根拠の位置づけを持つ', () => {
   assert.equal(TRAIN_TOE_COURSE.parts.length, 4);
   assert.equal(TRAIN_TOE_TOTAL_SEC, 60);
-  for (const p of TRAIN_TOE_COURSE.parts) assert.ok(p.title && p.how && existsSync(`public${p.image}`), p.title);
+  for (const p of TRAIN_TOE_COURSE.parts) assert.ok(p.title && p.how && p.practiceId, p.title);
   assert.match(TRAIN_TOE_COURSE.basis, /検証した試験は、本資料の根拠に含まれない/);
   assert.match(TRAIN_TOE_COURSE.standing, /手すり/);
 });

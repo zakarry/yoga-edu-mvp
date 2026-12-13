@@ -1,13 +1,16 @@
-// 足指yoga。大橋さん作成の「YOGA AI 足指Yoga」（Excel）から機械的に取り込んだもの。文面は資料のまま。「編集メモ」は取り込んでいない。
+// 足指yoga。大橋さん作成の「YOGA AI 足指Yoga」（図と説明文の分離版・2026年12月14日）のExcelから機械的に取り込んだもの。文面は資料のまま。「編集メモ」は取り込んでいない。
+// 図は文字を含まない工程図で、見出し・説明・図の見方・色の凡例は画面側の文字として出す（資料の指示）。
 // コースの時間と順序は編集提案（導入案）で、原資料で検証された同一プログラムではない（basis を画面に出す）。
 
 export interface ToeSource { id: string; publisher: string; title: string; url: string }
+/** 文字を含まない工程図と、画面側に出す文字。 */
+export interface ToeFrame { no: number; heading: string; description: string; image: string; alt: string; viewNote: string; colorLegend: string[] }
 export interface ToePractice {
   id: string; no: number; nameJa: string; nameEn: string; category: string; steps: string;
   benefit: string; benefitNature: string; benefitSourceIds: string[]; research: string;
-  cautions: string[]; dose: string; intro: string; publicDescription: string; sourceIds: string[]; image: string;
+  cautions: string[]; dose: string; intro: string; publicDescription: string; sourceIds: string[]; frames: ToeFrame[];
 }
-export interface ToeCoursePart { title: string; how: string; adjust: string; sec: number; practiceId: string; image: string }
+export interface ToeCoursePart { title: string; how: string; adjust: string; sec: number; practiceId: string }
 export interface ToeCourse {
   id: string; title: string; subtitle: string; purpose: string; environment: string; basis: string;
   cautions: string[]; note: string; closing: string; standing?: string; parts: ToeCoursePart[];
@@ -122,7 +125,41 @@ export const TOE_PRACTICES: ToePractice[] = [
       "T05",
       "T14"
     ],
-    "image": "/toe/toe-padanguli_naman.webp"
+    "frames": [
+      {
+        "no": 1,
+        "heading": "伸ばして準備",
+        "description": "かかとを置き、足首の位置を保ちます。",
+        "image": "/toe/frames/padanguli_naman_01.webp",
+        "alt": "伸ばして準備。かかとを置き、足首の位置を保ちます。 足の内側から見た椅子座位での動作例。重なって見えない4本も親指と一緒に動かします。NIOS原典の基本姿勢は長座です。",
+        "viewNote": "足の内側から見た椅子座位での動作例。重なって見えない4本も親指と一緒に動かします。NIOS原典の基本姿勢は長座です。",
+        "colorLegend": [
+          "#C46725：足指を動かす方向"
+        ]
+      },
+      {
+        "no": 2,
+        "heading": "吐きながら曲げる",
+        "description": "足指だけを小さく足裏側へ曲げます。",
+        "image": "/toe/frames/padanguli_naman_02.webp",
+        "alt": "吐きながら曲げる。足指だけを小さく足裏側へ曲げます。 足の内側から見た椅子座位での動作例。重なって見えない4本も親指と一緒に動かします。NIOS原典の基本姿勢は長座です。",
+        "viewNote": "足の内側から見た椅子座位での動作例。重なって見えない4本も親指と一緒に動かします。NIOS原典の基本姿勢は長座です。",
+        "colorLegend": [
+          "#C46725：足指を動かす方向"
+        ]
+      },
+      {
+        "no": 3,
+        "heading": "吸いながら戻す",
+        "description": "足指をゆっくり伸ばし、力を抜きます。",
+        "image": "/toe/frames/padanguli_naman_03.webp",
+        "alt": "吸いながら戻す。足指をゆっくり伸ばし、力を抜きます。 足の内側から見た椅子座位での動作例。重なって見えない4本も親指と一緒に動かします。NIOS原典の基本姿勢は長座です。",
+        "viewNote": "足の内側から見た椅子座位での動作例。重なって見えない4本も親指と一緒に動かします。NIOS原典の基本姿勢は長座です。",
+        "colorLegend": [
+          "#C46725：足指を動かす方向"
+        ]
+      }
+    ]
   },
   {
     "id": "big_toe_lift",
@@ -153,7 +190,19 @@ export const TOE_PRACTICES: ToePractice[] = [
       "T07",
       "T08"
     ],
-    "image": "/toe/toe-big_toe_lift.webp"
+    "frames": [
+      {
+        "no": 1,
+        "heading": "親指だけを上げる",
+        "description": "親指を小さく上げ、他の4本と指の付け根・かかとを床へ残します。",
+        "image": "/toe/frames/big_toe_lift_01.webp",
+        "alt": "親指だけを上げる。親指を小さく上げ、他の4本と指の付け根・かかとを床へ残します。 右足をつま先側から見た図。画面右側が親指です。",
+        "viewNote": "右足をつま先側から見た図。画面右側が親指です。",
+        "colorLegend": [
+          "#286A56：親指を上げる方向"
+        ]
+      }
+    ]
   },
   {
     "id": "lesser_toe_lift",
@@ -183,7 +232,19 @@ export const TOE_PRACTICES: ToePractice[] = [
       "T07",
       "T08"
     ],
-    "image": "/toe/toe-lesser_toe_lift.webp"
+    "frames": [
+      {
+        "no": 1,
+        "heading": "小指を含む4本を上げる",
+        "description": "親指を床に置いたまま、小指を含む4本を小さく上げます。",
+        "image": "/toe/frames/lesser_toe_lift_01.webp",
+        "alt": "小指を含む4本を上げる。親指を床に置いたまま、小指を含む4本を小さく上げます。 右足をつま先側から見た図。画面右側が親指です。",
+        "viewNote": "右足をつま先側から見た図。画面右側が親指です。",
+        "colorLegend": [
+          "#286A56：小指を含む4本を上げる方向"
+        ]
+      }
+    ]
   },
   {
     "id": "foot_doming",
@@ -214,7 +275,34 @@ export const TOE_PRACTICES: ToePractice[] = [
       "T07",
       "T09"
     ],
-    "image": "/toe/toe-foot_doming.webp"
+    "frames": [
+      {
+        "no": 1,
+        "heading": "力を抜いて置く",
+        "description": "かかとと指の付け根を床に残します。",
+        "image": "/toe/frames/foot_doming_01.webp",
+        "alt": "力を抜いて置く。かかとと指の付け根を床に残します。 足の内側から見た図。小指の付け根も床へ残します。",
+        "viewNote": "足の内側から見た図。小指の付け根も床へ残します。",
+        "colorLegend": [
+          "#286A56：土踏まず",
+          "#287EAD：床に残す踵と指の付け根",
+          "#C46725：土踏まずを持ち上げる方向"
+        ]
+      },
+      {
+        "no": 2,
+        "heading": "土踏まずを少し持ち上げる",
+        "description": "足指を丸めず、緑の部分を少し上へ持ち上げます。",
+        "image": "/toe/frames/foot_doming_02.webp",
+        "alt": "土踏まずを少し持ち上げる。足指を丸めず、緑の部分を少し上へ持ち上げます。 足の内側から見た図。小指の付け根も床へ残します。",
+        "viewNote": "足の内側から見た図。小指の付け根も床へ残します。",
+        "colorLegend": [
+          "#286A56：土踏まず",
+          "#287EAD：床に残す踵と指の付け根",
+          "#C46725：土踏まずを持ち上げる方向"
+        ]
+      }
+    ]
   },
   {
     "id": "toe_spread_out",
@@ -244,7 +332,41 @@ export const TOE_PRACTICES: ToePractice[] = [
       "T07",
       "T08"
     ],
-    "image": "/toe/toe-toe_spread_out.webp"
+    "frames": [
+      {
+        "no": 1,
+        "heading": "足指をすべて上げる",
+        "description": "かかとと指の付け根を床へ残し、5本の足指を上げます。",
+        "image": "/toe/frames/toe_spread_out_01.webp",
+        "alt": "足指をすべて上げる。かかとと指の付け根を床へ残し、5本の足指を上げます。 右足をつま先側から見た図。画面左側が小指、右側が親指です。最後にすべての足指をゆっくり床へ戻します。",
+        "viewNote": "右足をつま先側から見た図。画面左側が小指、右側が親指です。最後にすべての足指をゆっくり床へ戻します。",
+        "colorLegend": [
+          "#286A56：足指を動かす方向"
+        ]
+      },
+      {
+        "no": 2,
+        "heading": "小指を広げて下ろす",
+        "description": "小指を小指側へ広げ、そっと床へ下ろします。",
+        "image": "/toe/frames/toe_spread_out_02.webp",
+        "alt": "小指を広げて下ろす。小指を小指側へ広げ、そっと床へ下ろします。 右足をつま先側から見た図。画面左側が小指、右側が親指です。最後にすべての足指をゆっくり床へ戻します。",
+        "viewNote": "右足をつま先側から見た図。画面左側が小指、右側が親指です。最後にすべての足指をゆっくり床へ戻します。",
+        "colorLegend": [
+          "#286A56：足指を動かす方向"
+        ]
+      },
+      {
+        "no": 3,
+        "heading": "親指も広げて下ろす",
+        "description": "親指も親指側へ広げて下ろします。中央の3本は上げたままです。",
+        "image": "/toe/frames/toe_spread_out_03.webp",
+        "alt": "親指も広げて下ろす。親指も親指側へ広げて下ろします。中央の3本は上げたままです。 右足をつま先側から見た図。画面左側が小指、右側が親指です。最後にすべての足指をゆっくり床へ戻します。",
+        "viewNote": "右足をつま先側から見た図。画面左側が小指、右側が親指です。最後にすべての足指をゆっくり床へ戻します。",
+        "colorLegend": [
+          "#286A56：足指を動かす方向"
+        ]
+      }
+    ]
   },
   {
     "id": "toe_awareness",
@@ -271,7 +393,17 @@ export const TOE_PRACTICES: ToePractice[] = [
       "T01",
       "T12"
     ],
-    "image": "/toe/toe-toe_awareness.webp"
+    "frames": [
+      {
+        "no": 1,
+        "heading": "親指から小指へ感覚をたどる",
+        "description": "足は動かさず、親指から小指まで一本ずつ注意を向けます。右足の次は左足へ。",
+        "image": "/toe/frames/toe_awareness_01.webp",
+        "alt": "親指から小指へ感覚をたどる。足は動かさず、親指から小指まで一本ずつ注意を向けます。右足の次は左足へ。 右足を甲側から見た図。画面左側が親指、右側が小指です。",
+        "viewNote": "右足を甲側から見た図。画面左側が親指、右側が小指です。",
+        "colorLegend": []
+      }
+    ]
   }
 ];
 
@@ -295,32 +427,28 @@ export const TOE_COURSES: ToeCourse[] = [
         "how": "踵、親指の付け根、小指の付け根が床を感じる場所を確かめる。",
         "adjust": "原典の仰向けでの足指巡回を、座位・開眼・靴を履いた足裏3点の感覚確認へ変更。",
         "sec": 15,
-        "practiceId": "toe_awareness",
-        "image": "/toe/toe-toe_awareness.webp"
+        "practiceId": "toe_awareness"
       },
       {
         "title": "親指を小さく動かす",
         "how": "靴に余裕があれば親指だけを2～3回、小さく上げ下げする。",
         "adjust": "靴の中で小さく行う。難しければ動作を省く。",
         "sec": 15,
-        "practiceId": "big_toe_lift",
-        "image": "/toe/toe-big_toe_lift.webp"
+        "practiceId": "big_toe_lift"
       },
       {
         "title": "4本を小さく動かす",
         "how": "親指を置き、小指を含む4本を2～3回、小さく上げ下げする。",
         "adjust": "足裏の位置は保つ。動きを感じるだけでもよい。",
         "sec": 15,
-        "practiceId": "lesser_toe_lift",
-        "image": "/toe/toe-lesser_toe_lift.webp"
+        "practiceId": "lesser_toe_lift"
       },
       {
         "title": "小指と足裏を感じる",
         "how": "指の力を抜き、右の小指、左の小指、両足裏へ注意を向ける。",
         "adjust": "原典の足指を順にたどる方法から、座位・開眼で左右の小指と足裏を感じる部分実践へ変更。",
         "sec": 15,
-        "practiceId": "toe_awareness",
-        "image": "/toe/toe-toe_awareness.webp"
+        "practiceId": "toe_awareness"
       }
     ],
     "standing": "立っているときは手すり・つり革を保持し、両足を床に置いたまま足裏の感覚を確かめる。指の運動、踵上げ、片脚立ちは行わない。"
@@ -344,56 +472,49 @@ export const TOE_COURSES: ToeCourse[] = [
         "how": "足裏を床に置き、左右の小指の位置を感じる。",
         "adjust": "原典の仰向けでの足指巡回から、座位で左右の小指の位置を感じる導入へ変更。",
         "sec": 15,
-        "practiceId": "toe_awareness",
-        "image": "/toe/toe-toe_awareness.webp"
+        "practiceId": "toe_awareness"
       },
       {
         "title": "足指を曲げ伸ばす",
         "how": "足裏を床に置いたまま、足指だけを小さく3～5回曲げ伸ばしする。",
         "adjust": "原典の長座から、椅子での小さな動きへ変更。",
         "sec": 25,
-        "practiceId": "padanguli_naman",
-        "image": "/toe/toe-padanguli_naman.webp"
+        "practiceId": "padanguli_naman"
       },
       {
         "title": "親指だけ上げる",
         "how": "親指だけを数回上げ、ゆっくり戻す。",
         "adjust": "回数より動かし分けを優先。",
         "sec": 25,
-        "practiceId": "big_toe_lift",
-        "image": "/toe/toe-big_toe_lift.webp"
+        "practiceId": "big_toe_lift"
       },
       {
         "title": "小指を含む4本を上げる",
         "how": "小指を含む4本を数回上げ、ゆっくり戻す。",
         "adjust": "親指は楽に床へ。",
         "sec": 25,
-        "practiceId": "lesser_toe_lift",
-        "image": "/toe/toe-lesser_toe_lift.webp"
+        "practiceId": "lesser_toe_lift"
       },
       {
         "title": "土踏まずを軽く上げる",
         "how": "指を丸めず土踏まずを軽く上げ、2～3秒で戻す動きを3回ほど。",
         "adjust": "保持時間と回数は導入用の目安。",
         "sec": 30,
-        "practiceId": "foot_doming",
-        "image": "/toe/toe-foot_doming.webp"
+        "practiceId": "foot_doming"
       },
       {
         "title": "小指と親指を広げる",
         "how": "小指を外へ、親指を内へ広げて下ろす。各足1～2回、動く範囲で行う。",
         "adjust": "研究の運動量から減らした動作練習。",
         "sec": 30,
-        "practiceId": "toe_spread_out",
-        "image": "/toe/toe-toe_spread_out.webp"
+        "practiceId": "toe_spread_out"
       },
       {
         "title": "5本の足指を順に感じる",
         "how": "指の力を抜き、左右の親指から小指まで順番に感じる。",
         "adjust": "原典の仰向けから座位・開眼へ変更。足指巡回だけを取り出した部分実践。",
         "sec": 30,
-        "practiceId": "toe_awareness",
-        "image": "/toe/toe-toe_awareness.webp"
+        "practiceId": "toe_awareness"
       }
     ]
   },
@@ -416,40 +537,35 @@ export const TOE_COURSES: ToeCourse[] = [
         "how": "座って踵・親指の付け根・小指の付け根の接地を感じる。",
         "adjust": "原典の仰向けでの足指巡回を、座位で足裏3点の接地を感じる方法へ変更。",
         "sec": 15,
-        "practiceId": "toe_awareness",
-        "image": "/toe/toe-toe_awareness.webp"
+        "practiceId": "toe_awareness"
       },
       {
         "title": "親指と4本を交互に上げる",
         "how": "親指だけ、次に4本だけを上げる動きを2回ほど交互に行う。",
         "adjust": "短い導入へ回数を調整。",
         "sec": 20,
-        "practiceId": "big_toe_lift",
-        "image": "/toe/toe-big_toe_lift.webp"
+        "practiceId": "big_toe_lift"
       },
       {
         "title": "土踏まずを上げてゆるめる",
         "how": "指を丸めず土踏まずを軽く上げ、すぐにゆるめる動きを2～3回。",
         "adjust": "力まず感覚を確かめる。",
         "sec": 20,
-        "practiceId": "foot_doming",
-        "image": "/toe/toe-foot_doming.webp"
+        "practiceId": "foot_doming"
       },
       {
         "title": "小指と親指を広げる",
         "how": "小指と親指を広げて床へ戻す動きを1～2回。",
         "adjust": "踵と前足部の接地を保つ。",
         "sec": 20,
-        "practiceId": "toe_spread_out",
-        "image": "/toe/toe-toe_spread_out.webp"
+        "practiceId": "toe_spread_out"
       },
       {
         "title": "両足で立ち、接地を確かめる",
         "how": "支えを使って両足で立ち、足裏の3か所を感じる。足の外側へ偏らず、呼吸を続ける。",
         "adjust": "原典の仰向けでの足指巡回を、支えのある両足立ち・開眼で足裏3点を感じる方法へ変更。",
         "sec": 15,
-        "practiceId": "toe_awareness",
-        "image": "/toe/toe-toe_awareness.webp"
+        "practiceId": "toe_awareness"
       }
     ]
   }
