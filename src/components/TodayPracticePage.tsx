@@ -159,7 +159,7 @@ export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome,
           <button type="button" className="ghost-button" onClick={onBackHome}>やめる</button>
         </div>
       </div>
-      {!announcing && <MudraHint step={step} />}
+      {!(announcing && step.nextAudioKey) && <MudraHint step={step} />}
       {announcing && step.nextAudioKey ? (
         <Announce key={`announce-${index}`} audioKey={step.nextAudioKey} onDone={() => setAnnouncing(false)} />
       ) : (
