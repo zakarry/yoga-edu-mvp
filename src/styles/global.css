@@ -10995,6 +10995,7 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 .ai-teacher-chat-kicker { font-size: 0.85rem; font-weight: 700; color: var(--green-strong); }
 .ai-teacher-chat-settings { min-height: 44px; }
 .ai-teacher-chat-title { margin: 0; font-size: 1.5rem; color: var(--navy); }
+.ai-teacher-chat-lead { margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--navy); }
 .ai-teacher-chat-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .ai-teacher-chat-chips .select-chip { min-height: 44px; }
 .ai-teacher-chat-input-row .primary-button { white-space: nowrap; flex-shrink: 0; }
