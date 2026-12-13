@@ -14,7 +14,7 @@ test('ホームは「今日、何をする？」だけ：初めての人は診�
   await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
   await expect(page.getByTestId('top-today-card')).toBeVisible();
   await expect(page.getByRole('button', { name: '今日の実践を始める' })).toBeVisible();
-  await expect(page.locator('.top-other-grid button')).toHaveCount(11);
+  await expect(page.locator('.top-other-grid button')).toHaveCount(12);
   // 診断のおすすめが呼吸でも、見出しは今日の実践で実際に行うアーサナの名前を出す。
   const asanaName = (await page.locator('.top-today-title').innerText()).match(/今日は「(.+)」から/)?.[1] ?? '';
   await page.getByRole('button', { name: '今日の実践を始める' }).click();
@@ -44,6 +44,19 @@ test('ホームは「今日、何をする？」だけ：初めての人は診�
   await expect(page.getByTestId('bandha-maha')).toContainText('妊娠中の人');
   await expect(page.getByTestId('bandha-train')).toContainText('立っているときは行いません');
   await expect(page.getByTestId('bandha-train')).toContainText('編集上の補足');
+  await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
+  // 足指yoga：3つのコースと6つの動き。コースは音声なしで進み、動きの詳細は研究の位置づけと一緒に出る。
+  await page.getByRole('button', { name: '足指yoga', exact: true }).click();
+  const toe = page.getByTestId('toe-yoga-page');
+  await expect(toe.locator('.toe-course')).toHaveCount(3);
+  await expect(toe.locator('.mudra-card')).toHaveCount(6);
+  await expect(page.getByTestId('toe-course-wakagaeri')).toContainText('企画名');
+  await page.getByTestId('toe-course-balance').getByRole('button', { name: /始める/ }).click();
+  await expect(page.getByTestId('toe-runner-balance')).toContainText('足裏の3点を感じる');
+  await page.getByTestId('toe-course-balance').getByRole('button', { name: 'やめる' }).click();
+  await page.getByTestId('toe-card-foot_doming').click();
+  await expect(page.getByTestId('toe-detail').getByRole('heading', { name: '土踏まずを軽く持ち上げる' })).toBeVisible();
+  await expect(page.getByTestId('toe-detail').locator('.mudra-research')).toContainText('研究の位置づけ');
   await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
   await expect(page.getByRole('button', { name: '無料AI診断を始める' })).toHaveCount(0);
 
