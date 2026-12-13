@@ -59,13 +59,23 @@ test('ホームは「今日、何をする？」だけ：初めての人は診�
   const toe = page.getByTestId('toe-yoga-page');
   await expect(toe.locator('.toe-course')).toHaveCount(3);
   await expect(toe.locator('.mudra-card')).toHaveCount(6);
+  await page.getByTestId('toe-course-wakagaeri').getByRole('group').getByText('流れと注意点を読む').click();
   await expect(page.getByTestId('toe-course-wakagaeri')).toContainText('企画名');
   await page.getByTestId('toe-course-balance').getByRole('button', { name: /始める/ }).click();
   await expect(page.getByTestId('toe-runner-balance')).toContainText('足裏の3点を感じる');
+  // 工程図は文字を含まないので、見出しと説明が画面側の文字として出る。
+  await expect(page.getByTestId('toe-runner-balance').locator('.toe-frame-image')).toBeVisible();
   await page.getByTestId('toe-course-balance').getByRole('button', { name: 'やめる' }).click();
   await page.getByTestId('toe-card-foot_doming').click();
-  await expect(page.getByTestId('toe-detail').getByRole('heading', { name: '土踏まずを軽く持ち上げる' })).toBeVisible();
-  await expect(page.getByTestId('toe-detail').locator('.mudra-research')).toContainText('研究の位置づけ');
+  const toeDetail = page.getByTestId('toe-detail');
+  await expect(toeDetail.getByRole('heading', { name: '土踏まずを軽く持ち上げる' })).toBeVisible();
+  await expect(toeDetail.getByTestId('toe-frame-count')).toContainText('1／2');
+  await expect(toeDetail.locator('.toe-frame-heading')).toContainText('力を抜いて置く');
+  await toeDetail.getByRole('button', { name: '次へ' }).click();
+  await expect(toeDetail.getByTestId('toe-frame-count')).toContainText('2／2');
+  await expect(toeDetail.locator('.toe-frame-heading')).toContainText('土踏まずを少し持ち上げる');
+  await toeDetail.getByText('資料に記載された効用・研究の位置づけ・出典を読む').click();
+  await expect(toeDetail.locator('.mudra-research')).toContainText('研究の位置づけ');
   await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
   await expect(page.getByRole('button', { name: '無料AI診断を始める' })).toHaveCount(0);
 
