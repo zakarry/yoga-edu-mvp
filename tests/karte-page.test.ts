@@ -70,3 +70,17 @@ test('オフの会員へのお誘いは、本人が押したときだけ設定�
   // 「このままにする」も記録して、二度は聞かない
   assert.match(offer, /onClick=\{\(\) => void answer\(false\)\}/);
 });
+
+test('会話には、本人の記憶（またやりたい／好みではない）が渡る。設定がオフなら何も渡さない', () => {
+  const engine = readFileSync(new URL('../src/services/conversationEngine.ts', import.meta.url), 'utf8');
+  assert.match(engine, /dislikedPractices: context\.memorySummary\.dislikedPractices/);
+  const ctx = readFileSync(new URL('../src/services/teacherContextService.ts', import.meta.url), 'utf8');
+  assert.match(ctx, /\(await memoryAllowed\(userId\)\) \? await getMemory\(userId\) : \[\]/);
+  // ログインしていない人は、このスマホの記憶が本人の記憶
+  assert.match(ctx, /if \(!userId \|\| !supabase\) return true;/);
+  // プログラムを作る前の会話でも、アカウントの記憶を使う
+  const page = readFileSync(new URL('../src/components/MyAITeacherPage.tsx', import.meta.url), 'utf8');
+  assert.match(page, /memorySummary: memorySummaryOverride \?\? summarizeMemory\(loadLocalMemory\(\)\)/);
+  assert.match(page, /const allowed = await memoryAllowed\(auth\.user\?\.id \?\? null\);/);
+  assert.match(page, /setMemorySummary\(allowed \? summary : null\)/);
+});

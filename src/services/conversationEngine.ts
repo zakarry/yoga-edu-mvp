@@ -84,6 +84,7 @@ export async function generateConversationResponse(
     turns,
     memory: context.memorySummary ? {
       favoritePractices: context.memorySummary.favoritePractices,
+      dislikedPractices: context.memorySummary.dislikedPractices,
       preferredDuration: context.memorySummary.preferredDuration,
       preferredExplanation: context.memorySummary.preferredExplanation,
       preferredTone: context.memorySummary.preferredTone,
