@@ -1,3 +1,4 @@
+import { TRAIN_YOGA_ACTION } from './trainYogaIntent';
 import type { TeacherContext } from './teacherContextService';
 import type { ConversationContext, TeacherResponse } from './teacherResponseService';
 import { buildSourceLabel, GENERAL_EXPLANATION_LABEL, type ConversationTurn } from './conversationHistory';
@@ -102,8 +103,10 @@ export async function generateConversationResponse(
     const footer = knowledgeItems.length > 0
       ? buildSourceLabel(knowledgeItems.map((k) => k.title))
       : intent === 'knowledge_question' ? GENERAL_EXPLANATION_LABEL : '';
+    // 返事が「電車yoga」を案内しているときは、組み立て画面を開くボタンを付ける（ほかの実践ボタンがあるときはそちらを優先）。
+    const trainAction = !metadata?.action && /電車yoga/i.test(llmResult.text) ? { ...TRAIN_YOGA_ACTION } : undefined;
     return {
-      action: metadata?.action,
+      action: metadata?.action ?? trainAction,
       knowledgeUsed: knowledgeItems.length > 0,
       knowledgeSource: knowledgeItems.length > 0 ? 'yoga_knowledge' : undefined,
       text: footer ? `${llmResult.text}\n\n${footer}` : llmResult.text,

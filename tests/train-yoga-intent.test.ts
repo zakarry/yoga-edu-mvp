@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { isTrainYogaRequest, TRAIN_YOGA_ACTION, TRAIN_YOGA_REPLY } from '../src/services/trainYogaIntent';
 
 test('AI先生は、電車・通勤の中での実践を求められたら電車yogaを案内する', () => {
-  for (const t of ['電車でヨガしたい', '通勤中にできるヨガはありますか', '地下鉄の中でできること', '電車yogaをやりたい']) assert.equal(isTrainYogaRequest(t), true, t);
-  for (const t of ['肩が重い', '寝る前にゆるめたい', '呼吸だけ5分', '今日のヨガを始める']) assert.equal(isTrainYogaRequest(t), false, t);
+  for (const t of ['電車でヨガしたい', '通勤中にできるヨガはありますか', '地下鉄の中でできること', '電車yogaをやりたい', '移動中にできること', 'バスの中でできるヨガ', '飛行機でできること']) assert.equal(isTrainYogaRequest(t), true, t);
+  for (const t of ['肩が重い', '寝る前にゆるめたい', '呼吸だけ5分', '今日のヨガを始める', 'バスタオルを使うポーズ']) assert.equal(isTrainYogaRequest(t), false, t);
   assert.equal(TRAIN_YOGA_ACTION.type, 'open_train_yoga');
   assert.equal(TRAIN_YOGA_ACTION.label, '電車yogaを始める');
 });
