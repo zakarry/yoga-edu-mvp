@@ -11150,3 +11150,6 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 .toe-step-title { font-size: 1.05rem; color: var(--navy); }
 .toe-step-image { aspect-ratio: 12 / 7; }
 .toe-step-note { margin: 0; font-size: 0.8rem; color: var(--muted); line-height: 1.6; text-align: left; }
+
+/* 2026-12-13 バンダ */
+.bandha-train-list { margin: 8px 0; padding-left: 1.2em; line-height: 1.8; font-size: 14px; }

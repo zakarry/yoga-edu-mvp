@@ -18,13 +18,15 @@ import { getMudra } from '../data/mudras';
  * 今日の実践: 微細な運動 → アーサナ → 完全呼吸 → Box Breathing → 数息観, one after another.
  * After each step a recorded "次は…" line plays and the next step starts by itself.
  */
-export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome, onFinished, onTasteChange }: {
+export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome, onFinished, onTasteChange, onOpenBandha }: {
   asanaId: string;
   focusLabel?: string;
   onBackHome: () => void;
   onFinished?: () => void;
   /** Called after the member answers the one question about today's asana. */
   onTasteChange?: (taste: AsanaTaste) => void;
+  /** 電車yogaの組み立て画面から、バンダの紹介ページを開く。 */
+  onOpenBandha?: () => void;
 }) {
   // The asana is fixed when the page opens: answering the question at the end changes the NEXT recommendation, not this screen.
   const [asanaId] = useState(asanaIdNow);
@@ -102,6 +104,7 @@ export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome,
           <button type="button" className="primary-button top-today-start" onClick={() => start(true)}>始める</button>
           <p className="today-practice-note">足指yogaの1分は音声がありません。画面を見ながら行います。呼吸と瞑想は音声が流れます。</p>
           <p className="today-practice-note">{TRAIN_TOE_COURSE.standing}</p>
+          {onOpenBandha && <button type="button" className="text-link-button" data-testid="train-yoga-bandha" onClick={onOpenBandha}>座ったまま、バンダも添えられます（説明を見る）</button>}
         </section>
         <button type="button" className="text-link-button today-practice-back" onClick={() => setSeatedSetup(false)}>今日の実践に戻る</button>
       </div>
