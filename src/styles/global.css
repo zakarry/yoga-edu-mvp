@@ -11120,6 +11120,12 @@ body:has(.today-practice-running) .site-footer { display: none; }
 
 /* 2026-12-13 ムドラ22種 */
 .mudra-reading ul { margin: 8px 0 0; padding-left: 1.2em; line-height: 1.8; font-size: 14px; }
+.quiet-step { text-align: center; }
+.quiet-step-count { margin: 0 0 4px; font-size: 0.9rem; color: var(--muted, #64748b); font-variant-numeric: tabular-nums; }
+.quiet-step-phase { margin: 0; font-size: 1.6rem; font-weight: 700; }
+.quiet-step-seconds { margin: 4px 0 10px; font-size: 3rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.quiet-step-note { margin: 0 0 12px; font-size: 0.9rem; text-align: left; }
+
 .mudra-use-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .mudra-use-note { margin: 0 0 12px; font-size: 0.85rem; color: var(--muted, #64748b); }
 

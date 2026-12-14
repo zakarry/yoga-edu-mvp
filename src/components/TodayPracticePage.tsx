@@ -8,7 +8,8 @@ import { useAuth } from '../lib/auth';
 import { recordPractice, saveAsanaAnswer, canRememberTaste, type RecordedType } from '../lib/practiceRecord';
 import { asanaActualSec, asanaMinutesLabel, type AsanaAnswer, type AsanaTaste } from '../lib/todayPractice';
 import { SusokukanSession, type SusokukanState, SUSOKUKAN_TOTAL_SEC, SUSOKUKAN_AUDIO } from '../lib/susokukanSession';
-import { buildSeatedSteps, buildSukshmaCues, buildTodaySteps, todayMudraId, SEATED_MEDITATIONS, TODAY_NEXT_TEXT, type SeatedMeditationId, type TodayStep } from '../lib/todayPractice';
+import { QuietBoxStep, QuietSusokukanStep } from './QuietStep';
+import { buildSeatedSteps, buildSituationSteps, buildSukshmaCues, buildTodaySteps, situationMudraId, todayMudraId, SEATED_MEDITATIONS, SITUATION_PROGRAMS, TODAY_NEXT_TEXT, type SeatedMeditationId, type SituationProgramId, type TodayStep } from '../lib/todayPractice';
 import { getMeditationEntry } from '../lib/meditationCatalog';
 import { buildMeditationCues } from '../lib/meditationCueBuilder';
 import { TRAIN_TOE_COURSE } from '../data/toeYoga';
@@ -19,7 +20,7 @@ import { getMudra } from '../data/mudras';
  * 今日の実践: 微細な運動 → アーサナ → 完全呼吸 → Box Breathing → 数息観, one after another.
  * After each step a recorded "次は…" line plays and the next step starts by itself.
  */
-export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome, onFinished, onTasteChange, onOpenBandha, startSeated }: {
+export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome, onFinished, onTasteChange, onOpenBandha, startSeated, startProgram }: {
   asanaId: string;
   focusLabel?: string;
   onBackHome: () => void;
@@ -30,6 +31,8 @@ export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome,
   onOpenBandha?: () => void;
   /** ホームの「電車yoga」などから開いたとき：電車yogaの組み立て画面から始める。 */
   startSeated?: boolean;
+  /** ムドラのページなどから開いたとき：場面から選ぶ流れの組み立て画面から始める。 */
+  startProgram?: SituationProgramId | null;
 }) {
   // The asana is fixed when the page opens: answering the question at the end changes the NEXT recommendation, not this screen.
   const [asanaId] = useState(asanaIdNow);
@@ -37,15 +40,20 @@ export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome,
   const [seated, setSeated] = useState(false);
   const [seatedSetup, setSeatedSetup] = useState(!!startSeated);
   const [seatedMeditation, setSeatedMeditation] = useState<SeatedMeditationId>('susokukan-5min');
-  const steps = seated ? buildSeatedSteps(asanaId, seatedMeditation) : buildTodaySteps(asanaId);
+  // 場面から選ぶ流れ（大事な本番前・静かな場所）。null のときは今日の実践か電車yoga。
+  const [program, setProgram] = useState<SituationProgramId | null>(null);
+  const [programSetup, setProgramSetup] = useState<SituationProgramId | null>(startProgram ?? null);
+  const steps = program ? buildSituationSteps(program, seatedMeditation)
+    : seated ? buildSeatedSteps(asanaId, seatedMeditation) : buildTodaySteps(asanaId);
   // -1: not started; steps.length: all done
   const [index, setIndex] = useState(-1);
   const [announcing, setAnnouncing] = useState(false);
   // Phones only let a sound player start from a tap. 数息観 uses its own player, so it is unlocked by the 始める tap
   // (played silently and paused) and handed to the 数息観 step minutes later.
   const susokuAudio = useRef<HTMLAudioElement | null>(null);
-  const start = (seatedMode = false) => {
+  const start = (seatedMode = false, programMode: SituationProgramId | null = null) => {
     setSeated(seatedMode);
+    setProgram(programMode);
     unlockAudioContext();
     try {
       const audio = new Audio(SUSOKUKAN_AUDIO);
@@ -68,7 +76,9 @@ export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome,
     if (recorded.current.has(from)) return; // a repeated completion never records twice
     recorded.current.add(from);
     const done = steps[from];
-    const type: RecordedType | null = done.kind === 'asana' ? 'asana' : done.kind === 'breath' ? 'pranayama' : done.kind === 'meditation' ? 'dhyana' : null;
+    const type: RecordedType | null = done.kind === 'asana' ? 'asana'
+      : done.kind === 'breath' || done.kind === 'quiet-box' ? 'pranayama'
+      : done.kind === 'meditation' || done.kind === 'quiet-susokukan' ? 'dhyana' : null;
     if (type) {
       const minutes = done.kind === 'asana' ? Math.max(1, Math.round(asanaActualSec(done.id) / 60)) : parseInt(done.minutesLabel.replace(/[^0-9]/g, ''), 10) || 1;
       void recordPractice(auth, { type, name: done.kind === 'asana' ? getCatalogEntry(done.id)?.nameJa ?? done.label : done.label, durationMin: minutes });
@@ -82,6 +92,50 @@ export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome,
     setAnnouncing(true);
     setIndex(next);
   };
+
+  if (index === -1 && programSetup) {
+    const info = SITUATION_PROGRAMS.find((x) => x.id === programSetup)!;
+    const programSteps = buildSituationSteps(programSetup, seatedMeditation);
+    return (
+      <div className="page-shell today-practice-shell">
+        <section className="panel today-practice-intro" data-testid={`situation-setup-${programSetup}`}>
+          <span className="top-today-kicker">{info.label}</span>
+          <h1 className="top-today-title">{info.place}</h1>
+          <ol className="today-practice-list">
+            {programSteps.map((s2, i) => {
+              const mudraId = situationMudraId(s2);
+              const mudra = mudraId ? getMudra(mudraId) : null;
+              return (
+                <li key={s2.id}>
+                  <span className="today-practice-num">{i + 1}</span>
+                  <span className="today-practice-label">{s2.label}{mudra ? `（${mudra.nameJa}）` : ''}</span>
+                  <span className="today-practice-min">{s2.minutesLabel}</span>
+                </li>
+              );
+            })}
+          </ol>
+          {programSetup === 'stage' && (
+            <fieldset className="train-yoga-choice">
+              <legend>瞑想を選ぶ</legend>
+              {SEATED_MEDITATIONS.map((m) => (
+                <label key={m.id} className={seatedMeditation === m.id ? 'is-active' : ''}>
+                  <input type="radio" name="situation-meditation" value={m.id} checked={seatedMeditation === m.id} onChange={() => setSeatedMeditation(m.id)} />
+                  {m.nameJa}
+                </label>
+              ))}
+            </fieldset>
+          )}
+          <button type="button" className="primary-button top-today-start" data-testid="situation-start" onClick={() => start(false, programSetup)}>始める</button>
+          <p className="today-practice-note">{info.note}</p>
+          <p className="today-practice-note">
+            時間がなければ「とばす」で先に進めます。息を止めるのが苦しいときや、気分が悪いときはやめてください。
+            胸の痛み、強い息切れ、めまいが続くときは実践をやめ、医師に相談してください。
+          </p>
+        </section>
+        <button type="button" className="text-link-button today-practice-back" onClick={() => { setProgramSetup(null); onBackHome(); }}>戻る</button>
+      </div>
+    );
+  }
 
   if (index === -1 && seatedSetup) {
     const seatedSteps = buildSeatedSteps(asanaId, seatedMeditation);
@@ -169,7 +223,7 @@ export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome,
           <button type="button" className="ghost-button" onClick={onBackHome}>やめる</button>
         </div>
       </div>
-      {!(announcing && step.nextAudioKey) && <MudraHint step={step} />}
+      {!(announcing && step.nextAudioKey) && <MudraHint step={step} program={program} />}
       {announcing && step.nextAudioKey ? (
         <Announce key={`announce-${index}`} audioKey={step.nextAudioKey} onDone={() => setAnnouncing(false)} />
       ) : (
@@ -193,16 +247,23 @@ function MeditationCueStep({ id, onComplete }: { id: string; onComplete: () => v
 }
 
 /** 手の形を添えたい人への紹介。添えなくてもよい。 */
-function MudraHint({ step }: { step: TodayStep }) {
-  const mudra = getMudra(todayMudraId(step));
+function MudraHint({ step, program }: { step: TodayStep; program?: SituationProgramId | null }) {
+  const mudra = getMudra(program ? situationMudraId(step) : todayMudraId(step));
   if (!mudra) return null;
+  // ナディー・ショーダナの鼻孔の切替、ブラーマリーの顔に添える手は、その呼吸法のやり方そのもの。
+  // 「添えなくてもよい」ものと混ぜない。
+  const partOfPractice = step.id === 'anuloma-viloma' || step.id === 'brahmari';
   return (
     <aside className="today-practice-mudra" data-testid="today-practice-mudra">
       <img src={mudra.image} alt="" width={1200} height={800} />
       <div>
-        <strong>手の形を添えるなら：{mudra.nameJa}</strong>
+        <strong>{partOfPractice ? `この呼吸法で使う手の形：${mudra.nameJa}` : `手の形を添えるなら：${mudra.nameJa}`}</strong>
         <p>{mudra.shape}</p>
-        <small>添えなくてもかまいません。指に力を入れず、痛みやしびれがあればほどきます。</small>
+        <small>
+          {partOfPractice
+            ? '指に力を入れず、痛みやしびれがあればほどきます。'
+            : '添えなくてもかまいません。指に力を入れず、痛みやしびれがあればほどきます。'}
+        </small>
       </div>
     </aside>
   );
@@ -212,6 +273,8 @@ function StepRunner({ step, susokuAudio, onComplete }: { step: TodayStep; susoku
   if (step.kind === 'breath') {
     return <section className="panel today-practice-step" data-testid={`today-step-${step.id}`}><BreathworkExperience entryId={step.id} onComplete={onComplete} /></section>;
   }
+  if (step.kind === 'quiet-box') return <QuietBoxStep onComplete={onComplete} />;
+  if (step.kind === 'quiet-susokukan') return <QuietSusokukanStep onComplete={onComplete} />;
   if (step.kind === 'toe') return <ToeCourseRunner course={TRAIN_TOE_COURSE} testId="today-step-toe-train" onComplete={onComplete} />;
   if (step.kind === 'meditation' && step.id !== 'susokukan-5min') return <MeditationCueStep id={step.id} onComplete={onComplete} />;
   if (step.kind === 'meditation') return <SusokukanStep audio={susokuAudio} onComplete={onComplete} />;
