@@ -27,3 +27,21 @@ test('ムドラの出典はhttpsで、公開しない「編集注」と効果の
   const claims = JSON.stringify(MUDRAS.map((m) => [m.publicDescription, m.benefits.map((b) => b.text)]));
   assert.doesNotMatch(claims, /治る|治す|治ります|改善します|効きます|予防できます/);
 });
+
+test('every mudra is tagged with at least one situation, and the stage tiers stay apart', () => {
+  for (const m of MUDRAS) {
+    assert.ok(m.uses.length > 0, `${m.nameJa} に uses がない`);
+  }
+  // 「大事な本番前に」は、教材に作用の記載があるものだけ。伝統的用途どまりのものは別の欄。
+  const stage = MUDRAS.filter((m) => m.uses.includes('stage')).map((m) => m.id).sort();
+  assert.deepEqual(stage, ['adi', 'dhyana', 'jnana', 'nasagra', 'shanmukhi'].sort());
+  const traditional = MUDRAS.filter((m) => m.uses.includes('stage-traditional')).map((m) => m.id).sort();
+  assert.deepEqual(traditional, ['shunya', 'vayu', 'vyana'].sort());
+  // 同じムドラが両方の欄に出ないこと
+  for (const m of MUDRAS) {
+    assert.ok(!(m.uses.includes('stage') && m.uses.includes('stage-traditional')), `${m.nameJa} が両方の欄にいる`);
+  }
+  // 静かな場所は、音も見た目も目立たないものだけ。鼻や顔に手をやるものは入れない。
+  const quiet = MUDRAS.filter((m) => m.uses.includes('quiet')).map((m) => m.id).sort();
+  assert.deepEqual(quiet, ['adi', 'chin'].sort());
+});
