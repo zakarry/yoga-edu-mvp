@@ -59,8 +59,8 @@ export function RegisterForm({ title, subtitle, sections, onSubmit }: RegisterFo
         </div>
         {submitted && (
           <div className="status-card soft-green">
-            <strong>登録内容をこの画面に反映しました</strong>
-            <p>一覧・地図・おすすめにすぐ表示されます。まだ保存する仕組みがないため、ページを閉じると消えます。</p>
+            <strong>内容を送りました</strong>
+            <p>保存した結果は、この下か次の画面に出ます。</p>
           </div>
         )}
       </section>
@@ -77,7 +77,7 @@ export function RegisterForm({ title, subtitle, sections, onSubmit }: RegisterFo
       ))}
 
       <div className="cta-bar">
-        <button type="submit" className="primary-button">登録内容を反映する</button>
+        <button type="submit" className="primary-button">登録を申請する</button>
       </div>
     </form>
   );

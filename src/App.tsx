@@ -50,6 +50,7 @@ import { ToeYogaPage } from './components/ToeYogaPage';
 import { SPORTS_YOGA_PAGES } from './data/sportsYoga';
 import { BM5AdminPage } from './components/BM5AdminPage';
 import AdminDashboardPage from './components/AdminDashboardPage';
+import { ListingModerationPage } from './components/ListingModerationPage';
 import { useAuth, getLastAuthEvent } from './lib/auth';
 import { getDictionaryAccess } from './lib/dictionaryAccess';
 import { ConsentGate } from './components/ConsentGate';
@@ -62,6 +63,7 @@ import { MeditationExperience } from './components/MeditationExperience';
 import { SuryaNamaskarExperience } from './components/SuryaNamaskarExperience';
 import { getActiveSequences } from './lib/sequenceCatalog';
 import { saveDiagnosis, getDiagnosisHistory, type DiagnosisRecord } from './services/diagnosisService';
+import { submitListing } from './services/directoryService';
 import { toStorableDiagnosisInput } from './lib/healthData';
 import { explainScores, SCORE_GROW_HINTS } from './lib/scoreExplain';
 import { recordConsentEvent, hasConsentDecision } from './lib/consentService';
@@ -77,7 +79,7 @@ import { PracticePickPage } from './components/PracticePickPage';
 import { getCatalogEntry } from './lib/poseCatalog';
 import { SavedRecordsManager } from './components/SavedRecordsManager';
 
-type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga' | 'today-practice' | 'practice-pick-asana' | 'practice-pick-breath' | 'single-asana' | 'mudra' | 'bandha' | 'toe-yoga';
+type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'listing-moderation' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga' | 'today-practice' | 'practice-pick-asana' | 'practice-pick-breath' | 'single-asana' | 'mudra' | 'bandha' | 'toe-yoga';
 
 type FilterType = SearchItem['type'] | 'all';
 
@@ -1011,6 +1013,23 @@ function buildResult(input: StudentDiagnosisInput, items: SearchItem[]): Diagnos
   };
 }
 
+/** 登録を保存したあとに出す画面。保存と公開は別であることを、ここではっきり書く。 */
+function ListingSubmitted({ name, onBackHome }: { name: string; onBackHome: () => void }) {
+  return (
+    <div className="page-shell" data-testid="listing-submitted">
+      <h2>登録を受け付けました</h2>
+      <p>「{name}」の内容を保存しました。</p>
+      <p>
+        内容を確認してから公開します。公開されるまでは、一覧・地図・おすすめには出ません。
+        公開前でも、ご自身の登録は残っています。
+      </p>
+      <div className="hero-actions wrap">
+        <button type="button" className="primary-button" onClick={onBackHome}>ホームに戻る</button>
+      </div>
+    </div>
+  );
+}
+
 function buildTeacherFromForm(values: Record<string, string | string[]>): Teacher {
   const area = asString(values.activityRegion) || '渋谷';
   const coords = getCoordinates(area);
@@ -1246,6 +1265,8 @@ export default function App() {
     bandha: 'bandha',
     toe: 'toe-yoga',
     train: 'today-practice',
+    listing: 'listing-select',
+    moderation: 'listing-moderation',
   };
 
   // 画面ごとのURL。ENTRY_PAGE_MAP の先に書いてあるキーを、その画面の代表のURLにする
@@ -1492,6 +1513,22 @@ export default function App() {
   // 電車yoga: 今日の実践の画面を、座ったままの組み立て（足指yoga → 呼吸 → 瞑想）から開く。
   const [todaySeated, setTodaySeated] = useState(false);
   const openTrainYoga = () => { setTodaySeated(true); moveTo('today-practice'); };
+
+  // 掲載の登録。保存できたら「審査中」を出す。公開は管理者が切り替える。
+  const [listingSubmit, setListingSubmit] = useState<{ state: 'idle' | 'saving' | 'done' | 'error'; message: string }>({ state: 'idle', message: '' });
+  const submitListingFromForm = async (item: SearchItem) => {
+    if (!auth.user) {
+      setListingSubmit({ state: 'error', message: '掲載の登録にはログインが必要です。ログインしてから、もう一度お試しください。' });
+      return;
+    }
+    setListingSubmit({ state: 'saving', message: '' });
+    const result = await submitListing(item, auth.user.id);
+    if (result.error) {
+      setListingSubmit({ state: 'error', message: `保存できませんでした：${result.error}` });
+      return;
+    }
+    setListingSubmit({ state: 'done', message: item.name });
+  };
 
   // 画面が変わったらアドレスバーも変える。共有したURLで同じ画面が開き、履歴の「戻る」もそのまま使える。
   useEffect(() => {
@@ -2067,16 +2104,52 @@ export default function App() {
         )}
 
         {page === 'teacher-register' && (
-          <RegisterForm title="先生登録ページ" subtitle="先生プロフィールを登録し、一覧とおすすめに反映します。" sections={teacherSections} onSubmit={(values) => { setTeacherList((prev) => [buildTeacherFromForm(values), ...prev]); moveTo('search'); setSearchType('teacher'); }} />
+          <>
+            {listingSubmit.state === 'done' ? (
+              <ListingSubmitted name={listingSubmit.message} onBackHome={() => { setListingSubmit({ state: 'idle', message: '' }); moveTo('home'); }} />
+            ) : (
+              <>
+                {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
+                <RegisterForm title="先生登録ページ" subtitle="先生プロフィールを登録します。内容を確認してから公開します。" sections={teacherSections} onSubmit={(values) => { void submitListingFromForm(buildTeacherFromForm(values)); }} />
+              </>
+            )}
+          </>
         )}
         {page === 'school-register' && (
-          <RegisterForm title="スクール登録ページ" subtitle="スクール情報を登録し、スクール最優先の推薦導線に反映します。" sections={schoolSections} onSubmit={(values) => { setSchoolList((prev) => [buildSchoolFromForm(values), ...prev]); moveTo('search'); setSearchType('school'); }} />
+          <>
+            {listingSubmit.state === 'done' ? (
+              <ListingSubmitted name={listingSubmit.message} onBackHome={() => { setListingSubmit({ state: 'idle', message: '' }); moveTo('home'); }} />
+            ) : (
+              <>
+                {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
+                <RegisterForm title="スクール登録ページ" subtitle="スクール情報を登録します。内容を確認してから公開します。" sections={schoolSections} onSubmit={(values) => { void submitListingFromForm(buildSchoolFromForm(values)); }} />
+              </>
+            )}
+          </>
         )}
         {page === 'event-register' && (
-          <RegisterForm title="イベント登録ページ" subtitle="イベント情報を登録し、体験導線・説明会導線として掲載します。" sections={eventSections} onSubmit={(values) => { setEventList((prev) => [buildEventFromForm(values), ...prev]); moveTo('search'); setSearchType('event'); }} />
+          <>
+            {listingSubmit.state === 'done' ? (
+              <ListingSubmitted name={listingSubmit.message} onBackHome={() => { setListingSubmit({ state: 'idle', message: '' }); moveTo('home'); }} />
+            ) : (
+              <>
+                {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
+                <RegisterForm title="イベント登録ページ" subtitle="イベント情報を登録します。内容を確認してから公開します。" sections={eventSections} onSubmit={(values) => { void submitListingFromForm(buildEventFromForm(values)); }} />
+              </>
+            )}
+          </>
         )}
         {page === 'club-register' && (
-          <RegisterForm title="ヨガクラブ登録ページ" subtitle="コミュニティ情報を登録し、仲間と続けたい生徒に訴求します。" sections={clubSections} onSubmit={(values) => { setClubList((prev) => [buildClubFromForm(values), ...prev]); moveTo('search'); setSearchType('club'); }} />
+          <>
+            {listingSubmit.state === 'done' ? (
+              <ListingSubmitted name={listingSubmit.message} onBackHome={() => { setListingSubmit({ state: 'idle', message: '' }); moveTo('home'); }} />
+            ) : (
+              <>
+                {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
+                <RegisterForm title="ヨガクラブ登録ページ" subtitle="クラブ情報を登録します。内容を確認してから公開します。" sections={clubSections} onSubmit={(values) => { void submitListingFromForm(buildClubFromForm(values)); }} />
+              </>
+            )}
+          </>
         )}
         {page === 'pro-yoga' && <ProYogaPage onStartDiagnosis={() => moveTo('diagnosis')} onBackHome={() => moveTo('home')} onOpenDrill={() => moveTo('pro-drill')} />}
         {page === 'pro-drill' && <ProDrillPage onBackHome={() => moveTo('home')} />}
@@ -2496,7 +2569,12 @@ export default function App() {
           <BM5AdminPage onBackHome={() => moveTo('home')} />
         )}
         {page === 'admin' && (
-          <AdminDashboardPage onBackHome={() => moveTo('home')} />
+          <AdminDashboardPage onBackHome={() => moveTo('home')} onOpenListingModeration={() => moveTo('listing-moderation')} />
+        )}
+        {page === 'listing-moderation' && (
+          auth.profile?.is_admin || auth.profile?.is_super_admin
+            ? <ListingModerationPage onBackHome={() => moveTo('home')} />
+            : <div className="page-shell"><p>このページは管理者だけが開けます。</p></div>
         )}
       </main>
 
