@@ -10995,6 +10995,12 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 .top-other-button { min-height: 52px; padding: 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--paper); color: var(--navy); font-weight: 600; text-align: left; cursor: pointer; }
 .top-first-learn { margin-top: 16px; }
 .top-first-list { margin: 8px 0 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 6px; line-height: 1.6; }
+.top-guest-grid { display: grid; gap: 14px; }
+.top-guest-compare .top-guest-head { margin: 0 0 6px; font-size: 0.95rem; font-weight: 700; line-height: 1.4; }
+.top-guest-grid ul { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; font-size: 0.9rem; }
+.top-guest-note { margin: 12px 0; font-size: 0.85rem; color: var(--muted, #64748b); }
+@media (min-width: 720px) { .top-guest-grid { grid-template-columns: 1fr 1fr; gap: 20px; } }
+
 .top-first-links { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 12px; }
 .top-first-links .text-link-button { min-height: 44px; }
 .mobile-menu-group { display: block; margin: 14px 0 4px; font-size: 0.78rem; font-weight: 700; color: var(--muted); }
