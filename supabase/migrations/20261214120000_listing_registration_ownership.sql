@@ -103,3 +103,10 @@ begin
          using (public.is_listing_admin()) with check (public.is_listing_admin())', t);
   end loop;
 end $$;
+
+-- 6. 表そのものの権限。許可（RLS）だけでは足りず、これが無いと INSERT が拒否される。
+--    どの行を触れるかは 4・5 が決める。未ログイン（anon）は読み取りのみのまま。削除は誰にも与えない。
+grant insert, update on public.teachers to authenticated;
+grant insert, update on public.schools  to authenticated;
+grant insert, update on public.events   to authenticated;
+grant insert, update on public.clubs    to authenticated;
