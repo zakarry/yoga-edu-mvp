@@ -110,6 +110,28 @@ const SUKSHMA_LINES: Array<[string, string]> = [
   ['voice-sukshma-5', '息を吸いながら肩を持ち上げ、はきながら、ストンと下ろします。'],
 ];
 
+/**
+ * 微細な運動の図。SUKSHMA_LINES と同じ順で、1行につき1枚。
+ * 図に文字は入っていない（説明文は画面側に出る）。すべて1200×800。
+ */
+export const SUKSHMA_IMAGES = [
+  '/sukshma/1-toes.webp',
+  '/sukshma/2-ankles.webp',
+  '/sukshma/3-hands.webp',
+  '/sukshma/4-wrists.webp',
+  '/sukshma/5-shoulders.webp',
+];
+
+/** いま流れている案内（とそのあとの無音）に合う図。始まりの案内では、まだ出さない。 */
+export function sukshmaImageForCue(cueId: string | null | undefined): string | null {
+  if (!cueId) return null;
+  if (cueId === 'sukshma-end') return SUKSHMA_IMAGES[SUKSHMA_IMAGES.length - 1];
+  const m = /^sukshma-(?:gap-)?(\d+)$/.exec(cueId);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return n >= 1 && n <= SUKSHMA_IMAGES.length ? SUKSHMA_IMAGES[n - 1] : null;
+}
+
 /** 微細な運動: each line, then time to do it in silence. About one minute in all. */
 export function buildSukshmaCues(): PracticeCue[] {
   const cues: PracticeCue[] = [

@@ -9,7 +9,7 @@ import { recordPractice, saveAsanaAnswer, canRememberTaste, type RecordedType } 
 import { asanaActualSec, asanaMinutesLabel, type AsanaAnswer, type AsanaTaste } from '../lib/todayPractice';
 import { SusokukanSession, type SusokukanState, SUSOKUKAN_TOTAL_SEC, SUSOKUKAN_AUDIO } from '../lib/susokukanSession';
 import { QuietBoxStep, QuietSusokukanStep } from './QuietStep';
-import { buildSeatedSteps, buildSituationSteps, buildSukshmaCues, buildTodaySteps, situationMudraId, todayMudraId, SEATED_MEDITATIONS, SITUATION_PROGRAMS, TODAY_NEXT_TEXT, type SeatedMeditationId, type SituationProgramId, type TodayStep } from '../lib/todayPractice';
+import { buildSeatedSteps, buildSituationSteps, buildSukshmaCues, buildTodaySteps, situationMudraId, sukshmaImageForCue, todayMudraId, SEATED_MEDITATIONS, SITUATION_PROGRAMS, TODAY_NEXT_TEXT, type SeatedMeditationId, type SituationProgramId, type TodayStep } from '../lib/todayPractice';
 import { getMeditationEntry } from '../lib/meditationCatalog';
 import { buildMeditationCues } from '../lib/meditationCueBuilder';
 import { TRAIN_TOE_COURSE } from '../data/toeYoga';
@@ -299,10 +299,13 @@ function CueStep({ step, onComplete }: { step: TodayStep; onComplete: () => void
   const cues = entry ? buildAsanaCues(entry, entry.defaultDurationMin) : buildSukshmaCues();
   const total = entry ? entry.defaultDurationMin * 60 : undefined;
   // The countdown shows how long the guide really takes (立ち木のポーズ runs longer than its catalog minute).
-  const { subtitle, remaining } = useRuntime(step.id, cues, total, onComplete, entry ? asanaActualSec(entry.id) : undefined);
+  const { subtitle, remaining, cueId } = useRuntime(step.id, cues, total, onComplete, entry ? asanaActualSec(entry.id) : undefined);
+  // 微細な運動は、いまの案内に合う図を出す。図に文字はないので、読み上げは字幕に任せる。
+  const sukshmaImage = entry ? null : sukshmaImageForCue(cueId);
   return (
     <section className="panel today-practice-step" data-testid={`today-step-${step.id}`}>
       {entry?.image && <img className="today-practice-image" src={entry.image} alt={entry.nameJa} />}
+      {sukshmaImage && <img className="today-practice-image" data-testid="sukshma-image" src={sukshmaImage} alt="" width={1200} height={800} />}
       {remaining !== null && <span className="today-practice-timer">{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}</span>}
       <p className="today-practice-subtitle" aria-live="polite">{subtitle}</p>
     </section>
@@ -311,6 +314,8 @@ function CueStep({ step, onComplete }: { step: TodayStep; onComplete: () => void
 
 function useRuntime(practiceId: string, cues: PracticeCue[], totalSec: number | undefined, onComplete: () => void, shownSec: number | undefined = totalSec) {
   const [subtitle, setSubtitle] = useState('');
+  // いま流れている案内。微細な運動は、これに合わせて図を切り替える。
+  const [cueId, setCueId] = useState<string | null>(null);
   const [remaining, setRemaining] = useState<number | null>(shownSec ?? null);
   const doneRef = useRef(onComplete);
   doneRef.current = onComplete;
@@ -321,7 +326,7 @@ function useRuntime(practiceId: string, cues: PracticeCue[], totalSec: number | 
     const finish = () => { if (finished) return; finished = true; doneRef.current(); };
     runtime.addListener((e: RuntimeEvent) => {
       if (e.type === 'subtitle') setSubtitle(e.subtitle ?? '');
-      else if (e.type === 'cueStart') { const c = cues[e.cueIndex ?? 0]; if (c?.type === 'voice') setSubtitle(c.displayText ?? ''); }
+      else if (e.type === 'cueStart') { const c = cues[e.cueIndex ?? 0]; if (c?.type === 'voice') setSubtitle(c.displayText ?? ''); setCueId(c?.id ?? null); }
       else if (e.type === 'complete' || (e.type === 'stateChange' && e.state === 'completed')) finish();
     });
     const started = performance.now();
@@ -329,7 +334,7 @@ function useRuntime(practiceId: string, cues: PracticeCue[], totalSec: number | 
     runtime.start({ practiceId, cues, totalDurationSec: totalSec });
     return () => { if (tick) window.clearInterval(tick); runtime.dispose(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return { subtitle, remaining };
+  return { subtitle, remaining, cueId };
 }
 
 function SusokukanStep({ audio, onComplete }: { audio: HTMLAudioElement | null; onComplete: () => void }) {

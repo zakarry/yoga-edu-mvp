@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { buildTodaySteps, buildSeatedSteps, buildSituationSteps, situationMudraId, todayMudraId, buildSukshmaCues, pickTodayAsana, SEATED_MEDITATIONS, SITUATION_PROGRAMS, TODAY_NEXT_TEXT } from '../src/lib/todayPractice';
+import { buildTodaySteps, buildSeatedSteps, buildSituationSteps, situationMudraId, sukshmaImageForCue, SUKSHMA_IMAGES, todayMudraId, buildSukshmaCues, pickTodayAsana, SEATED_MEDITATIONS, SITUATION_PROGRAMS, TODAY_NEXT_TEXT } from '../src/lib/todayPractice';
 import { getMeditationEntry } from '../src/lib/meditationCatalog';
 import { buildMeditationCues } from '../src/lib/meditationCueBuilder';
 import { TRAIN_TOE_COURSE, TRAIN_TOE_TOTAL_SEC } from '../src/data/toeYoga';
@@ -141,4 +141,21 @@ test('the situation programs keep the breath-then-meditation order and their own
   }
 
   assert.deepEqual(SITUATION_PROGRAMS.map((p) => p.id), ['stage', 'quiet']);
+});
+
+test('each sukshma line has its own figure, shown through the silence after it', () => {
+  assert.equal(SUKSHMA_IMAGES.length, 5);
+  for (const p of SUKSHMA_IMAGES) assert.ok(existsSync('public' + p), `${p} がない`);
+  // 始まりの案内では、まだ図を出さない。
+  assert.equal(sukshmaImageForCue('sukshma-start'), null);
+  assert.equal(sukshmaImageForCue('sukshma-gap-0'), null);
+  // 案内と、そのあとの無音は同じ図。
+  for (let i = 1; i <= 5; i += 1) {
+    assert.equal(sukshmaImageForCue(`sukshma-${i}`), SUKSHMA_IMAGES[i - 1]);
+    assert.equal(sukshmaImageForCue(`sukshma-gap-${i}`), SUKSHMA_IMAGES[i - 1]);
+  }
+  // 終わりの言葉では、最後の図のまま。
+  assert.equal(sukshmaImageForCue('sukshma-end'), SUKSHMA_IMAGES[4]);
+  assert.equal(sukshmaImageForCue(null), null);
+  assert.equal(sukshmaImageForCue('sukshma-6'), null);
 });
