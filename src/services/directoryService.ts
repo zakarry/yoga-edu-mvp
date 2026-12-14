@@ -173,3 +173,108 @@ export async function findTeacherRecord(legacyId: string): Promise<{ id: string;
   if (error || !data) return { id: '', error: error?.message ?? '先生が見つかりません' };
   return { id: data.id as string, error: null };
 }
+
+/** 登録フォームから届いた掲載を保存する。公開は管理者が切り替えるので、ここでは送らない。 */
+export async function submitListing(item: SearchItem, profileId: string): Promise<{ error: string | null }> {
+  if (!supabase) return { error: '現在クラウド保存を利用できません' };
+  const base = {
+    legacy_id: item.id,
+    name: item.name,
+    area: item.area,
+    description: item.description,
+    latitude: item.lat,
+    longitude: item.lng,
+    lat: item.lat,
+    lng: item.lng,
+    profile_id: profileId,
+  };
+  let row: Record<string, unknown>;
+  if (item.type === 'teacher') {
+    row = {
+      ...base,
+      target_levels: item.targetLevels,
+      specialties: item.specialties,
+      formats: item.formats,
+      certifications: item.certifications,
+      foreign_support_status: item.foreignSupportStatus,
+      languages: item.languages,
+      language_level: item.languageLevel,
+      pro_yoga_status: item.proYogaStatus,
+    };
+  } else if (item.type === 'school') {
+    row = {
+      ...base,
+      school_types: item.schoolTypes,
+      programs: item.programs,
+      strengths: item.strengths,
+      foreign_support_status: item.foreignSupportStatus,
+      languages: item.languages,
+      international_support_level: item.internationalSupportLevel,
+      pro_yoga_supported: item.proYogaSupported,
+    };
+  } else if (item.type === 'event') {
+    row = {
+      ...base,
+      event_date: item.date,
+      organizer_type: item.organizerType,
+      event_types: item.eventTypes,
+      content_tags: item.contentTags,
+      foreign_participant_status: item.foreignParticipantStatus,
+      languages: item.languages,
+      has_interpreter: item.hasInterpreter,
+      is_international_event: item.isInternationalEvent,
+    };
+  } else {
+    row = {
+      ...base,
+      club_types: item.clubTypes,
+      activities: item.activities,
+      foreign_participant_status: item.foreignParticipantStatus,
+      languages: item.languages,
+      international_exchange_available: item.internationalExchangeAvailable,
+    };
+  }
+  const { error } = await supabase.from(tableByType[item.type]).insert(row);
+  return { error: error ? error.message : null };
+}
+
+export interface PendingListing {
+  id: string;
+  type: SearchItem['type'];
+  name: string;
+  area: string;
+  description: string;
+  createdAt: string;
+}
+
+/** 公開を待っている掲載。管理者だけが読める。 */
+export async function fetchPendingListings(): Promise<{ items: PendingListing[]; error: string | null }> {
+  if (!supabase) return { items: [], error: '現在クラウド保存を利用できません' };
+  const types = ['teacher', 'school', 'event', 'club'] as const;
+  const results = await Promise.all(types.map(async (type) => {
+    const { data, error } = await supabase!
+      .from(tableByType[type])
+      .select('id, name, area, description, created_at')
+      .eq('is_published', false)
+      .order('created_at', { ascending: false });
+    return { type, data, error };
+  }));
+  const failed = results.find((result) => result.error);
+  const items = results.flatMap((result) => (result.data ?? []).map((row) => ({
+    id: row.id as string,
+    type: result.type,
+    name: row.name as string,
+    area: row.area as string,
+    description: row.description as string,
+    createdAt: row.created_at as string,
+  })));
+  items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return { items, error: failed?.error?.message ?? null };
+}
+
+/** 掲載を公開する。許可とトリガーにより、管理者以外が呼んでも公開にはならない。 */
+export async function publishListing(type: SearchItem['type'], id: string): Promise<{ error: string | null }> {
+  if (!supabase) return { error: '現在クラウド保存を利用できません' };
+  const { error } = await supabase.from(tableByType[type]).update({ is_published: true }).eq('id', id);
+  return { error: error ? error.message : null };
+}

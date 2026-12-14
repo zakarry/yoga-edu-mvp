@@ -10,11 +10,12 @@ import AdminMfaChallenge from './AdminMfaChallenge';
 
 interface Props {
   onBackHome: () => void;
+  onOpenListingModeration: () => void;
 }
 
 type MfaState = 'checking' | 'setup' | 'challenge' | 'verified';
 
-export default function AdminDashboardPage({ onBackHome }: Props) {
+export default function AdminDashboardPage({ onBackHome, onOpenListingModeration }: Props) {
   const auth = useAuth();
   const [mfaState, setMfaState] = useState<MfaState>('checking');
   const [summary, setSummary] = useState<AdminSummary | null>(null);
@@ -148,6 +149,10 @@ export default function AdminDashboardPage({ onBackHome }: Props) {
             <button className="ghost-button" onClick={() => { setError(null); Promise.all([loadSummary(), loadMembers()]); }}>再読み込み</button>
           </div>
         )}
+
+        <div style={{ marginBottom: 20 }}>
+          <button className="secondary-button" onClick={onOpenListingModeration}>掲載の申請を見る</button>
+        </div>
 
         {loading && !summary ? (
           <div style={{ padding: 40, textAlign: 'center', color: '#667' }}>読み込み中…</div>
