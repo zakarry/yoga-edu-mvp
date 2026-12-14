@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { buildTodaySteps, buildSeatedSteps, todayMudraId, buildSukshmaCues, pickTodayAsana, SEATED_MEDITATIONS, TODAY_NEXT_TEXT } from '../src/lib/todayPractice';
+import { buildTodaySteps, buildSeatedSteps, buildSituationSteps, situationMudraId, todayMudraId, buildSukshmaCues, pickTodayAsana, SEATED_MEDITATIONS, SITUATION_PROGRAMS, TODAY_NEXT_TEXT } from '../src/lib/todayPractice';
 import { getMeditationEntry } from '../src/lib/meditationCatalog';
 import { buildMeditationCues } from '../src/lib/meditationCueBuilder';
 import { TRAIN_TOE_COURSE, TRAIN_TOE_TOTAL_SEC } from '../src/data/toeYoga';
@@ -115,4 +115,30 @@ test('足指yogaの電車コースは4つで合計60秒、図があり、根拠�
   for (const p of TRAIN_TOE_COURSE.parts) assert.ok(p.title && p.how && p.practiceId, p.title);
   assert.match(TRAIN_TOE_COURSE.basis, /検証した試験は、本資料の根拠に含まれない/);
   assert.match(TRAIN_TOE_COURSE.standing, /手すり/);
+});
+
+test('the situation programs keep the breath-then-meditation order and their own hand positions', () => {
+  // 大事な本番前（楽屋など）: 呼吸2つ → 瞑想。
+  const stage = buildSituationSteps('stage');
+  assert.deepEqual(stage.map((s) => s.id), ['anuloma-viloma', 'brahmari', 'susokukan-5min']);
+  assert.equal(situationMudraId(stage[0]), 'nasagra');
+  assert.equal(situationMudraId(stage[1]), 'shanmukhi');
+  assert.equal(situationMudraId(stage[2]), 'dhyana');
+
+  const stageMindful = buildSituationSteps('stage', 'mindfulness-5min');
+  assert.equal(stageMindful[2].id, 'mindfulness-5min');
+  // 「最後は、数息観の瞑想です。」の録音は数息観だけのもの。
+  assert.equal(stageMindful[2].nextAudioKey, undefined);
+
+  // 静かな場所: 音声の部品を使わない種類だけ。顔や鼻に手をやる手形は出さない。
+  const quiet = buildSituationSteps('quiet');
+  assert.deepEqual(quiet.map((s) => s.kind), ['quiet-box', 'quiet-susokukan']);
+  assert.equal(situationMudraId(quiet[0]), 'chin');
+  assert.equal(situationMudraId(quiet[1]), 'jnana');
+  for (const step of quiet) {
+    assert.notEqual(situationMudraId(step), 'nasagra');
+    assert.notEqual(situationMudraId(step), 'shanmukhi');
+  }
+
+  assert.deepEqual(SITUATION_PROGRAMS.map((p) => p.id), ['stage', 'quiet']);
 });

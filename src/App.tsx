@@ -52,6 +52,7 @@ import { BM5AdminPage } from './components/BM5AdminPage';
 import AdminDashboardPage from './components/AdminDashboardPage';
 import { ListingModerationPage } from './components/ListingModerationPage';
 import type { MudraUse } from './data/mudras';
+import type { SituationProgramId } from './lib/todayPractice';
 import { useAuth, getLastAuthEvent } from './lib/auth';
 import { getDictionaryAccess } from './lib/dictionaryAccess';
 import { ConsentGate } from './components/ConsentGate';
@@ -1510,12 +1511,14 @@ export default function App() {
   }, [page, auth.user?.id, auth.privacy?.allow_ai_memory]);
   // 「今日の実践を始める」: one continuous practice (微細な運動 → アーサナ → 完全呼吸 → Box Breathing → 数息観).
   // Without a diagnosis it still works (山のポーズ); the AI先生 「今日のヨガを始める」 opens it too.
-  const openTodayPractice = () => moveTo('today-practice');
+  const openTodayPractice = () => { setTodayProgram(null); setTodaySeated(false); moveTo('today-practice'); };
   // 電車yoga: 今日の実践の画面を、座ったままの組み立て（足指yoga → 呼吸 → 瞑想）から開く。
   const [todaySeated, setTodaySeated] = useState(false);
-  const openTrainYoga = () => { setTodaySeated(true); moveTo('today-practice'); };
+  const openTrainYoga = () => { setTodayProgram(null); setTodaySeated(true); moveTo('today-practice'); };
   // ムドラのページを、場面で絞った状態で開く。
   const [mudraInitialUse, setMudraInitialUse] = useState<MudraUse | null>(null);
+  const [todayProgram, setTodayProgram] = useState<SituationProgramId | null>(null);
+  const openSituationProgram = (p: SituationProgramId) => { setTodayProgram(p); setTodaySeated(false); moveTo('today-practice'); };
   const openMudraFor = (u: MudraUse | null) => { setMudraInitialUse(u); moveTo('mudra'); };
 
   // 掲載の登録。保存できたら「審査中」を出す。公開は管理者が切り替える。
@@ -2282,6 +2285,7 @@ export default function App() {
           <TodayPracticePage
             key={todaySeated ? 'train' : 'today'}
             startSeated={todaySeated}
+            startProgram={todayProgram}
             asanaId={todayAsana.id}
             focusLabel={todayFocus?.label}
             onBackHome={() => moveTo('home')}
@@ -2328,6 +2332,7 @@ export default function App() {
           <MudraPage
             initialMudraId={entryTarget === 'mudra' ? entrySection : null}
             initialUse={mudraInitialUse}
+            onStartProgram={openSituationProgram}
             onBackHome={() => moveTo('home')}
             onOpenBreathPick={() => moveTo('practice-pick-breath')}
             onOpenMeditation={() => moveTo('meditation')}

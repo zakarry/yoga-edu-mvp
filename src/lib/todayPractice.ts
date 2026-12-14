@@ -6,7 +6,7 @@ import { getCatalogEntry } from './poseCatalog';
  * 微細な運動 → アーサナ → 完全呼吸 → クンバカ（Box Breathing）→ 瞑想（数息観）.
  * Only the asana changes with the latest diagnosis; the order never changes.
  */
-export type TodayStepKind = 'sukshma' | 'asana' | 'breath' | 'meditation' | 'toe';
+export type TodayStepKind = 'sukshma' | 'asana' | 'breath' | 'meditation' | 'toe' | 'quiet-box' | 'quiet-susokukan';
 
 export interface TodayStep {
   kind: TodayStepKind;
@@ -162,3 +162,59 @@ export const TODAY_NEXT_TEXT: Record<string, string> = {
   'voice-today-next-box': '次は、ボックス・ブリージングです。',
   'voice-today-next-susokukan': '最後は、数息観の瞑想です。',
 };
+
+/**
+ * 場面から選ぶ短い流れ。大事な本番の前に、楽屋などで行うもの（stage）と、
+ * プレゼン前・試験前など人のいる静かな場所で行うもの（quiet）。
+ * どちらも呼吸から瞑想へ進む順番は、今日の実践と同じ。
+ */
+export type SituationProgramId = 'stage' | 'quiet';
+
+export const SITUATION_PROGRAMS: { id: SituationProgramId; label: string; place: string; note: string }[] = [
+  {
+    id: 'stage',
+    label: '大事な本番前',
+    place: '楽屋など、声を出せる場所',
+    note: 'ナディー・ショーダナで左右の鼻を切り替え、ブラーマリーのハミングで息を長く吐いてから、瞑想に入ります。ハミングの音が出ます。',
+  },
+  {
+    id: 'quiet',
+    label: '静かな場所',
+    place: 'プレゼン前・試験前など、人のいる場所',
+    note: '音声の案内は流れません。画面の表示だけで進みます。手は膝か太ももに置くだけなので、周りから目立ちません。',
+  },
+];
+
+/** 楽屋など、声を出せる場所。ナディー・ショーダナ6巡 → ブラーマリー3巡 → 瞑想。 */
+export function buildStageSteps(meditationId: SeatedMeditationId = 'susokukan-5min'): TodayStep[] {
+  const meditation: TodayStep = meditationId === 'susokukan-5min'
+    ? { kind: 'meditation', id: 'susokukan-5min', label: '瞑想（数息観）', minutesLabel: '5分', nextAudioKey: 'voice-today-next-susokukan' }
+    : { kind: 'meditation', id: 'mindfulness-5min', label: '瞑想（マインドフルネス瞑想）', minutesLabel: '5分' };
+  return [
+    { kind: 'breath', id: 'anuloma-viloma', label: 'ナディー・ショーダナ', minutesLabel: '6巡' },
+    { kind: 'breath', id: 'brahmari', label: 'ブラーマリー', minutesLabel: '3巡' },
+    meditation,
+  ];
+}
+
+/** 人のいる静かな場所。音を出さずに、クンバカ（Box Breathing）→ 数息観。 */
+export function buildQuietSteps(): TodayStep[] {
+  return [
+    { kind: 'quiet-box', id: 'quiet-box', label: 'クンバカ（Box Breathing）', minutesLabel: '4巡・約1分' },
+    { kind: 'quiet-susokukan', id: 'quiet-susokukan', label: '数息観', minutesLabel: '2分' },
+  ];
+}
+
+export function buildSituationSteps(program: SituationProgramId, meditationId: SeatedMeditationId = 'susokukan-5min'): TodayStep[] {
+  return program === 'stage' ? buildStageSteps(meditationId) : buildQuietSteps();
+}
+
+/** 場面から選ぶ流れで、各ステップに添える手の形。出典が結び付けている手形だけを出す。 */
+export function situationMudraId(step: Pick<TodayStep, 'kind' | 'id'>): string | null {
+  if (step.id === 'anuloma-viloma') return 'nasagra';
+  if (step.id === 'brahmari') return 'shanmukhi';
+  if (step.kind === 'quiet-box') return 'chin';
+  if (step.kind === 'quiet-susokukan') return 'jnana';
+  if (step.kind === 'meditation') return 'dhyana';
+  return null;
+}

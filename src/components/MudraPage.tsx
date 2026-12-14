@@ -5,6 +5,8 @@ interface MudraPageProps {
   initialMudraId?: string | null;
   /** 呼吸だけ・瞑想だけの画面から開いたとき、その場面で絞った状態にする。 */
   initialUse?: MudraUse | null;
+  /** 「大事な本番前に」「静かな場所で」から、その流れを始める。 */
+  onStartProgram?: (program: 'stage' | 'quiet') => void;
   onBackHome: () => void;
   onOpenBreathPick: () => void;
   onOpenMeditation: () => void;
@@ -29,7 +31,7 @@ function SourceLinks({ ids, note }: { ids: string[]; note?: string }) {
   );
 }
 
-export function MudraPage({ initialMudraId, initialUse, onBackHome, onOpenBreathPick, onOpenMeditation }: MudraPageProps) {
+export function MudraPage({ initialMudraId, initialUse, onStartProgram, onBackHome, onOpenBreathPick, onOpenMeditation }: MudraPageProps) {
   const [mudraId, setMudraId] = useState<string | null>(getMudra(initialMudraId)?.id ?? null);
   const [use, setUse] = useState<MudraUse | null>(initialUse ?? null);
   const shown = use ? MUDRAS.filter((m) => m.uses.includes(use)) : MUDRAS;
@@ -80,6 +82,16 @@ export function MudraPage({ initialMudraId, initialUse, onBackHome, onOpenBreath
           ))}
         </div>
         {use && <p className="mudra-use-note">{USE_FILTERS.find((f) => f.key === use)?.note}</p>}
+        {onStartProgram && (use === 'stage' || use === 'quiet') && (
+          <button
+            type="button"
+            className="secondary-button"
+            data-testid={`mudra-start-${use}`}
+            onClick={() => onStartProgram(use)}
+          >
+            {use === 'stage' ? '本番前の流れをやってみる（呼吸と瞑想、約10分）' : '静かな場所の流れをやってみる（音なし、約3分）'}
+          </button>
+        )}
         <div className="mudra-grid">
           {shown.map((m) => (
             <button
