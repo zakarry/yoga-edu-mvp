@@ -1901,6 +1901,38 @@ export default function App() {
                 </div>
               </>
             )}
+            {/* 登録の前と後で何が変わるかを、登録を勧める前に出す。中身はアプリの実際の動きに合わせてある。 */}
+            {!auth.user && (
+            <section className="panel top-guest-compare" data-testid="top-guest-compare">
+              <h2 className="top-other-title">登録しなくても、ほとんど使えます</h2>
+              <div className="top-guest-grid">
+                <div>
+                  <h3 className="top-guest-head">登録なしでできること</h3>
+                  <ul>
+                    <li>無料AI診断（結果はこの端末に残ります）</li>
+                    <li>今日の実践、電車yoga、本番前・静かな場所の流れ</li>
+                    <li>アーサナ・呼吸・瞑想・ムドラ・バンダ・足指yoga</li>
+                    <li>先生・スクール・イベントを探す</li>
+                    <li>AI先生と話す</li>
+                  </ul>
+                </div>
+                <div>
+                  <h3 className="top-guest-head">登録するとできること</h3>
+                  <ul>
+                    <li>実践の記録が残り、機種を変えても引き継げます</li>
+                    <li>診断の結果がmyYOGAカルテに残ります</li>
+                    <li>AI先生の「この実践について」の解説が読めます</li>
+                    <li>通っている先生をカルテに登録できます</li>
+                    <li>先生・スクール・イベント・クラブの掲載を申請できます</li>
+                  </ul>
+                </div>
+              </div>
+              <p className="top-guest-note">
+                登録しない場合、記録はこの端末の中だけに残ります。アプリの履歴を消したり、別の端末で開いたりすると見られなくなります。
+              </p>
+              <button type="button" className="secondary-button" data-testid="top-guest-register" onClick={() => setAuthOpenSignal((v) => v + 1)}>ログイン / 無料会員登録</button>
+            </section>
+            )}
           </div>
         )}
 
