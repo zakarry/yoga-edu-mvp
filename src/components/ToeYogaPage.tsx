@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { TOE_COMMON, TOE_COURSES, TOE_PRACTICES, getToePractice, getToeSource, toeCourseTotalSec } from '../data/toeYoga';
+import { TOE_COMMON, TOE_COMMON_SOURCE_IDS, TOE_COURSES, TOE_PRACTICES, getToePractice, getToeSource, toeCourseTotalSec } from '../data/toeYoga';
 import { ToeCourseRunner } from './ToeCourseRunner';
 import { ToeFrameViewer } from './ToeFrameViewer';
 
@@ -143,6 +143,15 @@ export function ToeYogaPage({ onBackHome, onOpenTrainYoga }: { onBackHome: () =>
           <li>{TOE_COMMON['共通の注意 3']}</li>
           <li>{TOE_COMMON['根拠の範囲']}</li>
         </ul>
+        <details className="toe-common-sources">
+          <summary>根拠の範囲で挙げた出典</summary>
+          <ul className="mudra-sources">
+            {TOE_COMMON_SOURCE_IDS.map((id) => {
+              const src = getToeSource(id);
+              return src ? <li key={id}>{id}　<a href={src.url} target="_blank" rel="noopener noreferrer">{src.title}</a>（{src.publisher}）</li> : null;
+            })}
+          </ul>
+        </details>
         <p className="mudra-about">{TOE_COMMON['教材の位置づけ']}</p>
         <p className="mudra-about">図はYoga AI用に描いた模式図です。手順を理解するためのもので、実測した形や変化量、効果を示す図ではありません。</p>
       </section>

@@ -78,26 +78,47 @@ export const TOE_SOURCES: ToeSource[] = [
     "url": "https://doi.org/10.1016/j.gaitpost.2025.110018"
   },
   {
+    "id": "T11",
+    "publisher": "Willemse Lほか／Physiotherapy Theory and Practice",
+    "title": "Plantar intrinsic foot muscle activation during functional exercises compared to isolated foot exercises in younger adults",
+    "url": "https://doi.org/10.1080/09593985.2023.2204947"
+  },
+  {
     "id": "T12",
     "publisher": "Morarji Desai National Institute of Yoga（MDNIY、インドAYUSH省）、WHO Collaborating Centre for Traditional Medicine (Yoga)",
     "title": "Yoga for Women of Reproductive Age",
     "url": "https://www.yogamdniy.nic.in/ckfinder/userfiles/files/Yoga%20for%20Women%20of%20%20Rreproductive%20Age.pdf"
   },
   {
+    "id": "T13",
+    "publisher": "Wei Zほか／上海体育学院、PLOS ONE",
+    "title": "Effect of intrinsic foot muscles training on foot function and dynamic postural balance: A systematic review and meta-analysis",
+    "url": "https://doi.org/10.1371/journal.pone.0266525"
+  },
+  {
     "id": "T14",
     "publisher": "Department of Prasuti Tantra and Stri Roga, All India Institute of Ayurveda（AYUSH省傘下）",
     "title": "Standard Operating Procedures in Preconceptional and Prenatal Care Through Ayurveda",
     "url": "https://aiia.gov.in/wp-content/uploads/2022/03/Standard-Operating-Procedures-in-Preconceptional-and-Prenatal-Care-Through-Ayurveda.pdf"
+  },
+  {
+    "id": "T15",
+    "publisher": "Jaffri AHほか／Journal of Athletic Training",
+    "title": "Evidence for Intrinsic Foot Muscle Training in Improving Foot Function: A Systematic Review and Meta-Analysis",
+    "url": "https://doi.org/10.4085/1062-6050-0162.22"
   }
 ];
 
 export const TOE_COMMON: Record<string, string> = {
   "教材の位置づけ": "MDNIYの微細運動の教育体系、NIOSとMDNIYの実践手順、医療機関の運動資料、関連する研究を照合した。資料の実施量と、本教材の短い導入案を併記する。",
-  "根拠の範囲": "足指の微細な運動には、筋活動と動かし分けの研究がある。数週間の足筋練習は姿勢安定性等も研究されている。今回の1～3分コースはその考え方を使う導入案で、全コースの効果を検証した試験ではない。転倒予防には脚力・歩行・バランス等の継続練習へつなぐ。［T06～T10］",
+  "根拠の範囲": "足指の微細な運動には、筋活動と動かし分けの研究がある。足部内在筋の練習をまとめた系統的レビューとメタアナリシスでは、内側縦アーチ、動的バランス、筋力、障害の自己報告が改善する方向の結果が示される一方、痛みの軽減については対照群より優れているとは言えないと報告されている。［T13］［T15］ 12週間の練習を機能的運動の教室に加えた試験では、最大歩行速度に群間差は出ていない。［T10］ 座位の短い練習は入り口で、つま先立ちやホッピングのような荷重のかかる動きでも、内在筋は同程度かそれ以上に働くと報告されている。［T11］ 今回の1～3分コースはその考え方を使う導入案で、全コースの効果を検証した試験ではない。転倒予防には脚力・歩行・バランス等の継続練習へつなぐ。［T06～T09］",
   "共通の注意 1": "動きは小さく始め、足指を強く握り込まない。痛みが増す、鋭く痛むときは中止する。［T05］",
   "共通の注意 2": "小指の付け根に注意を向けるときも、足の外側だけに体重を寄せない。（編集上の補足）",
   "共通の注意 3": "電車内は安定した座位を基本とする。立っている場合は手すり等を保持し、両足を接地したまま感覚の確認だけにする。（編集上の補足）"
 };
+
+/** 「このページについて」の根拠の範囲が挙げる出典。本文の［T..］から読者がたどれるようにする。 */
+export const TOE_COMMON_SOURCE_IDS = ['T06', 'T07', 'T08', 'T09', 'T10', 'T11', 'T13', 'T15'];
 
 export const TOE_PRACTICES: ToePractice[] = [
   {
