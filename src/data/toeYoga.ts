@@ -96,12 +96,6 @@ export const TOE_SOURCES: ToeSource[] = [
     "url": "https://doi.org/10.1371/journal.pone.0266525"
   },
   {
-    "id": "T14",
-    "publisher": "Department of Prasuti Tantra and Stri Roga, All India Institute of Ayurveda（AYUSH省傘下）",
-    "title": "Standard Operating Procedures in Preconceptional and Prenatal Care Through Ayurveda",
-    "url": "https://aiia.gov.in/wp-content/uploads/2022/03/Standard-Operating-Procedures-in-Preconceptional-and-Prenatal-Care-Through-Ayurveda.pdf"
-  },
-  {
     "id": "T15",
     "publisher": "Jaffri AHほか／Journal of Athletic Training",
     "title": "Evidence for Intrinsic Foot Muscle Training in Improving Foot Function: A Systematic Review and Meta-Analysis",
@@ -143,8 +137,7 @@ export const TOE_PRACTICES: ToePractice[] = [
     "publicDescription": "呼吸に合わせて5本の足指を曲げ伸ばしし、足先を動かす準備をする。",
     "sourceIds": [
       "T01",
-      "T05",
-      "T14"
+      "T05"
     ],
     "frames": [
       {
