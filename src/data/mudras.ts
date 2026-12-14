@@ -5,10 +5,14 @@
 export interface MudraSource { id: string; publisher: string; title: string; url: string }
 export interface MudraBenefit { text: string; nature: string; sourceIds: string[]; ref: string }
 export interface MudraCaution { text: string; nature: string; sourceIds: string[] }
+export type MudraUse = 'breath' | 'meditation' | 'asana' | 'stage' | 'quiet' | 'stage-traditional' | 'alone';
+
 export interface Mudra {
   id: string; no: number; nameJa: string; nameEn: string; aliases: string[];
   shape: string; practice: string; benefits: MudraBenefit[]; research: string;
   cautions: MudraCaution[]; time: string; publicDescription: string; sourceIds: string[]; image: string;
+  /** どの場面で使うか。各ムドラの手順・効用の記載だけで分けている。 */
+  uses: MudraUse[];
 }
 
 export const MUDRA_SOURCES: MudraSource[] = [
@@ -175,7 +179,8 @@ export const MUDRAS: Mudra[] = [
       "S02",
       "S03"
     ],
-    "image": "/mudra/mudra-jnana.webp"
+    "image": "/mudra/mudra-jnana.webp",
+    "uses": ["meditation", "stage"]
   },
   {
     "id": "chin",
@@ -215,7 +220,8 @@ export const MUDRAS: Mudra[] = [
     "sourceIds": [
       "S02"
     ],
-    "image": "/mudra/mudra-chin.webp"
+    "image": "/mudra/mudra-chin.webp",
+    "uses": ["breath", "meditation", "quiet"]
   },
   {
     "id": "dhyana",
@@ -266,7 +272,8 @@ export const MUDRAS: Mudra[] = [
       "S03",
       "S02"
     ],
-    "image": "/mudra/mudra-dhyana.webp"
+    "image": "/mudra/mudra-dhyana.webp",
+    "uses": ["meditation", "stage"]
   },
   {
     "id": "namaskara",
@@ -308,7 +315,8 @@ export const MUDRAS: Mudra[] = [
       "S05",
       "S06"
     ],
-    "image": "/mudra/mudra-namaskara.webp"
+    "image": "/mudra/mudra-namaskara.webp",
+    "uses": ["asana"]
   },
   {
     "id": "nasagra",
@@ -364,7 +372,8 @@ export const MUDRAS: Mudra[] = [
       "S02",
       "S07"
     ],
-    "image": "/mudra/mudra-nasagra.webp"
+    "image": "/mudra/mudra-nasagra.webp",
+    "uses": ["breath", "stage"]
   },
   {
     "id": "shanmukhi",
@@ -413,7 +422,8 @@ export const MUDRAS: Mudra[] = [
       "S03",
       "S02"
     ],
-    "image": "/mudra/mudra-shanmukhi.webp"
+    "image": "/mudra/mudra-shanmukhi.webp",
+    "uses": ["breath", "stage"]
   },
   {
     "id": "chinmaya",
@@ -456,7 +466,8 @@ export const MUDRAS: Mudra[] = [
       "S07",
       "S08"
     ],
-    "image": "/mudra/mudra-chinmaya.webp"
+    "image": "/mudra/mudra-chinmaya.webp",
+    "uses": ["breath", "meditation"]
   },
   {
     "id": "adi",
@@ -497,7 +508,8 @@ export const MUDRAS: Mudra[] = [
       "S07",
       "S08"
     ],
-    "image": "/mudra/mudra-adi.webp"
+    "image": "/mudra/mudra-adi.webp",
+    "uses": ["breath", "meditation", "stage", "quiet"]
   },
   {
     "id": "brahma",
@@ -537,7 +549,8 @@ export const MUDRAS: Mudra[] = [
     "sourceIds": [
       "S07"
     ],
-    "image": "/mudra/mudra-brahma.webp"
+    "image": "/mudra/mudra-brahma.webp",
+    "uses": ["breath", "meditation"]
   },
   {
     "id": "vayu",
@@ -587,7 +600,8 @@ export const MUDRAS: Mudra[] = [
       "S09",
       "S10"
     ],
-    "image": "/mudra/mudra-vayu.webp"
+    "image": "/mudra/mudra-vayu.webp",
+    "uses": ["alone", "stage-traditional"]
   },
   {
     "id": "surya",
@@ -637,7 +651,8 @@ export const MUDRAS: Mudra[] = [
       "S09",
       "S10"
     ],
-    "image": "/mudra/mudra-surya.webp"
+    "image": "/mudra/mudra-surya.webp",
+    "uses": ["alone"]
   },
   {
     "id": "prithvi",
@@ -686,7 +701,8 @@ export const MUDRAS: Mudra[] = [
       "S09",
       "S10"
     ],
-    "image": "/mudra/mudra-prithvi.webp"
+    "image": "/mudra/mudra-prithvi.webp",
+    "uses": ["alone"]
   },
   {
     "id": "prana",
@@ -737,7 +753,8 @@ export const MUDRAS: Mudra[] = [
       "S09",
       "S10"
     ],
-    "image": "/mudra/mudra-prana.webp"
+    "image": "/mudra/mudra-prana.webp",
+    "uses": ["alone"]
   },
   {
     "id": "varuna",
@@ -789,7 +806,8 @@ export const MUDRAS: Mudra[] = [
       "S09",
       "S10"
     ],
-    "image": "/mudra/mudra-varuna.webp"
+    "image": "/mudra/mudra-varuna.webp",
+    "uses": ["alone"]
   },
   {
     "id": "linga",
@@ -842,7 +860,8 @@ export const MUDRAS: Mudra[] = [
       "S10",
       "S11"
     ],
-    "image": "/mudra/mudra-linga.webp"
+    "image": "/mudra/mudra-linga.webp",
+    "uses": ["alone"]
   },
   {
     "id": "hridaya",
@@ -886,7 +905,8 @@ export const MUDRAS: Mudra[] = [
       "S12",
       "S17"
     ],
-    "image": "/mudra/mudra-hridaya.webp"
+    "image": "/mudra/mudra-hridaya.webp",
+    "uses": ["alone"]
   },
   {
     "id": "shunya",
@@ -939,7 +959,8 @@ export const MUDRAS: Mudra[] = [
       "S11",
       "S18"
     ],
-    "image": "/mudra/mudra-shunya.webp"
+    "image": "/mudra/mudra-shunya.webp",
+    "uses": ["alone", "stage-traditional"]
   },
   {
     "id": "apana",
@@ -988,7 +1009,8 @@ export const MUDRAS: Mudra[] = [
       "S09",
       "S11"
     ],
-    "image": "/mudra/mudra-apana.webp"
+    "image": "/mudra/mudra-apana.webp",
+    "uses": ["alone"]
   },
   {
     "id": "akasha",
@@ -1041,7 +1063,8 @@ export const MUDRAS: Mudra[] = [
       "S16",
       "S18"
     ],
-    "image": "/mudra/mudra-akasha.webp"
+    "image": "/mudra/mudra-akasha.webp",
+    "uses": ["alone"]
   },
   {
     "id": "vyana",
@@ -1090,7 +1113,8 @@ export const MUDRAS: Mudra[] = [
       "S13",
       "S16"
     ],
-    "image": "/mudra/mudra-vyana.webp"
+    "image": "/mudra/mudra-vyana.webp",
+    "uses": ["alone", "stage-traditional"]
   },
   {
     "id": "surabhi",
@@ -1139,7 +1163,8 @@ export const MUDRAS: Mudra[] = [
       "S13",
       "S14"
     ],
-    "image": "/mudra/mudra-surabhi.webp"
+    "image": "/mudra/mudra-surabhi.webp",
+    "uses": ["alone"]
   },
   {
     "id": "padma",
@@ -1188,7 +1213,8 @@ export const MUDRAS: Mudra[] = [
     "sourceIds": [
       "S15"
     ],
-    "image": "/mudra/mudra-padma.webp"
+    "image": "/mudra/mudra-padma.webp",
+    "uses": ["alone"]
   }
 ];
 

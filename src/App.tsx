@@ -51,6 +51,7 @@ import { SPORTS_YOGA_PAGES } from './data/sportsYoga';
 import { BM5AdminPage } from './components/BM5AdminPage';
 import AdminDashboardPage from './components/AdminDashboardPage';
 import { ListingModerationPage } from './components/ListingModerationPage';
+import type { MudraUse } from './data/mudras';
 import { useAuth, getLastAuthEvent } from './lib/auth';
 import { getDictionaryAccess } from './lib/dictionaryAccess';
 import { ConsentGate } from './components/ConsentGate';
@@ -1513,6 +1514,9 @@ export default function App() {
   // 電車yoga: 今日の実践の画面を、座ったままの組み立て（足指yoga → 呼吸 → 瞑想）から開く。
   const [todaySeated, setTodaySeated] = useState(false);
   const openTrainYoga = () => { setTodaySeated(true); moveTo('today-practice'); };
+  // ムドラのページを、場面で絞った状態で開く。
+  const [mudraInitialUse, setMudraInitialUse] = useState<MudraUse | null>(null);
+  const openMudraFor = (u: MudraUse | null) => { setMudraInitialUse(u); moveTo('mudra'); };
 
   // 掲載の登録。保存できたら「審査中」を出す。公開は管理者が切り替える。
   const [listingSubmit, setListingSubmit] = useState<{ state: 'idle' | 'saving' | 'done' | 'error'; message: string }>({ state: 'idle', message: '' });
@@ -2311,7 +2315,7 @@ export default function App() {
             onPickBreath={(id) => { setBreathworkEntryId(id); moveTo('breathwork-practice'); }}
             onBackHome={() => moveTo('home')}
             onOpenSurya={() => moveTo('surya-namaskar')}
-            onOpenMudra={() => moveTo('mudra')}
+            onOpenMudra={() => openMudraFor(page === 'practice-pick-breath' ? 'breath' : null)}
           />
         )}
         {page === 'toe-yoga' && (
@@ -2323,6 +2327,7 @@ export default function App() {
         {page === 'mudra' && (
           <MudraPage
             initialMudraId={entryTarget === 'mudra' ? entrySection : null}
+            initialUse={mudraInitialUse}
             onBackHome={() => moveTo('home')}
             onOpenBreathPick={() => moveTo('practice-pick-breath')}
             onOpenMeditation={() => moveTo('meditation')}
@@ -2339,6 +2344,7 @@ export default function App() {
                 <span className="eyebrow">瞑想</span>
                 <h2>瞑想ガイド</h2>
                 <p>5分間の瞑想を音声ガイド付きで実践します。静かな環境でご利用ください。</p>
+                <button type="button" className="secondary-button" data-testid="meditation-open-mudra" onClick={() => openMudraFor('meditation')}>瞑想のときに使うムドラを見る</button>
               </div>
             </section>
             <section className="panel">

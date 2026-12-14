@@ -23,6 +23,9 @@ export function PracticePickPage({ kind, onPickAsana, onPickBreath, onBackHome, 
         {kind === 'asana' && onOpenSurya && (
           <button type="button" className="secondary-button" data-testid="practice-pick-surya" onClick={onOpenSurya}>太陽礼拝（AYUSH省公認の12の動き）を見る →</button>
         )}
+        {kind === 'breath' && onOpenMudra && (
+          <button type="button" className="secondary-button" data-testid="practice-pick-mudra-breath" onClick={onOpenMudra}>呼吸と一緒に使うムドラを見る</button>
+        )}
         {kind === 'asana' && onOpenMudra && (
           <button type="button" className="secondary-button" data-testid="practice-pick-mudra" onClick={onOpenMudra}>座ったままできる手のムドラ（22種）を見る →</button>
         )}

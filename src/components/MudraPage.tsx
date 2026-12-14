@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { MUDRAS, getMudra, getMudraSource } from '../data/mudras';
+import { MUDRAS, getMudra, getMudraSource, type MudraUse } from '../data/mudras';
 
 interface MudraPageProps {
   initialMudraId?: string | null;
+  /** 呼吸だけ・瞑想だけの画面から開いたとき、その場面で絞った状態にする。 */
+  initialUse?: MudraUse | null;
   onBackHome: () => void;
   onOpenBreathPick: () => void;
   onOpenMeditation: () => void;
@@ -27,8 +29,10 @@ function SourceLinks({ ids, note }: { ids: string[]; note?: string }) {
   );
 }
 
-export function MudraPage({ initialMudraId, onBackHome, onOpenBreathPick, onOpenMeditation }: MudraPageProps) {
+export function MudraPage({ initialMudraId, initialUse, onBackHome, onOpenBreathPick, onOpenMeditation }: MudraPageProps) {
   const [mudraId, setMudraId] = useState<string | null>(getMudra(initialMudraId)?.id ?? null);
+  const [use, setUse] = useState<MudraUse | null>(initialUse ?? null);
+  const shown = use ? MUDRAS.filter((m) => m.uses.includes(use)) : MUDRAS;
   const detailRef = useRef<HTMLElement | null>(null);
   const mudra = getMudra(mudraId);
 
@@ -60,8 +64,24 @@ export function MudraPage({ initialMudraId, onBackHome, onOpenBreathPick, onOpen
 
       <section className="panel">
         <h3>ムドラを選ぶ</h3>
+        {/* 場面で絞る。分け方は各ムドラの手順・効用の記載による（下の出典欄を参照）。 */}
+        <div className="mudra-use-filter" role="group" aria-label="場面で絞る">
+          {USE_FILTERS.map((f) => (
+            <button
+              key={f.key ?? 'all'}
+              type="button"
+              className={`chip ${use === f.key ? 'is-active' : ''}`}
+              aria-pressed={use === f.key}
+              data-testid={`mudra-use-${f.key ?? 'all'}`}
+              onClick={() => setUse(f.key)}
+            >
+              {f.label}（{f.key === null ? MUDRAS.length : MUDRAS.filter((m) => m.uses.includes(f.key!)).length}）
+            </button>
+          ))}
+        </div>
+        {use && <p className="mudra-use-note">{USE_FILTERS.find((f) => f.key === use)?.note}</p>}
         <div className="mudra-grid">
-          {MUDRAS.map((m) => (
+          {shown.map((m) => (
             <button
               key={m.id}
               type="button"
@@ -161,3 +181,19 @@ export function MudraPage({ initialMudraId, onBackHome, onOpenBreathPick, onOpen
     </div>
   );
 }
+
+/**
+ * 場面の分け方。各ムドラの手順・効用に書いてあることだけで分けており、こちらで足した用途はない。
+ * stage（大事な本番前）は「教材に記載された作用」として落ち着き・集中があるもの、
+ * stage-traditional は「教育資料に記載された伝統的用途」どまりのものとして、欄を分けている。
+ */
+const USE_FILTERS: { key: MudraUse | null; label: string; note?: string }[] = [
+  { key: null, label: 'すべて' },
+  { key: 'breath', label: '呼吸と一緒に', note: 'ナーディー・ショーダナやブラーマリーなど、出典が特定の呼吸法と結び付けて書いているもの。' },
+  { key: 'meditation', label: '瞑想のときに', note: '座って行う瞑想の手形として、出典が掲載しているもの。' },
+  { key: 'asana', label: 'アーサナと一緒に', note: '太陽礼拝の姿勢として出典が示しているもの。' },
+  { key: 'stage', label: '大事な本番前に', note: '「教材に記載された作用」として、落ち着きや集中が書かれているもの。病気の治療や不安の解消を約束するものではない。' },
+  { key: 'quiet', label: '静かな場所で', note: '音を出さず、手も目立たない形のもの。プレゼン前や試験前など、人のいる場所向け。' },
+  { key: 'stage-traditional', label: '本番前（伝統的用途）', note: '緊張や不安を和らげる用途が、教育資料に伝統的用途として書かれているもの。上の「大事な本番前に」より根拠の段が一つ弱い。' },
+  { key: 'alone', label: 'それだけで行う', note: '特定の呼吸法や瞑想に結び付けた記述がなく、手形だけで行うもの。' },
+];
