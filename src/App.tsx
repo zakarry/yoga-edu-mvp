@@ -80,6 +80,7 @@ import { getBreathworkEntry } from './lib/breathworkCatalog';
 import { PracticePickPage } from './components/PracticePickPage';
 import { getCatalogEntry } from './lib/poseCatalog';
 import { SavedRecordsManager } from './components/SavedRecordsManager';
+import { metaForEntry } from './lib/pageMeta';
 
 type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'listing-moderation' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga' | 'today-practice' | 'practice-pick-asana' | 'practice-pick-breath' | 'single-asana' | 'mudra' | 'bandha' | 'toe-yoga';
 
@@ -1552,6 +1553,28 @@ export default function App() {
     if (next !== window.location.pathname + window.location.search) {
       window.history.replaceState({ ...(window.history.state ?? {}), yogaPage: page }, '', next);
     }
+
+    // 画面ごとの題名と説明文。これが無いと、検索結果ではどの画面も同じ1ページに見える。
+    const meta = metaForEntry(key);
+    document.title = meta.title;
+    const setMeta = (selector: string, attr: 'content', value: string) => {
+      const el = document.head.querySelector(selector);
+      if (el) el.setAttribute(attr, value);
+    };
+    setMeta('meta[name="description"]', 'content', meta.description);
+    setMeta('meta[property="og:title"]', 'content', meta.title);
+    setMeta('meta[property="og:description"]', 'content', meta.description);
+    setMeta('meta[name="twitter:title"]', 'content', meta.title);
+    setMeta('meta[name="twitter:description"]', 'content', meta.description);
+    const url = window.location.origin + next;
+    setMeta('meta[property="og:url"]', 'content', url);
+    let canonical = document.head.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute('href', url);
   }, [page, todaySeated, liffState.initialized]);
 
   useEffect(() => { if (page !== 'today-practice') setTodaySeated(false); }, [page]);

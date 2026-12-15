@@ -1,0 +1,9 @@
+# yogai.net
+# 個人の記録や手続きの画面は、検索結果に出す意味がないので除く。
+User-agent: *
+Allow: /
+Disallow: /?entry=karte
+Disallow: /?entry=listing
+Disallow: /?entry=moderation
+
+Sitemap: https://yogai.net/sitemap.xml
