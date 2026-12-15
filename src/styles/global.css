@@ -4580,7 +4580,9 @@ h1 {
   display: grid;
   gap: 10px;
 }
-.auth-form input {
+/* チェックボックスは除く。含めると width:100% が効いて行幅いっぱいに広がり、
+   隣の文言が押し出されて縦一列に崩れる（2026-12-15 の同意欄の不具合）。 */
+.auth-form input:not([type="checkbox"]) {
   width: 100%;
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -4715,7 +4717,9 @@ h1 {
   accent-color: var(--navy, #102542);
 }
 .auth-consent-text {
-  display: inline;
+  /* flexの子なので、これがないと文字1個分の幅まで縮んで縦一列になる。 */
+  flex: 1;
+  min-width: 0;
 }
 .auth-consent-link {
   background: none;

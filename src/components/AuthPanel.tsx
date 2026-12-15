@@ -103,6 +103,18 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
     );
   }
 
+  /**
+   * タブを押して切り替えたときは、前のタブで出たエラーを消す。
+   * 残っていると、ログインの失敗の文言が新規登録の画面に出たままになり、
+   * 登録に失敗したように見える。
+   * 登録成功後の setMode('signin') はこれを通さない（案内文を残すため）。
+   */
+  const switchMode = (next: 'signin' | 'signup') => {
+    if (next === mode) return;
+    setMode(next);
+    setError(null);
+  };
+
   const handleOAuth = async (provider: 'google' | 'apple' | 'line') => {
     setBusy(true);
     setError(null);
@@ -208,8 +220,8 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
         ) : (
           <>
             <div className="auth-tabs">
-              <button type="button" className={mode === 'signin' ? 'active' : ''} onClick={() => setMode('signin')}>ログイン</button>
-              <button type="button" className={mode === 'signup' ? 'active' : ''} onClick={() => setMode('signup')}>新規登録</button>
+              <button type="button" className={mode === 'signin' ? 'active' : ''} onClick={() => switchMode('signin')}>ログイン</button>
+              <button type="button" className={mode === 'signup' ? 'active' : ''} onClick={() => switchMode('signup')}>新規登録</button>
             </div>
             <form onSubmit={handleSubmit} className="auth-form">
               <input
