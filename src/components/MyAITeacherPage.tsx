@@ -2102,7 +2102,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
                   setStep('home');
                   if (planGateVerdict === 'REQUIRE_TODAY_CHECK') setShowTodayCheck(true);
                 }}>今日のヨガを始める</button>
-                {['肩が重い', '寝る前にゆるめたい', '呼吸だけ5分', '瞑想してみたい'].map((t) => (
+                {['肩が重い', '寝る前にゆるめたい', '呼吸だけ5分', '瞑想だけ5分'].map((t) => (
                   <button key={t} type="button" className="select-chip" onClick={() => handleSendChat(t)} disabled={chatTyping}>{t}</button>
                 ))}
               </div>
