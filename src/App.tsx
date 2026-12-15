@@ -1,6 +1,6 @@
 import { DirectoryDemoContext } from './lib/DirectoryDemoContext';
 import { visibleDirectoryItems, isDemoDirectoryItem } from './lib/directoryVisibility';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AREAS,
   Club,
@@ -17,21 +17,26 @@ import {
 import { DiagnosisForm } from './components/DiagnosisForm';
 import { CardList } from './components/CardList';
 import { MapView } from './components/MapView';
-import { DiagnosisResult, ResultPage, YogaPoseRecommendation, BoxBreathingExperience, BreathworkExperience } from './components/ResultPage';
+import type { DiagnosisResult, YogaPoseRecommendation } from './components/ResultPage';
+const ResultPage = lazy(() => import('./components/ResultPage').then((m) => ({ default: m.ResultPage })));
+const BoxBreathingExperience = lazy(() => import('./components/ResultPage').then((m) => ({ default: m.BoxBreathingExperience })));
+const BreathworkExperience = lazy(() => import('./components/ResultPage').then((m) => ({ default: m.BreathworkExperience })));
 import { resolveYogaKnowledge } from './lib/knowledgeResolver';
-import { FieldConfig, FormSectionConfig, RegisterForm } from './components/RegisterForm';
-import { ProYogaPage } from './components/ProYogaPage';
-import { ProDrillPage } from './ProDrillPage';
-import DiagnosisV2Page from './DiagnosisV2Page';
-import { SacredSitesPage } from './components/SacredSitesPage';
-import { LearnHubPage } from './components/LearnHubPage';
-import { BreathworkDictionaryPage } from './components/BreathworkDictionaryPage';
-import { DictionaryGate } from './components/DictionaryGate';
-import { StaticInfoPage } from './components/StaticInfoPage';
-import { TeacherDiagnosisPage } from './components/TeacherDiagnosisPage';
+import type { FieldConfig, FormSectionConfig } from './components/RegisterForm';
+const RegisterForm = lazy(() => import('./components/RegisterForm').then((m) => ({ default: m.RegisterForm })));
+const ProYogaPage = lazy(() => import('./components/ProYogaPage').then((m) => ({ default: m.ProYogaPage })));
+const ProDrillPage = lazy(() => import('./ProDrillPage').then((m) => ({ default: m.ProDrillPage })));
+const DiagnosisV2Page = lazy(() => import('./DiagnosisV2Page'));
+const SacredSitesPage = lazy(() => import('./components/SacredSitesPage').then((m) => ({ default: m.SacredSitesPage })));
+const LearnHubPage = lazy(() => import('./components/LearnHubPage').then((m) => ({ default: m.LearnHubPage })));
+const BreathworkDictionaryPage = lazy(() => import('./components/BreathworkDictionaryPage').then((m) => ({ default: m.BreathworkDictionaryPage })));
+const DictionaryGate = lazy(() => import('./components/DictionaryGate').then((m) => ({ default: m.DictionaryGate })));
+const StaticInfoPage = lazy(() => import('./components/StaticInfoPage').then((m) => ({ default: m.StaticInfoPage })));
+const TeacherDiagnosisPage = lazy(() => import('./components/TeacherDiagnosisPage').then((m) => ({ default: m.TeacherDiagnosisPage })));
 import { TopBackLink } from './components/TopBackLink';
 import { PageHeader } from './components/PageHeader';
-import { MyPage, type DiagnosisHistoryRecord, type WellnessScores } from './components/MyPage';
+import type { DiagnosisHistoryRecord, WellnessScores } from './components/MyPage';
+const MyPage = lazy(() => import('./components/MyPage').then((m) => ({ default: m.MyPage })));
 import { AuthPanel } from './components/AuthPanel';
 import { SuryaIntroduction } from './components/SuryaIntroduction';
 import { SuryaMemberGate } from './components/SuryaMemberGate';
@@ -41,16 +46,16 @@ import { CloudDiagnosisSection, CloudPracticeSection } from './components/MyYoga
 import { MyTeachingJourney } from './components/MyTeachingJourney';
 import { MyTeacherSection } from './components/MyTeacherSection';
 import { AITeacherMemorySection } from './components/AITeacherMemorySection';
-import { MyAITeacherPage } from './components/MyAITeacherPage';
-import { SiteMapPage } from './components/SiteMapPage';
-import { SportsYogaPage } from './components/SportsYogaPage';
-import { MudraPage } from './components/MudraPage';
-import { BandhaPage } from './components/BandhaPage';
-import { ToeYogaPage } from './components/ToeYogaPage';
+const MyAITeacherPage = lazy(() => import('./components/MyAITeacherPage').then((m) => ({ default: m.MyAITeacherPage })));
+const SiteMapPage = lazy(() => import('./components/SiteMapPage').then((m) => ({ default: m.SiteMapPage })));
+const SportsYogaPage = lazy(() => import('./components/SportsYogaPage').then((m) => ({ default: m.SportsYogaPage })));
+const MudraPage = lazy(() => import('./components/MudraPage').then((m) => ({ default: m.MudraPage })));
+const BandhaPage = lazy(() => import('./components/BandhaPage').then((m) => ({ default: m.BandhaPage })));
+const ToeYogaPage = lazy(() => import('./components/ToeYogaPage').then((m) => ({ default: m.ToeYogaPage })));
 import { SPORTS_YOGA_PAGES } from './data/sportsYoga';
-import { BM5AdminPage } from './components/BM5AdminPage';
-import AdminDashboardPage from './components/AdminDashboardPage';
-import { ListingModerationPage } from './components/ListingModerationPage';
+const BM5AdminPage = lazy(() => import('./components/BM5AdminPage').then((m) => ({ default: m.BM5AdminPage })));
+const AdminDashboardPage = lazy(() => import('./components/AdminDashboardPage'));
+const ListingModerationPage = lazy(() => import('./components/ListingModerationPage').then((m) => ({ default: m.ListingModerationPage })));
 import type { MudraUse } from './data/mudras';
 import type { SituationProgramId } from './lib/todayPractice';
 import { useAuth, getLastAuthEvent } from './lib/auth';
@@ -61,8 +66,8 @@ import { addTeacherRelationship } from './services/teacherRelationshipService';
 import { fetchDirectory } from './services/directoryService';
 import { getActiveBreathwork } from './lib/breathworkCatalog';
 import { getActiveMeditations, getMeditationEntry } from './lib/meditationCatalog';
-import { MeditationExperience } from './components/MeditationExperience';
-import { SuryaNamaskarExperience } from './components/SuryaNamaskarExperience';
+const MeditationExperience = lazy(() => import('./components/MeditationExperience').then((m) => ({ default: m.MeditationExperience })));
+const SuryaNamaskarExperience = lazy(() => import('./components/SuryaNamaskarExperience').then((m) => ({ default: m.SuryaNamaskarExperience })));
 import { getActiveSequences } from './lib/sequenceCatalog';
 import { saveDiagnosis, getDiagnosisHistory, type DiagnosisRecord } from './services/diagnosisService';
 import { submitListing } from './services/directoryService';
@@ -71,16 +76,21 @@ import { explainScores, SCORE_GROW_HINTS } from './lib/scoreExplain';
 import { recordConsentEvent, hasConsentDecision } from './lib/consentService';
 import type { PrivacySettings } from './lib/auth';
 import { DiagnosisSavePrompt, DiagnosisLoginToSaveCard } from './components/DiagnosisSavePrompt';
-import { TodayPracticePage, SingleAsanaPractice } from './components/TodayPracticePage';
+const TodayPracticePage = lazy(() => import('./components/TodayPracticePage').then((m) => ({ default: m.TodayPracticePage })));
+const SingleAsanaPractice = lazy(() => import('./components/TodayPracticePage').then((m) => ({ default: m.SingleAsanaPractice })));
 import { pickTodayAsanaWithReason, type AsanaTaste } from './lib/todayPractice';
 import { loadAsanaTaste, recordPractice } from './lib/practiceRecord';
 import { usePracticeActivity } from './lib/usePracticeActivity';
 import { PracticeDoneWatcher } from './components/PracticeDoneWatcher';
 import { getBreathworkEntry } from './lib/breathworkCatalog';
-import { PracticePickPage } from './components/PracticePickPage';
+const PracticePickPage = lazy(() => import('./components/PracticePickPage').then((m) => ({ default: m.PracticePickPage })));
 import { getCatalogEntry } from './lib/poseCatalog';
 import { SavedRecordsManager } from './components/SavedRecordsManager';
 import { metaForEntry } from './lib/pageMeta';
+
+function PageLoading() {
+  return <div className="page-loading" role="status" aria-live="polite">読み込み中…</div>;
+}
 
 type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'listing-moderation' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga' | 'today-practice' | 'practice-pick-asana' | 'practice-pick-breath' | 'single-asana' | 'mudra' | 'bandha' | 'toe-yoga';
 
@@ -1816,6 +1826,7 @@ export default function App() {
       )}
 
       <main className="main-shell">
+        <Suspense fallback={<PageLoading />}>
         {page === 'home' && (
           <div className="page-shell top-renewal">
             {/* Home answers one question: 「今日、何をする？」. Someone who has a diagnosis starts from 「あなたの今日」;
@@ -2643,6 +2654,7 @@ export default function App() {
             ? <ListingModerationPage onBackHome={() => moveTo('home')} />
             : <div className="page-shell"><p>このページは管理者だけが開けます。</p></div>
         )}
+        </Suspense>
       </main>
 
       <footer className="site-footer">

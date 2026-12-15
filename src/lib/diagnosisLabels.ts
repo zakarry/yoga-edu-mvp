@@ -1,4 +1,4 @@
-import { STYLES } from '../DiagnosisV2Page';
+import { STYLES } from './diagnosisStyles';
 
 /** Saved diagnoses keep an internal id (e.g. 'pranaSit') from the detailed diagnosis; show its Japanese name. */
 export function diagnosisResultLabel(resultType: string | null | undefined): string {

@@ -11255,3 +11255,23 @@ body:has(.today-practice-running) .site-footer { display: none; }
   color: #2f6b4f;
   font-weight: 600;
 }
+
+/* 遅延読み込み中の表示。0.35秒より速く読み込めたときは何も見せない */
+.page-loading {
+  min-height: 50vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #6b7280;
+  font-size: 0.95rem;
+  opacity: 0;
+  animation: page-loading-in 0.2s ease-out 0.35s forwards;
+}
+
+@keyframes page-loading-in {
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-loading { animation-delay: 0.35s; animation-duration: 0.01s; }
+}
