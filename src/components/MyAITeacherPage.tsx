@@ -2036,9 +2036,6 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
                 <>
                   <h2 className="ai-teacher-chat-title" lang="en">What’s up, Yogi?</h2>
                   <p className="ai-teacher-chat-lead">今日はどうしますか？</p>
-                  {practiceCount === 0 && (
-                    <p className="ai-teacher-chat-first-note">AI先生が、今日のあなたに合わせてヨガ・呼吸・瞑想を一緒に考えます。気軽に話しかけてください。下の例から選んでも大丈夫です。</p>
-                  )}
                 </>
               )}
             </div>
@@ -2105,7 +2102,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
                   setStep('home');
                   if (planGateVerdict === 'REQUIRE_TODAY_CHECK') setShowTodayCheck(true);
                 }}>今日のヨガを始める</button>
-                {['肩が重い', '寝る前にゆるめたい', '呼吸だけ5分'].map((t) => (
+                {['肩が重い', '寝る前にゆるめたい', '呼吸だけ5分', '瞑想してみたい'].map((t) => (
                   <button key={t} type="button" className="select-chip" onClick={() => handleSendChat(t)} disabled={chatTyping}>{t}</button>
                 ))}
               </div>
