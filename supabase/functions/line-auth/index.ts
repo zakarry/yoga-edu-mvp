@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { allowedOrigins, DEFAULT_REDIRECT, safeRedirect } from "./redirect.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -139,6 +140,7 @@ Deno.serve(async (req: Request) => {
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const channelId = (Deno.env.get("LINE_CHANNEL_ID") || "").trim();
   const channelSecret = (Deno.env.get("LINE_CHANNEL_SECRET") || "").trim();
+  const allowed = allowedOrigins(Deno.env.get("LINE_AUTH_EXTRA_ORIGINS"));
 
   if (!supabaseUrl || !serviceRoleKey || !anonKey || !channelId || !channelSecret) {
     console.error("line-auth: missing required env vars", {
@@ -157,7 +159,8 @@ Deno.serve(async (req: Request) => {
   try {
     // ── START (LINE Login OAuth redirect) ─────────────────
     if (path === "start" || path === "" || path === "/") {
-      const redirectTo = url.searchParams.get("redirect_to") || url.origin;
+      // 戻り先は決まったサイトだけ。それ以外は本番のトップに置き換える。
+      const redirectTo = safeRedirect(url.searchParams.get("redirect_to"), allowed);
       const state = generateState();
 
       const { error: insertError } = await adminClient
@@ -189,11 +192,11 @@ Deno.serve(async (req: Request) => {
       const lineError = url.searchParams.get("error");
 
       if (lineError) {
-        return redirectToAppWithError(url.origin, "line_auth_failed");
+        return redirectToAppWithError(DEFAULT_REDIRECT, "line_auth_failed");
       }
 
       if (!code || !state) {
-        return redirectToAppWithError(url.origin, "line_auth_failed");
+        return redirectToAppWithError(DEFAULT_REDIRECT, "line_auth_failed");
       }
 
       const { data: stateRow, error: stateError } = await adminClient
@@ -203,22 +206,25 @@ Deno.serve(async (req: Request) => {
         .maybeSingle();
 
       if (stateError || !stateRow) {
-        return redirectToAppWithError(url.origin, "line_auth_failed");
+        return redirectToAppWithError(DEFAULT_REDIRECT, "line_auth_failed");
       }
 
       if (stateRow.consumed) {
-        return redirectToAppWithError(url.origin, "line_auth_failed");
+        return redirectToAppWithError(DEFAULT_REDIRECT, "line_auth_failed");
       }
 
       const ageMs = Date.now() - new Date(stateRow.created_at).getTime();
       if (ageMs > STATE_TTL_MINUTES * 60 * 1000) {
-        return redirectToAppWithError(url.origin, "line_auth_failed");
+        return redirectToAppWithError(DEFAULT_REDIRECT, "line_auth_failed");
       }
 
       await adminClient
         .from("line_auth_states")
         .update({ consumed: true })
         .eq("id", stateRow.id);
+
+      // 保存済みの戻り先も、もう一度確かめる（この修正より前に保存された行のため）。
+      const returnTo = safeRedirect(stateRow.redirect_to, allowed);
 
       const callbackUrl = `${supabaseUrl}/functions/v1/line-auth/callback`;
       const tokenRes = await fetch(LINE_TOKEN_URL, {
@@ -235,14 +241,14 @@ Deno.serve(async (req: Request) => {
 
       if (!tokenRes.ok) {
         console.error("line-auth: LINE token exchange failed", tokenRes.status);
-        return redirectToAppWithError(stateRow.redirect_to, "line_auth_failed");
+        return redirectToAppWithError(returnTo, "line_auth_failed");
       }
 
       const tokenBody = await tokenRes.json();
       const accessToken: string | undefined = tokenBody.access_token;
 
       if (!accessToken) {
-        return redirectToAppWithError(stateRow.redirect_to, "line_auth_failed");
+        return redirectToAppWithError(returnTo, "line_auth_failed");
       }
 
       const profileRes = await fetch(LINE_PROFILE_URL, {
@@ -251,14 +257,14 @@ Deno.serve(async (req: Request) => {
 
       if (!profileRes.ok) {
         console.error("line-auth: LINE profile fetch failed", profileRes.status);
-        return redirectToAppWithError(stateRow.redirect_to, "line_auth_failed");
+        return redirectToAppWithError(returnTo, "line_auth_failed");
       }
 
       const lineProfile = await profileRes.json();
       const lineSub: string | undefined = lineProfile.sub;
 
       if (!lineSub) {
-        return redirectToAppWithError(stateRow.redirect_to, "line_auth_failed");
+        return redirectToAppWithError(returnTo, "line_auth_failed");
       }
 
       const session = await getOrCreateLineSession(
@@ -270,10 +276,10 @@ Deno.serve(async (req: Request) => {
       );
 
       if (!session) {
-        return redirectToAppWithError(stateRow.redirect_to, "line_auth_failed");
+        return redirectToAppWithError(returnTo, "line_auth_failed");
       }
 
-      const finalRedirect = new URL(stateRow.redirect_to);
+      const finalRedirect = new URL(returnTo);
       finalRedirect.hash =
         `access_token=${encodeURIComponent(session.access_token)}` +
         `&refresh_token=${encodeURIComponent(session.refresh_token)}` +
