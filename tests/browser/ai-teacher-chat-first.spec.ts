@@ -7,11 +7,16 @@ test('AI先生のアイコンから開くと、初めてでも会話だけが出
   await expect(page.getByTestId('ai-teacher-chat-focus')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'What’s up, Yogi?' })).toBeVisible();
   await expect(page.getByText('今日はどうしますか？')).toBeVisible();
-  await expect(page.locator('.ai-teacher-chat-first-note')).toBeVisible();
+  // 2026-12-16: 初回の説明3行は削除した（下の例が実物で見せるので、言葉で説明しない）。
+  await expect(page.locator('.ai-teacher-chat-first-note')).toHaveCount(0);
   await expect(page.getByText('あなたのAI先生', { exact: true })).toHaveCount(0);
   await expect(page.locator('.ai-teacher-step-nav')).toHaveCount(0);
   await expect(page.getByText('STEP 5 — 先生と対話')).toHaveCount(0);
-  await expect(page.locator('.ai-teacher-chat-chips button')).toHaveCount(4);
+  await expect(page.locator('.ai-teacher-chat-chips button')).toHaveCount(5);
+  // このページの主役は会話なので、入力欄が例より上にあること。
+  const inputY = (await page.locator('.ai-teacher-chat-input-row').boundingBox())!.y;
+  const chipsY = (await page.locator('.ai-teacher-chat-chips-under').boundingBox())!.y;
+  expect(chipsY).toBeGreaterThan(inputY);
   await expect(page.getByLabel('AI先生へのメッセージ')).toBeVisible();
 
   await page.locator('.ai-teacher-chat-chips button', { hasText: '寝る前にゆるめたい' }).click();
