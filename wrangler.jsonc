@@ -1,0 +1,18 @@
+{
+  // Cloudflare Workers に yogai.net の静的ファイルを置くための設定。
+  // ダッシュボードのWorker名と、ここの "name" は一致させる（違うとビルドが失敗する）。
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "yogai",
+  "compatibility_date": "2026-12-15",
+
+  // "main" を書かない＝自分のプログラムを一切動かさない。
+  // 静的ファイルへのリクエストは無料・無制限で、課金対象にならない。
+  "assets": {
+    "directory": "./dist/"
+  }
+
+  // not_found_handling は設定しない（未知のパスは404）。
+  // このサイトのURLは yogai.net/?entry=◯◯ の形だけで、パスは "/" しか使わないため、
+  // SPA用の書き換えは不要。いまのBolt/Netlifyも未知のパスには404を返しており、挙動を変えない。
+  // 将来パス型のURLを使うなら "not_found_handling": "single-page-application" を足す。
+}
