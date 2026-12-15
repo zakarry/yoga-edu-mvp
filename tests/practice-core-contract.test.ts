@@ -6,6 +6,7 @@ import before from './fixtures/practice-core-before-05666f4.json';
 import q05Approved from './fixtures/q05-approved-source-hashes.json';
 import { revertApprovedAiTeacherEdits } from './fixtures/approvedAiTeacherEdits';
 import { APPROVED_NEW_PRACTICE_IDS, APPROVED_NEW_BREATH, APPROVED_NEW_ASANA, revertApprovedPracticeAdditions, revertApprovedCautions, APPROVED_OUTPUT_HASHES } from './fixtures/approvedPracticeAdditions';
+import { APPROVED_IMAGE_HASHES, APPROVED_REMOVED_ASSETS, APPROVED_ADDED_ASSETS, APPROVED_POSE_CATALOG_HASH, APPROVED_OUTPUT_HASHES_IMAGE } from './fixtures/approvedImageCompression';
 import { collectPracticeOutputs, collectPracticeInventory } from '../scripts/audit-practice-core';
 import { defineAbdominalPractice, validatePracticeDefinitions, type PracticeDefinition } from '../src/lib/practiceDefinition';
 import { getBreathworkEntry } from '../src/lib/breathworkCatalog';
@@ -23,7 +24,9 @@ test('all 24 effective catalog outputs equal the pre-change main baseline, inclu
   // User-approved additions (fixtures/approvedPracticeAdditions.ts) are checked by their own tests.
   const outputs = collectPracticeOutputs().filter(row => !APPROVED_NEW_PRACTICE_IDS.includes(row.entry.id)).map(revertApprovedCautions);
   // Owner-approved output changes (fixtures/approvedPracticeAdditions.ts APPROVED_OUTPUT_HASHES) replace their baseline hash.
-  const expectedOutputs = before.outputs.map((o: { practiceId: string; sha256: string }) => ({ practiceId: o.practiceId, sha256: APPROVED_OUTPUT_HASHES[o.practiceId] ?? o.sha256 }));
+  // 画像の圧縮し直し（fixtures/approvedImageCompression.ts）で拡張子が変わった分を、
+  // 既存の承認値よりさらに優先する。
+  const expectedOutputs = before.outputs.map((o: { practiceId: string; sha256: string }) => ({ practiceId: o.practiceId, sha256: APPROVED_OUTPUT_HASHES_IMAGE[o.practiceId] ?? APPROVED_OUTPUT_HASHES[o.practiceId] ?? o.sha256 }));
   assert.deepEqual(outputs.map(row => ({ practiceId: row.entry.id, sha256: hash(JSON.stringify(row)) })), expectedOutputs);
   assert.deepEqual(JSON.parse(JSON.stringify(outputs.find(r => r.entry.id === 'abdominal-breathing'))), before.abdominal);
   assert.deepEqual(collectPracticeInventory().summary, { asana: { total: 12 + APPROVED_NEW_ASANA.total, active: 11 + APPROVED_NEW_ASANA.active }, breath: { total: 7 + APPROVED_NEW_BREATH.total, active: 6 + APPROVED_NEW_BREATH.active }, meditation: { total: 5, active: 5 } });
@@ -39,9 +42,20 @@ test('protected sources match their original or explicit Q-05 repair baseline; a
     // User-approved edits only (see fixtures/approvedAiTeacherEdits.ts); preserve the original practice source hash.
     if (path === 'src/components/MyAITeacherPage.tsx') source = revertApprovedAiTeacherEdits(source);
     source = revertApprovedPracticeAdditions(path, source);
-    assert.equal(hash(source), (q05Approved as Record<string, string>)[path] ?? expected, path);
+    // 所有者が承認した画像の圧縮し直し（fixtures/approvedImageCompression.ts）で、
+    // poseCatalog.ts の画像の拡張子だけが .png → .webp に変わった。
+    const approved = path === 'src/lib/poseCatalog.ts' ? APPROVED_POSE_CATALOG_HASH : undefined;
+    assert.equal(hash(source), (q05Approved as Record<string, string>)[path] ?? approved ?? expected, path);
   }
-  for (const [path, expected] of Object.entries(before.assetHashes)) assert.equal(hash(readFileSync(`public${path}`)), expected, path);
+  // 画像は、所有者が承認した圧縮し直し（fixtures/approvedImageCompression.ts）の分だけ
+  // 新しいハッシュに差し替える。それ以外は元の記録のまま固定する。
+  for (const [path, expected] of Object.entries(before.assetHashes)) {
+    if (APPROVED_REMOVED_ASSETS.includes(path)) continue;
+    assert.equal(hash(readFileSync(`public${path}`)), APPROVED_IMAGE_HASHES[path] ?? expected, path);
+  }
+  for (const [path, expected] of Object.entries(APPROVED_ADDED_ASSETS)) {
+    assert.equal(hash(readFileSync(`public${path}`)), expected, path);
+  }
   const inventory = collectPracticeInventory();
   assert.deepEqual(inventory.missingAssets, []);
   assert.deepEqual(inventory.sequences.map(s => ({ practiceId: s.practiceId, sha256: s.outputSha256 })), before.sequenceOutputs);
