@@ -9,7 +9,15 @@
   // 静的ファイルへのリクエストは無料・無制限で、課金対象にならない。
   "assets": {
     "directory": "./dist/"
-  }
+  },
+
+  // ブランチごとの試し公開（Worker Previews）に必要。空でよい。
+  // assets と compatibility_date は上の設定がそのまま使われる。
+  // 引き継がれないのは vars と保管領域の割り当てだが、どちらもここにはない
+  // （VITE_ の値はCloudflare側の「ビルド変数」で、この設定とは別）。
+  // これがないと `npx wrangler preview` が
+  // 「configuration is missing a `previews` block」で失敗する。
+  "previews": {}
 
   // not_found_handling は設定しない（未知のパスは404）。
   // このサイトのURLは yogai.net/?entry=◯◯ の形だけで、パスは "/" しか使わないため、
