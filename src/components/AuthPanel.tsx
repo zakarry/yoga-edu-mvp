@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useAuth, OAUTH_PROVIDERS } from '../lib/auth';
+import { useAuth, OAUTH_PROVIDERS, getLastAuthEvent } from '../lib/auth';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { recordConsent } from '../lib/consentService';
 
@@ -37,10 +37,14 @@ const OAUTH_SVGS: Record<OAuthId, React.ReactElement> = {
   ),
 };
 
+/** signin/signup に加えて、再設定の申込（reset）と、新しいパスワードの決定（newPassword）。 */
+type AuthMode = 'signin' | 'signup' | 'reset' | 'newPassword';
+
 export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNavigatePrivacy }: AuthPanelProps) {
   const auth = useAuth();
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [mode, setMode] = useState<AuthMode>('signin');
+  const [notice, setNotice] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -48,6 +52,18 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
   const [showEmailForm, setShowEmailForm] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // 案内メールのリンクから戻ってくると PASSWORD_RECOVERY が起きる。
+  // 放っておくと、ログイン済みなのに新しいパスワードを決める画面が出ず、
+  // 利用者は何をすればよいのか分からない。
+  useEffect(() => {
+    if (getLastAuthEvent() !== 'PASSWORD_RECOVERY') return;
+    setOpen(true);
+    setShowEmailForm(true);
+    setMode('newPassword');
+    setError(null);
+    setNotice('新しいパスワードをご入力ください。');
+  }, [auth]);
 
   useEffect(() => {
     if (openSignal > 0) {
@@ -109,10 +125,11 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
    * 登録に失敗したように見える。
    * 登録成功後の setMode('signin') はこれを通さない（案内文を残すため）。
    */
-  const switchMode = (next: 'signin' | 'signup') => {
+  const switchMode = (next: AuthMode) => {
     if (next === mode) return;
     setMode(next);
     setError(null);
+    setNotice(null);
   };
 
   const handleOAuth = async (provider: 'google' | 'apple' | 'line') => {
@@ -125,6 +142,44 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // 再設定の申込：メールアドレスだけを受け取り、結果にかかわらず同じ案内を出す。
+    if (mode === 'reset') {
+      setBusy(true);
+      setError(null);
+      setNotice(null);
+      const { error: err } = await auth.requestPasswordReset(email);
+      setBusy(false);
+      if (err) {
+        setError(err);
+        return;
+      }
+      setNotice(
+        'ご登録のメールアドレス宛に、パスワード再設定のご案内をお送りしました。届かない場合は、迷惑メールフォルダもご確認ください。',
+      );
+      return;
+    }
+
+    // 新しいパスワードを決める：案内メールのリンクから戻ってきた人だけが来る。
+    if (mode === 'newPassword') {
+      if (password.length < 8) {
+        setError('パスワードは8文字以上でご入力ください。');
+        return;
+      }
+      setBusy(true);
+      setError(null);
+      setNotice(null);
+      const { error: err } = await auth.setNewPassword(password);
+      setBusy(false);
+      if (err) {
+        setError(err);
+        return;
+      }
+      setPassword('');
+      setOpen(false);
+      return;
+    }
+
     if (mode === 'signup' && password.length < 8) {
       setError('パスワードは8文字以上でご入力ください。');
       return;
@@ -224,28 +279,36 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
           </button>
         ) : (
           <>
-            <div className="auth-tabs">
-              <button type="button" className={mode === 'signin' ? 'active' : ''} onClick={() => switchMode('signin')}>ログイン</button>
-              <button type="button" className={mode === 'signup' ? 'active' : ''} onClick={() => switchMode('signup')}>新規登録</button>
-            </div>
+            {(mode === 'signin' || mode === 'signup') && (
+              <div className="auth-tabs">
+                <button type="button" className={mode === 'signin' ? 'active' : ''} onClick={() => switchMode('signin')}>ログイン</button>
+                <button type="button" className={mode === 'signup' ? 'active' : ''} onClick={() => switchMode('signup')}>新規登録</button>
+              </div>
+            )}
+            {mode === 'reset' && <p className="auth-reset-lead">ご登録のメールアドレスをご入力ください。パスワード再設定のご案内をお送りします。</p>}
+            {mode === 'newPassword' && <p className="auth-reset-lead">新しいパスワードをお決めください。8文字以上で、他では使っていないものにしてください。</p>}
             <form onSubmit={handleSubmit} className="auth-form">
-              <input
-                type="email"
-                placeholder="メールアドレス"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoComplete="email"
-              />
-              <input
-                type="password"
-                placeholder="パスワード"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                minLength={mode === 'signin' ? 6 : 8}
-              />
+              {mode !== 'newPassword' && (
+                <input
+                  type="email"
+                  placeholder="メールアドレス"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  autoComplete="email"
+                />
+              )}
+              {mode !== 'reset' && (
+                <input
+                  type="password"
+                  placeholder={mode === 'newPassword' ? '新しいパスワード' : 'パスワード'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                  minLength={mode === 'signin' ? 6 : 8}
+                />
+              )}
               {mode === 'signup' && (
                 <>
                   <p className="auth-membership-notice">
@@ -267,10 +330,29 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
                   </label>
                 </>
               )}
+              {notice && <p className="auth-notice">{notice}</p>}
               {error && <p className="auth-error">{error}</p>}
               <button type="submit" className="primary-button auth-submit" disabled={busy}>
-                {busy ? '送信中…' : mode === 'signin' ? 'ログイン' : 'アカウント作成'}
+                {busy
+                  ? '送信中…'
+                  : mode === 'signin'
+                    ? 'ログイン'
+                    : mode === 'signup'
+                      ? 'アカウント作成'
+                      : mode === 'reset'
+                        ? '再設定の案内を送る'
+                        : 'このパスワードにする'}
               </button>
+              {mode === 'signin' && (
+                <button type="button" className="auth-text-link" onClick={() => switchMode('reset')}>
+                  パスワードをお忘れですか？
+                </button>
+              )}
+              {mode === 'reset' && (
+                <button type="button" className="auth-text-link" onClick={() => switchMode('signin')}>
+                  ログイン画面に戻る
+                </button>
+              )}
             </form>
           </>
         )}
