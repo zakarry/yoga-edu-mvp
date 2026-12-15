@@ -139,8 +139,13 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
     const { error: err } = await fn(email, password);
     setBusy(false);
     if (mode === 'signup') {
-      // Always the same response, whether or not the address already has an
-      // account, so this form cannot be used to discover who is registered.
+      // 本当に伝えるべき理由（弱いパスワード等）があれば、それを出す。
+      // 「登録済みのアドレス」は signUp 側で成功と同じ扱いにしてあるので、
+      // この入力欄から会員かどうかを調べることはできない。
+      if (err) {
+        setError(err);
+        return;
+      }
       setError('ご登録を受け付けました。ログイン画面からお進みください。');
       setMode('signin');
       // After successful signup, attempt to record v1.0 consent.
