@@ -54,6 +54,10 @@ interface AuthState {
   refreshConsent: () => Promise<void>;
   updateProfile: (patch: Partial<Profile>) => Promise<{ error: string | null }>;
   updatePrivacy: (patch: Partial<PrivacySettings>) => Promise<{ error: string | null }>;
+  /** 再設定の案内メールを送る。相手が会員かどうかは返さない。 */
+  requestPasswordReset: (email: string) => Promise<{ error: string | null }>;
+  /** 案内メールのリンクから戻ってきた人が、新しいパスワードを決める。 */
+  setNewPassword: (password: string) => Promise<{ error: string | null }>;
 }
 
 function noop(): never {
@@ -76,6 +80,8 @@ const initialAuthState: AuthState = {
   refreshConsent: noop,
   updateProfile: noop,
   updatePrivacy: noop,
+  requestPasswordReset: noop,
+  setNewPassword: noop,
 };
 
 let authState: AuthState = initialAuthState;
@@ -275,7 +281,57 @@ const updatePrivacy = async (patch: Partial<PrivacySettings>) => {
   return { error: error ? '設定を保存できませんでした。' : null };
 };
 
-setAuthState({ signIn, signUp, signInWithOAuth, signOut, refreshProfile, refreshConsent, updateProfile, updatePrivacy });
+/**
+ * パスワード再設定の案内メールを送る。
+ *
+ * 「そのアドレスは登録されていません」とは返さない。返すと、この入力欄から
+ * 誰が会員かを一件ずつ調べられてしまう。送れた場合も送れなかった場合も、
+ * 呼び出し側は同じ案内を出す。
+ *
+ * ただし送信の回数制限だけは伝える。会員かどうかとは無関係で、
+ * 黙っているとメールが来ない理由が本人に分からないため。
+ */
+const requestPasswordReset = async (email: string) => {
+  if (!supabase) return { error: '現在クラウド保存を利用できません' };
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin,
+  });
+  if (!error) return { error: null };
+  const code = error.code ?? '';
+  if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || error.status === 429) {
+    return {
+      error: '短時間に何度も送信されたため、受け付けを止めています。しばらく時間をおいてからお試しください。',
+    };
+  }
+  if (code === 'email_address_invalid' || code === 'validation_failed') {
+    return { error: 'メールアドレスの形式をご確認ください。' };
+  }
+  // 宛先が存在しない等は、成功と同じ扱い（会員かどうかを漏らさない）。
+  return { error: null };
+};
+
+/** 案内メールのリンクから戻ってきた人が、新しいパスワードを決める。 */
+const setNewPassword = async (password: string) => {
+  if (!supabase) return { error: '現在クラウド保存を利用できません' };
+  const { error } = await supabase.auth.updateUser({ password });
+  if (!error) return { error: null };
+  const code = error.code ?? '';
+  if (code === 'weak_password') {
+    return {
+      error:
+        'このパスワードは使えません。過去に流出したパスワードとして知られているか、簡単すぎます。別のパスワードをご入力ください。',
+    };
+  }
+  if (code === 'same_password') {
+    return { error: 'いまと同じパスワードです。別のパスワードをご入力ください。' };
+  }
+  // 案内メールのリンクには期限がある。期限切れはここに来る。
+  return {
+    error: 'パスワードを変更できませんでした。案内メールのリンクには期限があります。お手数ですが、もう一度お送りください。',
+  };
+};
+
+setAuthState({ signIn, signUp, signInWithOAuth, signOut, refreshProfile, refreshConsent, updateProfile, updatePrivacy, requestPasswordReset, setNewPassword });
 
 export function useAuth(): AuthState {
   const [, forceUpdate] = useState(0);

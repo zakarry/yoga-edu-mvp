@@ -11221,3 +11221,26 @@ body:has(.today-practice-running) .site-footer { display: none; }
 .toe-course-details summary, .toe-detail-more summary { cursor: pointer; font-weight: 700; font-size: 0.9rem; color: var(--navy); }
 .toe-course-stop { margin-top: 8px; }
 .mudra-reading-list { margin: 8px 0 0; padding-left: 1.2em; line-height: 1.8; font-size: 14px; }
+
+/* パスワード再設定（2026-12-15 追加） */
+.auth-reset-lead {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--navy-soft, #3a5a7a);
+}
+.auth-notice {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--navy, #102542);
+}
+.auth-text-link {
+  background: none;
+  border: none;
+  padding: 4px 0;
+  font-size: 13px;
+  color: var(--navy, #102542);
+  text-decoration: underline;
+  cursor: pointer;
+}
