@@ -156,17 +156,47 @@ const signIn = async (email: string, password: string) => {
   return { error: null };
 };
 
+/**
+ * 登録できなかった理由のうち、本人に伝えてよいもの。
+ *
+ * 「このアドレスは登録済み」だけは伝えない。伝えると、誰が会員かを
+ * この入力欄から外部の人が一件ずつ調べられてしまう。そこは成功と同じ扱いにする。
+ *
+ * 2026-12-15 まで、すべての失敗を成功として表示していた。そのため
+ * パスワードが流出リストに載っていて拒否された人も「受け付けました」と言われ、
+ * ログインできずに去っていた（9月以降、メールでの登録が1件も成立していなかった）。
+ */
+const SIGNUP_ERROR_MESSAGES: Record<string, string> = {
+  weak_password:
+    'このパスワードは使えません。過去に流出したパスワードとして知られているか、簡単すぎます。別のパスワードをご入力ください。',
+  email_address_invalid: 'メールアドレスの形式をご確認ください。',
+  validation_failed: '入力内容をご確認のうえ、もう一度お試しください。',
+  over_email_send_rate_limit:
+    '短時間に何度も試されたため、受け付けを止めています。しばらく時間をおいてからお試しください。',
+  over_request_rate_limit:
+    '短時間に何度も試されたため、受け付けを止めています。しばらく時間をおいてからお試しください。',
+  signup_disabled: '現在、新規登録を受け付けていません。',
+};
+
+/** 既存アドレスであることを示す符号。成功と同じ扱いにして、会員かどうかを漏らさない。 */
+const EXISTING_ACCOUNT_CODES = new Set(['user_already_exists', 'email_exists']);
+
 const signUp = async (email: string, password: string) => {
   if (!supabase) return { error: '現在クラウド保存を利用できません' };
   const { error } = await supabase.auth.signUp({ email, password });
-  if (error) {
-    // Deliberately generic: a message that varies with whether the address is
-    // already registered would let anyone enumerate accounts from this form.
-    return {
-      error: '登録を完了できませんでした。入力内容をご確認のうえ、もう一度お試しください。',
-    };
-  }
-  return { error: null };
+  if (!error) return { error: null };
+
+  const code = error.code ?? '';
+  // 既存アドレスは成功と同じ扱い（呼び出し側が「受け付けました」を出す）。
+  if (EXISTING_ACCOUNT_CODES.has(code)) return { error: null };
+
+  const known = SIGNUP_ERROR_MESSAGES[code];
+  if (known) return { error: known };
+
+  // 理由が分からないときも、成功したとは言わない。
+  return {
+    error: '登録を完了できませんでした。入力内容をご確認のうえ、もう一度お試しください。',
+  };
 };
 
 const signInWithOAuth = async (provider: OAuthProvider) => {
