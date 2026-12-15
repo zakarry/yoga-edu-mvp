@@ -32,7 +32,7 @@ export function SiteMapPage({ onNavigate, onOpenSearchWithType }: SiteMapPagePro
         { label: 'Pranayama（呼吸法）', page: 'ai-teacher' },
         { label: 'Dhyana（瞑想）', page: 'ai-teacher' },
         { label: '太陽礼拝（スーリヤ・ナマスカーラ）', page: 'surya-namaskar' },
-        { label: '目的別ヨガ（スポーツ・武道・歌）', page: 'sports-yoga' },
+        { label: 'スポーツヨガ・発声ヨガ', page: 'sports-yoga' },
         { label: 'ムドラ（手の形）22種', page: 'mudra' },
         { label: 'バンダ（3つの締め）', page: 'bandha' },
         { label: '足指yoga（3つのコースと6つの動き）', page: 'toe-yoga' },

@@ -38,8 +38,8 @@ export function SportsYogaPage({ initialSportId, onBackHome, onOpenSurya, onOpen
       <section className="hero-panel compact-hero">
         <div>
           <button className="ghost-button" onClick={onBackHome}>TOPへ戻る</button>
-          <span className="eyebrow">目的別ヨガ</span>
-          <h2>スポーツ・武道・歌のためのヨガ</h2>
+          <span className="eyebrow">スポーツヨガ・発声ヨガ</span>
+          <h2>スポーツ・武道・歌う人のためのヨガ</h2>
           <p>{SPORTS_YOGA_INTRO.lead}</p>
         </div>
       </section>

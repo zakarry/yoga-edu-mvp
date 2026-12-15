@@ -15,10 +15,11 @@ test.afterEach(async ({ page }) => {
   expect((page as unknown as { __errors: string[] }).__errors, 'ページのエラー').toEqual([]);
 });
 
-test('ホームが開き、診断・AI先生・目的別ヨガの入口がある', async ({ page }) => {
+test('ホームが開き、診断・AI先生・スポーツヨガ／発声ヨガの入口がある', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText('無料AI診断を始める').first()).toBeVisible();
-  await expect(page.getByText('目的別ヨガ').first()).toBeVisible();
+  await expect(page.getByText('スポーツヨガ').first()).toBeVisible();
+  await expect(page.getByText('発声ヨガ').first()).toBeVisible();
   await expect(page.locator('button.mbn-center')).toBeVisible();
 });
 
@@ -31,7 +32,7 @@ test('診断 → 結果：タイプ、伸ばしどころ、スコアの理由、
   await expect(page.locator('.breathing-panel').getByRole('button', { name: 'はじめる' })).toBeVisible();
 });
 
-test('目的別ヨガ：サッカーに選手の言葉と出典がある', async ({ page }) => {
+test('スポーツヨガ：サッカーに選手の言葉と出典がある', async ({ page }) => {
   await page.goto('/?entry=sports&section=soccer');
   const voice = page.locator('.sports-yoga-voice').first();
   await expect(voice).toBeVisible();
