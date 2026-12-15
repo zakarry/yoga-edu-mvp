@@ -1877,7 +1877,7 @@ export default function App() {
                     </div>
                   </div>
                   <div className="top-hero-visual" aria-hidden="true">
-                    <img className="top-hero-visual-img" src="/Codex_画像_2026年9月23日_14_53_34.png" alt="" />
+                    <img className="top-hero-visual-img" src="/hero-1672.webp" srcSet="/hero-836.webp 836w, /hero-1672.webp 1672w" sizes="(max-width: 900px) 100vw, 1000px" width={1672} height={941} alt="" fetchPriority="high" />
                     <div className="top-hero-visual-overlay" />
                   </div>
                 </section>
