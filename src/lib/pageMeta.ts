@@ -90,7 +90,7 @@ export const PAGE_META: Record<string, PageMeta> = {
   },
   sports: {
     entry: 'sports',
-    title: `目的別ヨガ｜スポーツ・武道・歌｜${SITE}`,
+    title: `スポーツヨガ・発声ヨガ｜武道・歌う人も｜${SITE}`,
     description:
       '走る・跳ぶ・組む・声を出すなど、やりたいことに合わせた練習の組み立て。種目ごとに、どこを整えると動きやすくなるかをまとめています。',
     indexable: true,

@@ -11244,3 +11244,14 @@ body:has(.today-practice-running) .site-footer { display: none; }
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* AI先生：話しかけ方の例は入力欄の下に置く（このページの主役は会話そのもの） */
+.ai-teacher-chat-chips-under {
+  margin-top: 12px;
+}
+
+.ai-teacher-chat-chips-under .ai-teacher-chip-lead {
+  border-color: #2f6b4f;
+  color: #2f6b4f;
+  font-weight: 600;
+}

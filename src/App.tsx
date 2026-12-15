@@ -1871,7 +1871,8 @@ export default function App() {
                     ] },
                     { label: 'そのほか', items: [
                       { text: 'AI先生と話す', go: moveToAITeacherChat },
-                      { text: '目的別ヨガ', go: () => moveTo('sports-yoga') },
+                      { text: 'スポーツヨガ', go: () => { setSportsYogaId(null); moveTo('sports-yoga'); } },
+                      { text: '発声ヨガ', go: () => { setSportsYogaId('singers'); moveTo('sports-yoga'); } },
                       { text: 'もう一度診断する', go: () => moveTo('diagnosis') },
                     ] },
                   ].map((group) => (
@@ -1920,7 +1921,7 @@ export default function App() {
                 </section>
                 <div className="top-first-links">
                   <button type="button" className="text-link-button" onClick={moveToAITeacherChat}>まず AI先生と話してみる</button>
-                  <button type="button" className="text-link-button" onClick={() => moveTo('sports-yoga')}>目的別ヨガ（スポーツ・武道・歌）</button>
+                  <button type="button" className="text-link-button" onClick={() => moveTo('sports-yoga')}>スポーツヨガ・発声ヨガ</button>
                 </div>
               </>
             )}
@@ -2028,7 +2029,7 @@ export default function App() {
                 <p>掲載が始まったら、ここで地域や目的から探せるようになります。それまでは、ここから始められます。</p>
                 <div className="search-empty-actions">
                   <button type="button" className="primary-button" onClick={moveToAITeacherChat}>AI先生と今日のヨガを始める</button>
-                  <button type="button" className="secondary-button" onClick={() => moveTo('sports-yoga')}>目的別ヨガ（スポーツ・武道・歌）</button>
+                  <button type="button" className="secondary-button" onClick={() => moveTo('sports-yoga')}>スポーツヨガ・発声ヨガ</button>
                   <button type="button" className="secondary-button" onClick={() => moveTo('learn')}>ヨガ図鑑・呼吸図鑑・検定</button>
                   <button type="button" className="ghost-button" onClick={() => moveTo('listing-select')}>先生・スクールの方：掲載する</button>
                 </div>
@@ -2712,7 +2713,7 @@ export default function App() {
               )}
               <span className="mobile-menu-group">始める</span>
               <button onClick={() => moveTo('diagnosis')}>AI診断</button>
-              <button onClick={() => moveTo('sports-yoga')}>目的別ヨガ</button>
+              <button onClick={() => moveTo('sports-yoga')}>スポーツヨガ・発声ヨガ</button>
               <button onClick={() => moveTo('box-breathing')}>Box Breathing（2分）</button>
               <button onClick={() => moveTo('breathing-meditation')}>呼吸＋瞑想（5分）</button>
               <span className="mobile-menu-group">学ぶ</span>
