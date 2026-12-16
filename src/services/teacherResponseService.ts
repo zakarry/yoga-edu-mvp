@@ -1426,10 +1426,22 @@ export function buildPracticeRequestResponse(
   merged.lastTeacherSuggestion = text;
   merged.lastTeacherText = text;
 
+  // 2026-12-16: 「まとめます」と言うだけで行き先が無く、会話がそこで終わっていた。
+  // 返答に実践への入口を付ける。安全に関わる返答では stripActionIfSafety が外す。
+  const plannedTypeJa = effectiveType === 'asana' ? 'アーサナ'
+    : effectiveType === 'pranayama' ? '呼吸法'
+    : effectiveType === 'dhyana' ? '瞑想'
+    : null;
+  const actionLabel = effectiveMinutes && plannedTypeJa ? `${effectiveMinutes}分の${plannedTypeJa}を始める`
+    : plannedTypeJa ? `${plannedTypeJa}から始める`
+    : effectiveMinutes ? `${effectiveMinutes}分の実践を始める`
+    : '今日のヨガを作る';
+
   return {
     text,
     responseSource: 'today_planner',
     updatedContext: merged,
+    action: { type: 'open_today_plan', label: actionLabel },
   };
 }
 

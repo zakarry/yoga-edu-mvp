@@ -932,6 +932,8 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
 
   const handlePracticeAction = useCallback((action: TeacherResponseAction) => {
     if (action.type === 'open_train_yoga') { onOpenTrainYoga?.(); return; }
+    // targetId を持たないので、下の targetId 必須の分岐より前に処理する。
+    if (action.type === 'open_today_plan') { setPracticeEntrySource('step5'); setStep('step2'); return; }
     if (!action.targetId) return;
     setPracticeEntrySource('step5');
     // handlePracticeAction body continues below
@@ -978,8 +980,6 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
       setPracticePhase('guide');
       setPosePhase('list');
       setStep('step6');
-    } else if (action.type === 'open_today_plan') {
-      setStep('step2');
     }
   }, [onOpenTrainYoga]);
 
