@@ -1,7 +1,7 @@
 import { TRAIN_YOGA_ACTION } from './trainYogaIntent';
 import type { TeacherContext } from './teacherContextService';
 import type { ConversationContext, TeacherResponse } from './teacherResponseService';
-import { buildSourceLabel, GENERAL_EXPLANATION_LABEL, type ConversationTurn } from './conversationHistory';
+import { buildSourceLabel, choiceFromPreviousQuestion, CHOICE_PRACTICE_WORDS, GENERAL_EXPLANATION_LABEL, type ConversationTurn } from './conversationHistory';
 import type { AITeacherLLMRequest, LLMKnowledgeItem, LLMPersona, LLMSessionContext } from '../types/aiTeacherLLM';
 import { fetchLLMExplanation } from './llmExplanationService';
 import { classifyIntent, resolveEntity, isConversationRepair } from './safetyAndIntent';
@@ -50,10 +50,18 @@ export async function generateConversationResponse(
     }};
   }
   const legacyIntent = classifyIntent(userMessage);
-  const intent = assessment.intent === 'prevention' ? 'prevention' : legacyIntent.startsWith('safety_') ? 'knowledge_question' : legacyIntent;
+  const pickedChoice = choiceFromPreviousQuestion(userMessage, turns);
+  const intent = pickedChoice ? 'contextual_followup'
+    : assessment.intent === 'prevention' ? 'prevention'
+    : legacyIntent.startsWith('safety_') ? 'knowledge_question'
+    : legacyIntent;
   updateConversationTrace({intent,repair:isConversationRepair(userMessage) && turns.length>=2});
   // Repairs use the same complete history and grounded retrieval path; no early LLM shortcut.
-  const knowledgeItems: LLMKnowledgeItem[] = (await retrieveConversationKnowledge(userMessage, turns)).map(sanitizeKnowledgePayload);
+  // 選択への返事のときは教材を引かない。引くと、選んだ言葉が見出し語として拾われ、
+  // 会話の続きではなく解説が返る。
+  const knowledgeItems: LLMKnowledgeItem[] = pickedChoice
+    ? []
+    : (await retrieveConversationKnowledge(userMessage, turns)).map(sanitizeKnowledgePayload);
   updateConversationTrace({ outcome:'started', knowledgeItems:knowledgeItems.length });
 
   const persona: LLMPersona = {
@@ -105,8 +113,13 @@ export async function generateConversationResponse(
       : intent === 'knowledge_question' ? GENERAL_EXPLANATION_LABEL : '';
     // 返事が「電車yoga」を案内しているときは、組み立て画面を開くボタンを付ける（ほかの実践ボタンがあるときはそちらを優先）。
     const trainAction = !metadata?.action && /電車yoga/i.test(llmResult.text) ? { ...TRAIN_YOGA_ACTION } : undefined;
+    // 実践を選んでくれたのに行き先が無いと、会話がそこで終わる。
+    const choiceAction = !metadata?.action && !trainAction && pickedChoice
+      && CHOICE_PRACTICE_WORDS.some((w: string) => pickedChoice.includes(w))
+      ? { type: 'open_today_plan' as const, label: '今日のヨガを作る' }
+      : undefined;
     return {
-      action: metadata?.action ?? trainAction,
+      action: metadata?.action ?? trainAction ?? choiceAction,
       knowledgeUsed: knowledgeItems.length > 0,
       knowledgeSource: knowledgeItems.length > 0 ? 'yoga_knowledge' : undefined,
       text: footer ? `${llmResult.text}\n\n${footer}` : llmResult.text,
