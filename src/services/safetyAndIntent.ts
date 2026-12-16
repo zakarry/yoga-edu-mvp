@@ -334,13 +334,22 @@ const PRACTICE_INTENT_KEYWORDS = [
   '短く', '短め', '長め', '時間がない',
 ];
 
+// 「瞑想してみたい」は「したい」を含まない（し・て・み・た・い）。
+// そのため利用者が自然に打つ言い方を取りこぼしていた（2026-12-16 に実機で判明）。
+// やりたい形を表す語尾をまとめて見る。
+const PRACTICE_WISH_MARKERS = ['中心', '多め', '増や', 'したい', 'してみたい', 'やりたい', 'やってみたい'];
+function wantsToPractice(text: string): boolean {
+  return PRACTICE_WISH_MARKERS.some((marker) => text.includes(marker));
+}
+
 export function isPracticeRequest(text: string): boolean {
   if (/\d+\s*分/.test(text)) return true;
   if (text.includes('今日何') || text.includes('今日やる') || text.includes('今日は何')) return true;
   if (text.includes('寝る前') || text.includes('寝るまえ')) return true;
-  if (text.includes('呼吸') && (text.includes('中心') || text.includes('多め') || text.includes('増や') || text.includes('したい') || text.includes('やりたい'))) return true;
-  if (text.includes('アーサナ') && (text.includes('中心') || text.includes('多め') || text.includes('増や') || text.includes('したい'))) return true;
-  if (text.includes('瞑想') && (text.includes('中心') || text.includes('多め') || text.includes('増や') || text.includes('したい'))) return true;
+  if (text.includes('呼吸') && wantsToPractice(text)) return true;
+  // normalizeInput は長音を消してひらがなに直すため「アーサナ」は「あさな」で届く。
+  if ((text.includes('アーサナ') || text.includes('あさな')) && wantsToPractice(text)) return true;
+  if (text.includes('瞑想') && wantsToPractice(text)) return true;
   if (text.includes('リラックス') || text.includes('やさしい') || text.includes('フロウ') || text.includes('動かしたい') || text.includes('動かす')) return true;
   if (text.includes('落ち着')) return true;
   return PRACTICE_INTENT_KEYWORDS.some((kw) => text.includes(kw));
