@@ -44,11 +44,19 @@ export function buildConversationTurns(
 // 問いの中に無い言葉（「クンバカ」など）は、これまで通り話題として扱う。
 export const CHOICE_PRACTICE_WORDS = ['ヨガ', 'アーサナ', '呼吸', '瞑想', 'ストレッチ'];
 
+// 2026-12-17 追記：当初は「問いの中に出てきた言葉を返したとき」に限っていたが、
+// 実際の人は選択肢の言葉をそのまま返さない。先生が「呼吸を整えますか？それとも休みますか？」
+// と聞いたのに対し、利用者は「ヨガ」と答えた。これを拾えず、ヨガの歴史が返っていた。
+// 直前が問いかけなら、短い返事はすべて「その問いへの答え」として扱う。
+// ただし、返事そのものが説明を求めている場合（「ヨガとは」）は知識質問のまま。
+const ASKS_FOR_EXPLANATION = /とは|について|教えて|何ですか|なんですか|意味|どういう/;
+
 export function choiceFromPreviousQuestion(userMessage: string, turns: ConversationTurn[]): string | null {
   const lastTeacher = [...turns].reverse().find((t) => t.role === 'teacher');
   if (!lastTeacher || !/[？?]/.test(lastTeacher.text)) return null;
   const said = userMessage.trim();
   if (said.length === 0 || said.length > 12) return null;
   if (/[？?]/.test(said)) return null;
-  return lastTeacher.text.includes(said) ? said : null;
+  if (ASKS_FOR_EXPLANATION.test(said)) return null;
+  return said;
 }
