@@ -434,21 +434,36 @@ export function classifyQuestionType(text: string): QuestionType {
 const POSE_NAME_PATTERNS: Array<[string, RegExp]> = [
   ['tadasana', /山のポーズ|ターダーサナ|tadasana|山のポース/i],
   ['vrksasana', /立ち木|ヴルクシャーサナ|vrksasana|木のポーズ|立ち木のポーズ/i],
-  ['uttanasana', /前屈|ウッターナーサナ|uttanasana|やさしい前屈/i],
-  ['balasana', /チャイルドポーズ|バーラーサナ|balasana|チャイルド|休息のポーズ|チャイルドのポーズ/i],
-  ['catcow', /猫と牛|キャットカウ|猫牛|cat.?cow|マジャリア|ビティラ/i],
+  // 「座って前屈」は、より広い /前屈/ より先に判定する。順番が逆だと
+  //（パシュチモッターナーサナのつもりが）立位のウッターナーサナが返っていた。
   ['paschimottanasana', /座って前屈|パスチモッターナーサナ|paschimottanasana|座.*前屈/i],
+  ['uttanasana', /前屈|ウッターナーサナ|uttanasana|やさしい前屈/i],
+  // 「休息のポーズ」はカタログ上 savasana の名前。ここに重複して書かれていたため、
+  // 先に並ぶ balasana が勝ってチャイルドポーズが返っていた。
+  ['balasana', /チャイルドポーズ|バーラーサナ|balasana|チャイルド|チャイルドのポーズ/i],
+  ['catcow', /猫と牛|キャットカウ|猫牛|cat.?cow|マジャリア|ビティラ/i],
   ['savasana', /休息のポーズ|サバーサナ|savasana|死体のポーズ|シャバーサナ/i],
   ['setu-bandhasana', /橋のポーズ|セツバンダーサナ|setu.?bandha/i],
   ['bhujangasana', /コブラ|ブジャンガーサナ|bhujangasana/i],
   ['trikonasana', /三角のポーズ|トリコーナーサナ|trikonasana/i],
   ['vajrasana', /金剛座|正座|ヴァジュラーサナ|vajrasana/i],
+  // 2026-12-17: 見出しが1行も無く、名前で呼んでも始められなかったポーズ。
+  // 「ねじった椅子」は、より広い「椅子のポーズ」より先に判定する。
+  ['parivrtta-utkatasana', /ねじった椅子|パリヴリッタウトカターサナ|parivrtta.?utkatasana/i],
+  ['utkatasana', /椅子のポーズ|いすのポーズ|ウトカターサナ|utkatasana/i],
+  ['virabhadrasana-2', /戦士のポーズ\s*(?:2|II|二)|ヴィーラバドラーサナ|virabhadrasana/i],
+  ['malasana', /花輪のポーズ|マラーサナ|malasana|しゃがむポーズ/i],
+  ['ardha-matsyendrasana', /半分の魚の王|アルダマツヤエンドラーサナ|ardha.?matsyendra|座ったねじり/i],
+  ['jathara-parivartanasana', /仰向けのねじり|寝たままねじり|ジャタラパリヴァルタナーサナ|jathara/i],
 ];
 
 export function extractPoseId(text: string): string | null {
   const normalized = normalizeInput(text);
+  // normalizeInput はカタカナをひらがなに直して長音を消すため（「山のポーズ」→「山のぽず」）、
+  // カタカナで書かれた見出しは正規化後の文字列には一度も当たらなかった。素のままの入力でも照合する。
+  const raw = text.trim();
   for (const [id, pattern] of POSE_NAME_PATTERNS) {
-    if (pattern.test(normalized)) return id;
+    if (pattern.test(raw) || pattern.test(normalized)) return id;
   }
   return null;
 }
@@ -469,12 +484,17 @@ const BREATHWORK_NAME_PATTERNS: Array<[string, RegExp]> = [
   ['complete-yoga-breathing', /完全なヨガ呼吸|完全呼吸|ているか|dirgha|かんぜんこきゅう/i],
   ['brahmari', /ふらまり|はちの呼吸|bhramari|蜂の呼吸|ふらまりこきゅう/i],
   ['anuloma-viloma', /あぬろーま|なーでー|片鼻呼吸|anuloma|nadi.?shodhana|かたはなこきゅう/i],
+  // 2026-12-17: カタログに「クンバカ入門」があるのに、どの名前からも引けなかった。
+  ['kumbhaka-intro', /クンバカ|くんばか|kumbhaka|息を止める|保息/i],
 ];
 
 export function extractBreathworkId(text: string): string | null {
   const normalized = normalizeInput(text);
+  // normalizeInput はカタカナをひらがなに直して長音を消すため（「山のポーズ」→「山のぽず」）、
+  // カタカナで書かれた見出しは正規化後の文字列には一度も当たらなかった。素のままの入力でも照合する。
+  const raw = text.trim();
   for (const [id, pattern] of BREATHWORK_NAME_PATTERNS) {
-    if (pattern.test(normalized)) return id;
+    if (pattern.test(raw) || pattern.test(normalized)) return id;
   }
   const lower = normalized.toLowerCase();
   for (const [id, aliases] of Object.entries(BREATHWORK_ALIASES)) {
@@ -502,8 +522,11 @@ const MEDITATION_NAME_PATTERNS: Array<[string, RegExp]> = [
 
 export function extractMeditationId(text: string): string | null {
   const normalized = normalizeInput(text);
+  // normalizeInput はカタカナをひらがなに直して長音を消すため（「山のポーズ」→「山のぽず」）、
+  // カタカナで書かれた見出しは正規化後の文字列には一度も当たらなかった。素のままの入力でも照合する。
+  const raw = text.trim();
   for (const [id, pattern] of MEDITATION_NAME_PATTERNS) {
-    if (pattern.test(normalized)) return id;
+    if (pattern.test(raw) || pattern.test(normalized)) return id;
   }
   for (const [id, aliases] of Object.entries(MEDITATION_ALIASES)) {
     for (const alias of aliases) {
