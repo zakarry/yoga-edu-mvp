@@ -5938,14 +5938,14 @@ h1 {
   gap: 12px;
 }
 .ai-teacher-chat-messages {
+  /* 2026-12-16: 会話を枠に閉じ込めない。固定高さ＋枠内スクロールだと、
+     長い返答が小さな窓の中に隠れて「進んでいるのか分からない」状態になっていた。
+     ページそのものとして流し、ふきだしの色で発言者を見分けさせる。 */
   display: grid;
-  gap: 10px;
-  max-height: 400px;
-  overflow-y: auto;
-  padding: 12px;
-  border-radius: 14px;
-  border: 1px solid rgba(16,37,66,.08);
-  background: rgba(255,255,255,.6);
+  gap: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 .ai-teacher-chat-empty { color: var(--muted); font-size: 14px; }
 .chat-message {

@@ -39,7 +39,13 @@
 // - 2026-12-16 (owner: 実機で「瞑想してみたい」を押した返答を確認):
 //   実践が始まらず時間を聞き返していた。判定を通る「瞑想だけ5分」にする。
 //   「呼吸だけ5分」と判定結果が一致し、ホームの「瞑想だけ」とも言い方が揃う。Newest first.
+// - 2026-12-16 (owner: 「質問入れて、答え出てきても枠の中だけで終結しているから進んでいるのかわからない」):
+//   open_today_plan は targetId を持たないため `if (!action.targetId) return;` で弾かれ、
+//   981行目の分岐に到達できず、ボタンを押しても何も起きなかった。先頭で処理するように移す。
+//   到達しなくなった元の分岐は削除。Newest first.
 const APPROVED_EDITS: ReadonlyArray<readonly [approved: string, original: string]> = [
+  ["    if (action.type === 'open_train_yoga') { onOpenTrainYoga?.(); return; }\n    // targetId を持たないので、下の targetId 必須の分岐より前に処理する。\n    if (action.type === 'open_today_plan') { setPracticeEntrySource('step5'); setStep('step2'); return; }\n    if (!action.targetId) return;\n", "    if (action.type === 'open_train_yoga') { onOpenTrainYoga?.(); return; }\n    if (!action.targetId) return;\n"],
+  ["      setStep('step6');\n    }\n  }, [onOpenTrainYoga]);\n", "      setStep('step6');\n    } else if (action.type === 'open_today_plan') {\n      setStep('step2');\n    }\n  }, [onOpenTrainYoga]);\n"],
   ["'呼吸だけ5分', '瞑想だけ5分'", "'呼吸だけ5分', '瞑想してみたい'"],
   ["                  <p className=\"ai-teacher-chat-lead\">今日はどうしますか？</p>\n", "                  <p className=\"ai-teacher-chat-lead\">今日はどうしますか？</p>\n                  {practiceCount === 0 && (\n                    <p className=\"ai-teacher-chat-first-note\">AI先生が、今日のあなたに合わせてヨガ・呼吸・瞑想を一緒に考えます。気軽に話しかけてください。下の例から選んでも大丈夫です。</p>\n                  )}\n"],
   ["                {['肩が重い', '寝る前にゆるめたい', '呼吸だけ5分', '瞑想してみたい'].map((t) => (", "                {['肩が重い', '寝る前にゆるめたい', '呼吸だけ5分'].map((t) => ("],
