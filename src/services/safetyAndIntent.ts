@@ -94,6 +94,18 @@ const USER_STATE_PATTERNS = [
   'あまり体を動かして', '体を動かしてない',
 ];
 
+// 一語で状態だけを言われたときに拾う（「ストレス」「不安」「肩こり」など）。
+// USER_STATE_PATTERNS は「ストレスが溜ま」のように語尾まで揃わないと当たらず、
+// 一語の訴えが知識質問として扱われ、辞書的な説明と「教材に該当する項目がない」が
+// 返っていた（2026-12-17 実機で判明）。
+// 「ストレスとは」のように説明を求めている場合は知識質問のまま扱う。
+const BARE_STATE_PATTERNS = [
+  'ストレス', '不安', 'イライラ', 'いらいら', '緊張',
+  '眠れない', '寝れない', '寝付けない', '寝つけない',
+  '落ち込', '憂鬱', 'ゆううつ', '気分が重', '元気が出な',
+  '肩こり', '首こり', 'だるさ',
+];
+
 const CASUAL_PATTERNS = [
   'こんにちは', 'こんばんは', 'おはよう', 'おはようございます',
   'ありがとう', 'ありがとうございます', 'よろしく', 'よろしくお願いします',
@@ -279,6 +291,12 @@ export function classifyIntent(text: string): ConversationIntent {
 
   for (const pat of USER_STATE_PATTERNS) {
     if (normalized.includes(pat)) return 'user_state';
+  }
+
+  if (!isExplanationIntent(normalized)) {
+    for (const pat of BARE_STATE_PATTERNS) {
+      if (normalized.includes(pat)) return 'user_state';
+    }
   }
 
   if (isExplanationIntent(normalized)) return 'knowledge_question';
