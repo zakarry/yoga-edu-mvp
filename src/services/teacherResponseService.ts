@@ -138,6 +138,9 @@ export function buildUserStateResponse(
   let empathy: string;
   let suggestion: string;
   let followUp: string;
+  // 2026-12-17: 返答が「呼吸法をご案内します」と言っているのにボタンが「今日のヨガを作る」で
+  // 噛み合っていなかった。言ったことに合わせる。行き先はどれも今日のプログラム（STEP2）。
+  let actionLabel = '今日のヨガを作る';
 
   if (isStiffness) {
     if (bodyArea) {
@@ -146,12 +149,14 @@ export function buildUserStateResponse(
         ? '今は無理に深く伸ばす必要はありません。ご自身のペースで休めていきましょう。'
         : '無理に深く伸ばす必要はありません。呼吸に合わせて、動ける範囲からゆっくり始めていきましょう。';
       followUp = '左右どちらか特に気になりますか？それとも、他にも気になるところがあれば教えてください。';
+      actionLabel = '動ける範囲で始める';
     } else {
       empathy = '教えてくれてありがとうございます。からだが硬いと感じているんですね。';
       suggestion = prevContext?.safetyHoldActive
         ? '今は無理に深く伸ばす必要はありません。ご自身のペースで休めていきましょう。'
         : '無理に深く伸ばす必要はありません。呼吸に合わせて、動ける範囲からゆっくり始めていきましょう。';
       followUp = '特に硬さを感じるところはありますか？肩まわり、股関節、脚の裏など、気になるところがあれば教えてください。';
+      actionLabel = '動ける範囲で始める';
     }
   } else if (isTired) {
     empathy = '教えてくれてありがとうございます。疲れを感じているんですね。';
@@ -159,18 +164,21 @@ export function buildUserStateResponse(
       ? '今日は無理をせず、ゆっくり過ごしてください。'
       : '今日は無理をせず、やさしいストレッチと深呼吸で体を休める時間にしましょうか。';
     followUp = '特にお疲れを感じるところがあれば教えてください。';
+    actionLabel = 'やさしいストレッチから始める';
   } else if (isStress) {
     empathy = '教えてくれてありがとうございます。ストレスを感じているんですね。';
     suggestion = prevContext?.safetyHoldActive
       ? '今日は無理をせず、ゆっくり過ごしてください。'
       : '呼吸を整えることから始めてみましょう。ゆっくり吸って、ゆっくり吐くだけでも、気持ちが落ち着きやすくなります。';
     followUp = prevContext?.safetyHoldActive ? '他に気になることがあれば教えてください。' : 'よろしければ、数分の呼吸法をご案内します。';
+    actionLabel = '呼吸から始める';
   } else if (isSedentary) {
     empathy = '教えてくれてありがとうございます。久しぶりに体を動かすのは、はじめの一歩が大事ですね。';
     suggestion = prevContext?.safetyHoldActive
       ? '今は無理のない範囲で、ゆっくり過ごしましょう。'
       : '無理のない範囲で、ゆっくり体を動かすところから始めましょう。';
     followUp = prevContext?.safetyHoldActive ? '他に気になることがあれば教えてください。' : '今日は5分程度のやさしいストレッチからいかがですか？';
+    actionLabel = 'やさしいストレッチから始める';
   } else {
     empathy = '教えてくれてありがとうございます。今の自分の状態を伝えてくれるのは、とても助かります。';
     suggestion = prevContext?.safetyHoldActive
@@ -182,7 +190,7 @@ export function buildUserStateResponse(
   return {
     text: `${name}です。${empathy} ${suggestion}\n${followUp}`,
     responseSource: 'conversation_template',
-    action: { type: 'open_today_plan', label: '今日のヨガを作る' },
+    action: { type: 'open_today_plan', label: actionLabel },
     updatedContext: { ...prevContext, lastUserMessage: userMessage, lastTopic: bodyArea ?? undefined },
   };
 }
