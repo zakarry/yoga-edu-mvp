@@ -43,3 +43,25 @@ test('前回までは3件まで', () => {
   const rows = [今回, ...Array.from({ length: 6 }, (_, i) => row(`p${i}`, `${i}月1日`, '記録'))];
   assert.equal(buildHistoryView(rows, 'new').previous.length, 3);
 });
+
+// --- 保存の結果の見せ方 ---
+// 2026-12-17: 保存の返事を待たずに「記録を保存しました」と緑の✓を出していた。
+// ChatGPTの指摘（#139）の3点目が、#140 では pending のときだけ残っていた。
+import { readFileSync } from 'node:fs';
+
+test('保存の返事が来るまでは「保存しました」と言わない', () => {
+  const src = readFileSync('src/DiagnosisV2Page.tsx', 'utf8');
+  const head = src.slice(src.indexOf('saveOutcome === "failed" ? "記録を保存できませんでした"'));
+  const block = head.slice(0, head.indexOf('</h2>'));
+  assert.match(block, /saveOutcome === "pending" \? "記録を保存しています…"/);
+  // pending が「記録を保存しました」に落ちないこと。
+  const pendingIdx = block.indexOf('"pending"');
+  const doneIdx = block.indexOf('"記録を保存しました"');
+  assert.ok(pendingIdx >= 0 && doneIdx >= 0 && pendingIdx < doneIdx, 'pending を先に見る');
+});
+
+test('緑の✓は、保存できたときだけ', () => {
+  const src = readFileSync('src/DiagnosisV2Page.tsx', 'utf8');
+  assert.match(src, /background: saveOutcome === "saved" \|\| saveOutcome === "local" \? C\.ok : C\.muted/);
+  assert.match(src, /saveOutcome === "failed" \? "!" : saveOutcome === "pending" \? "…" : "✓"/);
+});

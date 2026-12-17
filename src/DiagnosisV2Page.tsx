@@ -1247,15 +1247,21 @@ function Saved({ ans, track, demoReturning, pastRecords = [], currentRecordId = 
   return (
     <div className="fade">
       <div style={{ textAlign: "center", marginBottom: 26 }}>
-        <div style={{ width: 52, height: 52, borderRadius: "50%", background: C.ok, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, margin: "0 auto 14px" }}>✓</div>
+        {/* 2026-12-17: 保存の返事を待たずに「記録を保存しました」と緑の✓を出していた。
+            まだ分からないうちは、分からないと書く。 */}
+        <div style={{ width: 52, height: 52, borderRadius: "50%", background: saveOutcome === "saved" || saveOutcome === "local" ? C.ok : C.muted, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, margin: "0 auto 14px" }}>
+          {saveOutcome === "failed" ? "!" : saveOutcome === "pending" ? "…" : "✓"}
+        </div>
         <h2 style={{ fontFamily: serif, fontSize: 23, color: C.ink, margin: "0 0 6px", fontWeight: 600 }}>
           {saveOutcome === "failed" ? "記録を保存できませんでした"
             : saveOutcome === "local" ? "この端末に記録しました"
+            : saveOutcome === "pending" ? "記録を保存しています…"
             : "記録を保存しました"}
         </h2>
         <p style={{ fontSize: 13.5, color: C.muted, margin: 0 }}>
           {saveOutcome === "failed" ? "通信の状態をご確認のうえ、もう一度お試しください。結果はこの画面で確認できます。"
             : saveOutcome === "local" ? "この端末の中だけに残ります。会員登録すると、機種を変えても引き継げます。"
+            : saveOutcome === "pending" ? "結果はこの下で見られます。"
             : "定期的に振り返って、変化を実感してください。"}
         </p>
       </div>
