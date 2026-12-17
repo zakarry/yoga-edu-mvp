@@ -18,3 +18,21 @@ export function extractQueryTerms(normalizedQuery: string): string[] {
     .map((x: any) => x.segment)
     .filter((x: string) => x.length >= 2 && !STOP_TERMS.test(x));
 }
+
+/**
+ * 教材を採用する点数の下限を決める。
+ * 90点以上（題名・別名の一致）が一つでもあれば、そこだけを採る。
+ * 無ければ下げるが、60点までにとどめる。
+ *
+ * 2026-12-17: ここは40点だった。scoreCandidate は「質問の文字列が本文の
+ * どこかに含まれる」だけで40点を返すため、「瞑想」の一語でも、本文に
+ * その語を含む長文教材が3件そのまま採られていた。60点にすると、
+ * 題名・別名の一致（70点以上）、前のやりとりの題名（60点）、
+ * 複数語の中身一致（66点以上）だけが残る。
+ */
+export const KNOWLEDGE_STRONG_SCORE = 90;
+export const KNOWLEDGE_MIN_SCORE = 60;
+
+export function pickKnowledgeThreshold(scores: readonly number[]): number {
+  return scores.some((s) => s >= KNOWLEDGE_STRONG_SCORE) ? KNOWLEDGE_STRONG_SCORE : KNOWLEDGE_MIN_SCORE;
+}

@@ -1,6 +1,6 @@
 import { getSafeExplanationCandidates, normalizeQuery, rankKnowledgeCandidates, type KnowledgeExplanation } from './teacherKnowledgeService';
 import type { ConversationTurn } from './conversationHistory';
-import { extractQueryTerms } from '../lib/knowledgeQueryTerms';
+import { extractQueryTerms, pickKnowledgeThreshold } from '../lib/knowledgeQueryTerms';
 
 export interface RetrievalCandidate { masterId: string; title: string; score: number; reason: string; selected: boolean }
 export interface RetrievalTrace { query: string; contextQuery: string; candidates: RetrievalCandidate[]; sources: string[]; error?: string }
@@ -38,7 +38,7 @@ export async function retrieveConversationKnowledge(query: string, turns: Conver
   try {
     const entries = await getSafeExplanationCandidates();
     const ranked = rankConversationKnowledge(query, contextQuery, entries);
-    const threshold = ranked.some(r=>r.score>=90) ? 90 : 40;
+    const threshold = pickKnowledgeThreshold(ranked.map(r=>r.score));
     const selected = ranked.filter(r=>r.score>=threshold).slice(0,3);
     lastTrace.candidates = ranked.map(r=>({masterId:r.entry.masterId,title:r.entry.title,score:r.score,selected:selected.includes(r),reason:r.score<threshold?'rejected:below_query_threshold:'+r.reason:selected.includes(r)?'adopted:'+r.reason:'rejected:rank_below_top_3:'+r.reason}));
     lastTrace.sources = selected.map(r=>r.entry.masterId);
