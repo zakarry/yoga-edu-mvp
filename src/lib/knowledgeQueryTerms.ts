@@ -13,9 +13,16 @@ export const STOP_TERMS = /^(です|ます|たい|ください|について|教�
  */
 export function extractQueryTerms(normalizedQuery: string): string[] {
   const segmenter = new (Intl as any).Segmenter('ja', { granularity: 'word' });
-  return [...segmenter.segment(normalizedQuery)]
+  const segmented = [...segmenter.segment(normalizedQuery)]
     .filter((x: any) => x.isWordLike)
-    .map((x: any) => x.segment)
+    .map((x: any) => x.segment);
+  // 2026-12-17: 辞書に無い語は割られる（「クンバカ」→「クン」「バカ」、
+  // 「数息観」→1文字ずつ）。続いたカタカナ・漢字のまとまりも語として見る。
+  const runs = [
+    ...(normalizedQuery.match(/[\p{Script=Katakana}ー]{3,}/gu) ?? []),
+    ...(normalizedQuery.match(/[\p{Script=Han}]{2,}/gu) ?? []),
+  ];
+  return [...new Set([...segmented, ...runs])]
     .filter((x: string) => x.length >= 2 && !STOP_TERMS.test(x));
 }
 
@@ -35,4 +42,37 @@ export const KNOWLEDGE_MIN_SCORE = 60;
 
 export function pickKnowledgeThreshold(scores: readonly number[]): number {
   return scores.some((s) => s >= KNOWLEDGE_STRONG_SCORE) ? KNOWLEDGE_STRONG_SCORE : KNOWLEDGE_MIN_SCORE;
+}
+
+/**
+ * 競技や場面への当てはめを書いた教材（サーフィン、ゴルフ、歌…）。
+ * 題名でそれを聞かれたときは出してよいが、本文に出てくる語だけで
+ * 引っぱってくると、どの質問にも顔を出す。
+ *
+ * 2026-12-17: 「クンバカ」「数息観」「Box Breathing」「バンダ」と聞くと、
+ * これらの長い教材が上位を占めていた。長さも出現回数も近いので、
+ * 回数や密度では分けられなかった（クンバカ: プラーナーヤーマ3.77 / 水泳3.34）。
+ * 分けられるのは「その教材自身の主題か、当てはめ先か」だけ。
+ */
+const APPLIED_CATEGORIES = new Set(['wellness']);
+
+export function isAppliedEntry(category: string | undefined): boolean {
+  return APPLIED_CATEGORIES.has(category ?? '');
+}
+
+/** 語が、その語を主題にしうる教材を指しているか。漢字2文字以上かカタカナ3文字以上。 */
+export function isSubjectLikeTerm(term: string): boolean {
+  return /^[\p{Script=Han}]{2,}$/u.test(term) || /^[\p{Script=Katakana}ー]{3,}$/u.test(term);
+}
+
+/**
+ * 本文の語の一致で点を付けてよいか。
+ * 当てはめ教材は数に入れず、残った中で2件以下にしか出てこない語を「特徴語」とする。
+ */
+export function hasDistinctiveHit(
+  hits: readonly string[],
+  contentsOfSubjectEntries: readonly string[],
+): boolean {
+  return hits.some((t) => isSubjectLikeTerm(t)
+    && contentsOfSubjectEntries.filter((c) => c.includes(t)).length <= 2);
 }

@@ -1,6 +1,6 @@
 import { getSafeExplanationCandidates, normalizeQuery, rankKnowledgeCandidates, type KnowledgeExplanation } from './teacherKnowledgeService';
 import type { ConversationTurn } from './conversationHistory';
-import { extractQueryTerms, pickKnowledgeThreshold } from '../lib/knowledgeQueryTerms';
+import { extractQueryTerms, pickKnowledgeThreshold, isAppliedEntry, hasDistinctiveHit } from '../lib/knowledgeQueryTerms';
 
 export interface RetrievalCandidate { masterId: string; title: string; score: number; reason: string; selected: boolean }
 export interface RetrievalTrace { query: string; contextQuery: string; candidates: RetrievalCandidate[]; sources: string[]; error?: string }
@@ -13,6 +13,9 @@ export function rankConversationKnowledge(query: string, contextQuery: string, e
   const normalized = normalizeQuery(query);
   const context = normalizeQuery(contextQuery);
   const terms = extractQueryTerms(normalized);
+  // 当てはめ教材（競技や場面への応用）は、本文の語だけでは引っぱらない。
+  // 題名や別名で呼ばれたときは、下の alias の分岐で今までどおり出る。
+  const subjectContents = entries.filter(e => !isAppliedEntry(e.category)).map(e => normalizeQuery(e.publicContent));
   return entries.map(entry => {
     const exact = rankKnowledgeCandidates(query, [entry])[0];
     let score = exact?.score ?? 0, reason = exact?.matchType as string ?? 'no_relevant_match';
@@ -20,8 +23,8 @@ export function rankConversationKnowledge(query: string, contextQuery: string, e
     if (aliases.some(a => normalized.includes(a))) { score = Math.max(score, 95); reason = 'knowledge_title_or_alias_in_current_turn'; }
     if (!score && aliases.some(a => context.includes(a))) { score = 60; reason = 'knowledge_title_in_previous_exchange'; }
     const content = normalizeQuery(entry.publicContent);
-    const hits = terms.filter((t: string) => content.includes(t));
-    const distinctiveHit = hits.some((t: string) => /^[\p{Script=Han}]{2,}$/u.test(t) && entries.filter(e=>normalizeQuery(e.publicContent).includes(t)).length <= 2);
+    const hits = isAppliedEntry(entry.category) ? [] : terms.filter((t: string) => content.includes(t));
+    const distinctiveHit = hasDistinctiveHit(hits, subjectContents);
     if (((hits.length === 1 && distinctiveHit) || hits.length >= 2) && (distinctiveHit || hits.length / Math.max(terms.length, 1) >= 0.4) && score < 65) {
       score = 65 + Math.min(hits.length, 10); reason = `content_terms:${hits.join(',')}`;
     }
