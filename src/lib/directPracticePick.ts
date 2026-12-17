@@ -71,3 +71,36 @@ export function pickDirectPractice(
 
   return null;
 }
+
+/** 「5分」「短く」などから長さを読む。teacherResponseService と会話エンジンで同じものを使う。 */
+export function parsePracticeMinutes(text: string): number | null {
+  const m = text.match(/(\d+)\s*分/);
+  if (m) return parseInt(m[1], 10);
+  if (text.includes('短く') || text.includes('短め')) return 5;
+  if (text.includes('長め') || text.includes('しっかり')) return 20;
+  return null;
+}
+
+/** 「瞑想」「呼吸」などから種類を読む。 */
+export function parsePracticeType(text: string): string | null {
+  if (text.includes('呼吸') || text.includes('プラナヤマ')) return 'pranayama';
+  if (text.includes('瞑想') || text.includes('ディアナ')) return 'dhyana';
+  if (text.includes('アーサナ') || text.includes('ポーズ') || text.includes('体を動か')) return 'asana';
+  return null;
+}
+
+/**
+ * 2026-12-17: ログイン中はLLMの会話エンジンが答えるため、実践の名前が文中に
+ * 無いとボタンが付かず、「瞑想だけ5分」で会話が行き止まりになっていた。
+ * 言われた長さと種類から、未ログインのときと同じ実践を決める。
+ */
+export function pickDirectPracticeFromMessage(
+  message: string,
+  previous?: { requestedMinutes?: number; requestedType?: string },
+): { action: DirectPracticeAction; note?: string; minutes?: number; type?: string } | null {
+  const minutes = parsePracticeMinutes(message) ?? previous?.requestedMinutes;
+  const type = parsePracticeType(message) ?? previous?.requestedType;
+  if (!type) return null;
+  const picked = pickDirectPractice(type, minutes);
+  return picked ? { ...picked, minutes, type } : null;
+}

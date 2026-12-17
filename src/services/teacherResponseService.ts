@@ -6,7 +6,7 @@ import { detectSafetyKeyword, isExplanationIntent, isPracticeRequest, isLikelyKn
 import { getCatalogEntry, getCatalogEntryByName, type PoseCatalogEntry } from '../lib/poseCatalog';
 import { getBreathworkEntry, type BreathworkCatalogEntry } from '../lib/breathworkCatalog';
 import { getMeditationEntry, type MeditationCatalogEntry } from '../lib/meditationCatalog';
-import { pickDirectPractice } from '../lib/directPracticePick';
+import { pickDirectPractice, parsePracticeMinutes as parseMinutes, parsePracticeType as parseType } from '../lib/directPracticePick';
 import { getSequenceEntry, type SequenceCatalogEntry } from '../lib/sequenceCatalog';
 import { fetchLLMExplanation } from './llmExplanationService';
 import { searchBM5, formatBM5Response, buildBM5Fallback, buildBM5Followup, classifyDomain as classifyBM5Domain, normalizeQuery, fetchBM5ById, resolveCanonicalConcept, type BM5SearchResult, type BM5DebugLog } from './bm5RetrievalService';
@@ -100,21 +100,6 @@ function formatExplanation(
 
 
 const BREATHWORK_SOURCE_LABEL = '呼吸マネージャー検定 第5版';
-
-function parseMinutes(text: string): number | null {
-  const m = text.match(/(\d+)\s*分/);
-  if (m) return parseInt(m[1], 10);
-  if (text.includes('短く') || text.includes('短め')) return 5;
-  if (text.includes('長め') || text.includes('しっかり')) return 20;
-  return null;
-}
-
-function parseType(text: string): string | null {
-  if (text.includes('呼吸') || text.includes('プラナヤマ')) return 'pranayama';
-  if (text.includes('瞑想') || text.includes('ディアナ')) return 'dhyana';
-  if (text.includes('アーサナ') || text.includes('ポーズ') || text.includes('体を動か')) return 'asana';
-  return null;
-}
 
 function parseStyle(text: string): string | null {
   if (text.includes('リラックス') || text.includes('やさしい')) return 'relax';
