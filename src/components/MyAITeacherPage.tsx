@@ -2322,7 +2322,11 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
           })()}
 
           {/* Phase: List — show all concrete poses */}
-          {posePhase === 'list' && practiceType !== 'dhyana' && practiceType !== 'sequence' && (
+          {/* 2026-12-17: AI先生から直接その実践に入ると、画面の下に空の「今日のプログラム」と
+              「プログラムを生成する」が残っていた。実践している最中にプログラムを作らせる
+              入口は要らないので、実践中で中身が無いときは出さない。 */}
+          {posePhase === 'list' && practiceType !== 'dhyana' && practiceType !== 'sequence'
+            && !(concretePoses.length === 0 && practiceActive) && (
             <div className="today-plan-inline-display">
               <div className="today-plan-inline-header">
                 <h4>今日のプログラム</h4>

@@ -43,7 +43,11 @@
 //   open_today_plan は targetId を持たないため `if (!action.targetId) return;` で弾かれ、
 //   981行目の分岐に到達できず、ボタンを押しても何も起きなかった。先頭で処理するように移す。
 //   到達しなくなった元の分岐は削除。Newest first.
+// - 2026-12-17 (owner: 「ドンドン行こうよ」。#141/#142 で直接その実践に入れるようにした副作用):
+//   呼吸の実践画面の下に、空の「今日のプログラム / プログラムがまだありません / 生成する」が
+//   残っていた。実践している最中に別のプログラムを作らせる入口は要らないので出さない。Newest first.
 const APPROVED_EDITS: ReadonlyArray<readonly [approved: string, original: string]> = [
+  ["          {/* 2026-12-17: AI先生から直接その実践に入ると、画面の下に空の「今日のプログラム」と\n              「プログラムを生成する」が残っていた。実践している最中にプログラムを作らせる\n              入口は要らないので、実践中で中身が無いときは出さない。 */}\n          {posePhase === 'list' && practiceType !== 'dhyana' && practiceType !== 'sequence'\n            && !(concretePoses.length === 0 && practiceActive) && (", "          {posePhase === 'list' && practiceType !== 'dhyana' && practiceType !== 'sequence' && ("],
   ["    if (action.type === 'open_train_yoga') { onOpenTrainYoga?.(); return; }\n    // targetId を持たないので、下の targetId 必須の分岐より前に処理する。\n    if (action.type === 'open_today_plan') { setPracticeEntrySource('step5'); setStep('step2'); return; }\n    if (!action.targetId) return;\n", "    if (action.type === 'open_train_yoga') { onOpenTrainYoga?.(); return; }\n    if (!action.targetId) return;\n"],
   ["      setStep('step6');\n    }\n  }, [onOpenTrainYoga]);\n", "      setStep('step6');\n    } else if (action.type === 'open_today_plan') {\n      setStep('step2');\n    }\n  }, [onOpenTrainYoga]);\n"],
   ["'呼吸だけ5分', '瞑想だけ5分'", "'呼吸だけ5分', '瞑想してみたい'"],

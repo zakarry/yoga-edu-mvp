@@ -103,4 +103,7 @@ test('AI先生の「呼吸だけ5分」も、ボタンから呼吸法が実際�
   await expect(page.getByRole('heading', { name: '完全なヨガ呼吸を実践する' })).toBeVisible();
   // 呼吸の実践画面そのものに入っていること（ラウンド表示は呼吸法だけに出る）。
   await expect(page.getByText('ラウンド 1 / 4')).toBeVisible();
+  // 2026-12-17: 画面の下に空の「今日のプログラム」が残っていた。実践中は出さない。
+  await expect(page.getByText('プログラムがまだありません。')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'プログラムを生成する' })).toHaveCount(0);
 });
