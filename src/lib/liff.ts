@@ -1,5 +1,21 @@
 import { useEffect, useState } from 'react';
-import liff from '@line/liff';
+
+// 2026-12-17: LINEログインのときしか要らないSDKを、全員が最初に読み込んでいた。
+// 使う直前に取りに行くようにして、初期JSから外す。
+type LiffSdk = (typeof import('@line/liff'))['default'];
+let loadedLiff: LiffSdk | null = null;
+
+async function loadLiff(): Promise<LiffSdk> {
+  if (!loadedLiff) {
+    loadedLiff = (await import('@line/liff')).default;
+  }
+  return loadedLiff;
+}
+
+/** 既に読み込まれていれば返す。読み込みも初期化も行わない。 */
+export function getLoadedLiff(): LiffSdk | null {
+  return loadedLiff;
+}
 
 export interface LiffProfile {
   displayName: string;
@@ -80,6 +96,7 @@ async function initLiff() {
   }
 
   try {
+    const liff = await loadLiff();
     await liff.init({ liffId });
     const isInClient = liff.isInClient();
     const isLoggedIn = liff.isLoggedIn();
@@ -143,6 +160,7 @@ export async function attemptLiffAutoLogin(): Promise<{ success: boolean; error:
   setLiffState({ autoLoginStatus: 'loading', autoLoginError: null, diagnostics: initialDiagnostics });
 
   try {
+    const liff = await loadLiff();
     const idToken = liff.getIDToken();
     setDiagnostics({ hasIdToken: Boolean(idToken) });
     if (!idToken) {

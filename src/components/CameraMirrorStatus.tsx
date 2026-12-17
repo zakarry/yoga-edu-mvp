@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import liff from '@line/liff';
+import { getLoadedLiff } from '../lib/liff';
 import { CameraMirrorController, cameraExternalUrl, type CameraState } from '../lib/cameraMirror';
 
 export function useCameraMirror(available: boolean) {
@@ -49,7 +49,9 @@ export function CameraMirrorStatus({ camera }: { camera: ReturnType<typeof useCa
       <a className="secondary-button" href={url} target="_blank" rel="noopener noreferrer" onClick={event => {
         // Do not initialize LIFF or alter login for a camera fallback.
         try {
-          if (liff.isInClient()) { liff.openWindow({ url, external: true }); event.preventDefault(); }
+          // 既に読み込まれているときだけ使う。ここでSDKを取りに行くと押した瞬間に間に合わない。
+          const liff = getLoadedLiff();
+          if (liff?.isInClient()) { liff.openWindow({ url, external: true }); event.preventDefault(); }
         } catch { /* The ordinary HTTPS link remains available. */ }
       }}>ブラウザで開く</a>
       <p>LINE内で開けない場合は、右上のメニューから「ブラウザで開く」を選び、カメラを再度起動してください。</p>
