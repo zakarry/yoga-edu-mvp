@@ -54,3 +54,40 @@ test('端数のある長さは「3分30秒」と書く', () => {
   assert.equal(formatPracticeDuration(210), '3分30秒');
   assert.equal(formatPracticeDuration(60), '1分');
 });
+
+// --- ログイン中（LLMの会話エンジン）側 ---
+// 2026-12-17: 実践の名前が文中に無いとボタンが付かず、「瞑想だけ5分」で
+// 返事はできても行き先が無かった。未ログインと同じ判定を使う。
+import { pickDirectPracticeFromMessage, parsePracticeMinutes, parsePracticeType } from '../src/lib/directPracticePick';
+import { readFileSync } from 'node:fs';
+
+test('言葉から長さと種類を読む', () => {
+  assert.equal(parsePracticeMinutes('瞑想だけ5分'), 5);
+  assert.equal(parsePracticeMinutes('短くしたい'), 5);
+  assert.equal(parsePracticeMinutes('肩が重い'), null);
+  assert.equal(parsePracticeType('瞑想だけ5分'), 'dhyana');
+  assert.equal(parsePracticeType('呼吸だけ5分'), 'pranayama');
+  assert.equal(parsePracticeType('肩が重い'), null);
+});
+
+test('名前が無くても、長さと種類から実践が決まる', () => {
+  assert.equal(pickDirectPracticeFromMessage('瞑想だけ5分')?.action.targetId, 'susokukan-5min');
+  assert.equal(pickDirectPracticeFromMessage('呼吸だけ5分')?.action.targetId, 'complete-yoga-breathing');
+  assert.equal(pickDirectPracticeFromMessage('10分の瞑想がしたい')?.action.targetId, 'yoga-nidra-10min');
+});
+
+test('種類が分からなければ何も始めない', () => {
+  assert.equal(pickDirectPracticeFromMessage('肩が重い'), null);
+  assert.equal(pickDirectPracticeFromMessage('5分だけ'), null);
+});
+
+test('前のやりとりで言った長さを引き継ぐ', () => {
+  assert.equal(pickDirectPracticeFromMessage('瞑想にする', { requestedMinutes: 10 })?.action.targetId, 'yoga-nidra-10min');
+});
+
+test('会話エンジンがこの判定を使い、解説のときはボタンを付けない', () => {
+  const src = readFileSync('src/services/conversationEngine.ts', 'utf8');
+  assert.match(src, /pickDirectPracticeFromMessage\(userMessage, prevContext\)/);
+  assert.match(src, /intent === 'practice_request'/, '実践を求められたときだけ付ける');
+  assert.match(src, /action: metadata\?\.action \?\? trainAction \?\? requested\?\.action/, '名前で決まる実践を優先する');
+});

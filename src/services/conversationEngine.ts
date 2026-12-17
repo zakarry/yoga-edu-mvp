@@ -14,6 +14,7 @@ import { getCatalogEntry } from '../lib/poseCatalog';
 import { getBreathworkEntry } from '../lib/breathworkCatalog';
 import { getMeditationEntry } from '../lib/meditationCatalog';
 import { getSequenceEntry } from '../lib/sequenceCatalog';
+import { pickDirectPracticeFromMessage } from '../lib/directPracticePick';
 
 function getPracticeMetadata(message: string, context: TeacherContext, previous?: ConversationContext): TeacherResponse | undefined {
   const entity = resolveEntity(message, previous?.lastPracticeDomain, previous?.lastPoseId, previous?.lastBreathworkId, previous?.lastMeditationId);
@@ -113,13 +114,19 @@ export async function generateConversationResponse(
       : intent === 'knowledge_question' ? GENERAL_EXPLANATION_LABEL : '';
     // 返事が「電車yoga」を案内しているときは、組み立て画面を開くボタンを付ける（ほかの実践ボタンがあるときはそちらを優先）。
     const trainAction = !metadata?.action && /電車yoga/i.test(llmResult.text) ? { ...TRAIN_YOGA_ACTION } : undefined;
+    // 2026-12-17: 実践の名前が文中に無いと metadata が空になり、「瞑想だけ5分」で
+    // 返事はできても行き先が無く、会話がそこで終わっていた。未ログインのときと
+    // 同じ判定で、言われた長さと種類から実践を一つ決める。
+    const requested = !metadata?.action && !trainAction && !pickedChoice && intent === 'practice_request'
+      ? pickDirectPracticeFromMessage(userMessage, prevContext)
+      : null;
     // 実践を選んでくれたのに行き先が無いと、会話がそこで終わる。
     const choiceAction = !metadata?.action && !trainAction && pickedChoice
       && CHOICE_PRACTICE_WORDS.some((w: string) => pickedChoice.includes(w))
       ? { type: 'open_today_plan' as const, label: '今日のヨガを作る' }
       : undefined;
     return {
-      action: metadata?.action ?? trainAction ?? choiceAction,
+      action: metadata?.action ?? trainAction ?? requested?.action ?? choiceAction,
       knowledgeUsed: knowledgeItems.length > 0,
       knowledgeSource: knowledgeItems.length > 0 ? 'yoga_knowledge' : undefined,
       text: footer ? `${llmResult.text}\n\n${footer}` : llmResult.text,
@@ -127,6 +134,8 @@ export async function generateConversationResponse(
       updatedContext: {
         ...prevContext,
         ...metadata?.updatedContext,
+        requestedMinutes: requested?.minutes ?? metadata?.updatedContext?.requestedMinutes ?? prevContext?.requestedMinutes,
+        requestedType: requested?.type ?? metadata?.updatedContext?.requestedType ?? prevContext?.requestedType,
         lastUserMessage: userMessage,
         lastTeacherText: llmResult.text,
         lastAssistantMode: 'general_explanation',
