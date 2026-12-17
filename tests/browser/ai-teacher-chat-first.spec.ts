@@ -77,3 +77,30 @@ test('AI先生に「会社の椅子でできることは？」と話しかけて
   await page.getByRole('button', { name: '電車yogaを始める' }).click();
   await expect(page.getByTestId('train-yoga-setup')).toBeVisible();
 });
+
+// 2026-12-17: 「瞑想だけ5分」でボタンは出ていたが、押すと空の「今日のプログラム」
+// 画面に移るだけで何も始まらなかった。ボタンが実践まで届くことを見張る。
+test('AI先生の「瞑想だけ5分」は、ボタンから5分の瞑想が実際に始まる', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?entry=teacher');
+  await page.locator('.ai-teacher-chat-chips button', { hasText: '瞑想だけ5分' }).click();
+  await expect(page.locator('.chat-message.teacher')).toContainText('数息観（5分）から始めましょう');
+  const cta = page.locator('.chat-cta-btn');
+  await expect(cta).toHaveText('数息観を始める');
+  await cta.click();
+  await expect(page.getByRole('heading', { name: '数息観を実践する' })).toBeVisible();
+  // 空のプログラム画面に落ちていないこと（これが直す前の姿だった）。
+  await expect(page.getByText('プログラムがまだありません。')).toHaveCount(0);
+});
+
+test('AI先生の「呼吸だけ5分」も、ボタンから呼吸法が実際に始まる', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?entry=teacher');
+  await page.locator('.ai-teacher-chat-chips button', { hasText: '呼吸だけ5分' }).click();
+  const cta = page.locator('.chat-cta-btn');
+  await expect(cta).toHaveText('完全なヨガ呼吸を始める');
+  await cta.click();
+  await expect(page.getByRole('heading', { name: '完全なヨガ呼吸を実践する' })).toBeVisible();
+  // 呼吸の実践画面そのものに入っていること（ラウンド表示は呼吸法だけに出る）。
+  await expect(page.getByText('ラウンド 1 / 4')).toBeVisible();
+});

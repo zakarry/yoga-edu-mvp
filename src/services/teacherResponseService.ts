@@ -6,6 +6,7 @@ import { detectSafetyKeyword, isExplanationIntent, isPracticeRequest, isLikelyKn
 import { getCatalogEntry, getCatalogEntryByName, type PoseCatalogEntry } from '../lib/poseCatalog';
 import { getBreathworkEntry, type BreathworkCatalogEntry } from '../lib/breathworkCatalog';
 import { getMeditationEntry, type MeditationCatalogEntry } from '../lib/meditationCatalog';
+import { pickDirectPractice } from '../lib/directPracticePick';
 import { getSequenceEntry, type SequenceCatalogEntry } from '../lib/sequenceCatalog';
 import { fetchLLMExplanation } from './llmExplanationService';
 import { searchBM5, formatBM5Response, buildBM5Fallback, buildBM5Followup, classifyDomain as classifyBM5Domain, normalizeQuery, fetchBM5ById, resolveCanonicalConcept, type BM5SearchResult, type BM5DebugLog } from './bm5RetrievalService';
@@ -1430,16 +1431,22 @@ export function buildPracticeRequestResponse(
     parts.push(`${context.practiceSummary.streakDays}日続いています。今日も無理のない範囲で。`);
   }
 
+  // 2026-12-16: 「まとめます」と言うだけで行き先が無く、会話がそこで終わっていた。
+  // 2026-12-17: 行き先を本物にする。始められる実践が一つに決まるなら、
+  // 空の「今日のプログラム」画面ではなく、その実践へ直接入る。
+  // 安全に関わる返答では stripActionIfSafety がボタンごと外す。
+  const direct = pickDirectPractice(effectiveType, effectiveMinutes);
+  if (direct?.note) parts.push(direct.note);
+
   const text = `${name}です。${parts.join(' ')}`;
   merged.lastTeacherSuggestion = text;
   merged.lastTeacherText = text;
 
-  // 2026-12-16: 「まとめます」と言うだけで行き先が無く、会話がそこで終わっていた。
-  // 返答に実践への入口を付ける。安全に関わる返答では stripActionIfSafety が外す。
-  const plannedTypeJa = effectiveType === 'asana' ? 'アーサナ'
-    : effectiveType === 'pranayama' ? '呼吸法'
-    : effectiveType === 'dhyana' ? '瞑想'
-    : null;
+  if (direct) {
+    return { text, responseSource: 'today_planner', updatedContext: merged, action: direct.action };
+  }
+
+  const plannedTypeJa = effectiveType === 'asana' ? 'アーサナ' : null;
   const actionLabel = effectiveMinutes && plannedTypeJa ? `${effectiveMinutes}分の${plannedTypeJa}を始める`
     : plannedTypeJa ? `${plannedTypeJa}から始める`
     : effectiveMinutes ? `${effectiveMinutes}分の実践を始める`
