@@ -4,7 +4,7 @@
 import React, { useState, useEffect } from "react";
 import { drillEntries } from "./drillData";
 import { useAuth } from "./lib/auth";
-import { saveDiagnosis, type SafetyState, type SafetyUrgency, type SafetyCategory } from "./services/diagnosisService";
+import { saveDiagnosis, getDiagnosisHistory, type SafetyState, type SafetyUrgency, type SafetyCategory } from "./services/diagnosisService";
 
 // ── 図鑑から「今日の一語」を日替わりで選出するヘルパー ──
 // stars が小さいほどやさしい。stars <= 3 の項目プールから日替わりで1つ選ぶ。
@@ -571,6 +571,8 @@ export default function DiagnosisV2Page({ onMoveToSearch, onSaved, onOpenBreathi
   const [stage, setStage] = useState("intro");
   const [ans, setAns] = useState({ reason: [] });
   const [demoReturning, setDemoReturning] = useState(false);
+  // 2026-12-17: 「前回との比較」は固定文字列のデモだった。実際の記録を読む。
+  const [pastRecords, setPastRecords] = useState<Array<{ id: string; date: string; issue: string; style: string; match: number }>>([]);
   const auth = useAuth();
 
   // Supabase へ診断を保存（未ログイン・未許可時は localStorage へ）
@@ -597,6 +599,25 @@ export default function DiagnosisV2Page({ onMoveToSearch, onSaved, onOpenBreathi
       safetyState !== "normal" ? "red_flag" : null;
 
     if (auth.user && auth.privacy?.save_diagnosis) {
+      // 保存できたら、過去の記録を読み直して「前回との比較」に使う
+      void getDiagnosisHistory(auth.user.id).then(({ data }) => {
+        if (!data) return;
+        const rows = data
+          .filter((r) => r.diagnosis_type === "student")
+          .map((r) => {
+            const a = (r.answers_json ?? {}) as Record<string, any>;
+            const st = pickStyle(a.track ?? null, a.practicePreferences?.pref ?? null);
+            return {
+              id: r.id,
+              date: new Date(r.created_at).toLocaleDateString("ja-JP", { month: "long", day: "numeric" }),
+              issue: ISSUE_LABEL[a.currentIssue] ?? "記録",
+              style: st?.name ?? "—",
+              match: st?.match ?? 0,
+            };
+          });
+        setPastRecords(rows);
+      });
+
       saveDiagnosis(auth.user.id, auth.privacy, {
         diagnosis_type: ans.activeRoute === "teach" ? "teacher" : "student",
         schema_version: "student-v2",
@@ -887,7 +908,7 @@ export default function DiagnosisV2Page({ onMoveToSearch, onSaved, onOpenBreathi
         )}
 
         {stage === "saved" && (
-          <Saved ans={ans} track={track} demoReturning={demoReturning}
+          <Saved ans={ans} track={track} demoReturning={demoReturning} pastRecords={pastRecords}
             onToggleDemo={() => setDemoReturning((d) => !d)} onReset={reset}
             onTeach={() => { merge({ activeRoute: "teach" }); setStage("teach"); }} />
         )}
@@ -1203,8 +1224,17 @@ function Wall({ onRegister, onBack }) {
   );
 }
 
-function Saved({ ans, track, demoReturning, onToggleDemo, onReset, onTeach }) {
+function Saved({ ans, track, demoReturning, pastRecords = [], onToggleDemo, onReset, onTeach }) {
   const style = pickStyle(track, ans.pref);
+  // 2026-12-17: ここは「7月15日 / 休まらない頭 / 92%」という固定文字列のデモだった。
+  // pastRecords は保存済みの実データ（新しい順）。先頭が今回の記録。
+  const demoRows = demoReturning && pastRecords.length === 0
+    ? [{ id: "demo", date: "7月15日", issue: "休まらない頭", style: "ヨガニードラ / 陰ヨガ", match: 92 }]
+    : [];
+  const previous = pastRecords.length > 0 ? pastRecords.slice(1, 4) : demoRows;
+  const latestDate = pastRecords[0]?.date
+    ?? new Date().toLocaleDateString("ja-JP", { month: "long", day: "numeric" });
+  const visitCount = pastRecords.length > 0 ? pastRecords.length : (demoReturning ? 2 : 1);
   return (
     <div className="fade">
       <div style={{ textAlign: "center", marginBottom: 26 }}>
@@ -1215,18 +1245,22 @@ function Saved({ ans, track, demoReturning, onToggleDemo, onReset, onTeach }) {
       <div style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 14, overflow: "hidden", marginBottom: 20 }}>
         <div style={{ background: C.indigo, color: "#fff", padding: "14px 20px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span style={{ fontFamily: serif, fontSize: 15 }}>こころとからだの記録</span>
-          <span style={{ fontSize: 11, opacity: 0.8 }}>{demoReturning ? "2回目" : "初回"}</span>
+          <span style={{ fontSize: 11, opacity: 0.8 }}>{visitCount <= 1 ? "初回" : `${visitCount}回目`}</span>
         </div>
         <div style={{ padding: "18px 20px" }}>
-          <Row date={demoReturning ? "8月2日" : "7月15日"} issue={ISSUE_LABEL[ans.current_issue]} style={style.name} match={style.match} latest />
-          {demoReturning && (
-            <>
+          <Row date={latestDate} issue={ISSUE_LABEL[ans.current_issue]} style={style.name} match={style.match} latest />
+          {previous.map((r) => (
+            <React.Fragment key={r.id}>
               <div style={{ height: 1, background: C.line, margin: "16px 0" }} />
-              <Row date="7月15日" issue="休まらない頭" style="ヨガニードラ / 陰ヨガ" match={92} />
-              <div style={{ marginTop: 16, padding: "12px 14px", background: C.saffronSoft, borderRadius: 10, fontSize: 13.5, color: C.indigoDeep, lineHeight: 1.7 }}>
-                前回は「頭が休まらない」が入口でしたね。今回は少し前へ。変わってきています。
-              </div>
-            </>
+              <Row date={r.date} issue={r.issue} style={r.style} match={r.match} />
+            </React.Fragment>
+          ))}
+          {previous.length > 0 && (
+            <div style={{ marginTop: 16, padding: "12px 14px", background: C.saffronSoft, borderRadius: 10, fontSize: 13.5, color: C.indigoDeep, lineHeight: 1.7 }}>
+              前回は「{previous[0].issue}」が入口でしたね。{previous[0].issue === ISSUE_LABEL[ans.current_issue]
+                ? "同じところを見つめ続けているのは、それ自体が続いている証です。"
+                : "今回は少し前へ。変わってきています。"}
+            </div>
           )}
         </div>
       </div>
@@ -1242,10 +1276,13 @@ function Saved({ ans, track, demoReturning, onToggleDemo, onReset, onTeach }) {
         </button>
       </div>
 
-      <button onClick={onToggleDemo}
-        style={{ width: "100%", padding: "12px", borderRadius: 10, border: `1px dashed ${C.saffron}`, background: "transparent", color: C.saffron, fontSize: 12.5, fontFamily: sans, cursor: "pointer", marginBottom: 12 }}>
-        ◆ デモ: {demoReturning ? "初回の見え方に戻す" : "2回目の来訪として見る（前回比較）"}
-      </button>
+      {/* 2026-12-17: 利用者全員にこの「デモ」ボタンが見えていた。?demo=1 のときだけに限る。 */}
+      {typeof window !== "undefined" && new URLSearchParams(window.location.search).get("demo") === "1" && (
+        <button onClick={onToggleDemo}
+          style={{ width: "100%", padding: "12px", borderRadius: 10, border: `1px dashed ${C.saffron}`, background: "transparent", color: C.saffron, fontSize: 12.5, fontFamily: sans, cursor: "pointer", marginBottom: 12 }}>
+          ◆ デモ: {demoReturning ? "初回の見え方に戻す" : "2回目の来訪として見る（前回比較）"}
+        </button>
+      )}
       <button onClick={onReset} style={{ width: "100%", background: "none", border: "none", color: C.muted, fontSize: 13, cursor: "pointer", fontFamily: sans }}>
         最初からやり直す
       </button>
