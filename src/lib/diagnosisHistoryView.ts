@@ -5,7 +5,10 @@
 
 export interface HistoryRow {
   id: string;
+  /** 表示用の日付。年をまたぐ記録には年を付ける。 */
   date: string;
+  /** 元の日時（ISO）。間がどれだけ空いたかを見るために持つ。 */
+  createdAt?: string;
   issue: string;
   style: string;
   match: number;
@@ -31,4 +34,30 @@ export function buildHistoryView(
   const current = currentRecordId ? pastRecords.find((r) => r.id === currentRecordId) : undefined;
   const previous = pastRecords.filter((r) => r.id !== currentRecordId).slice(0, 3);
   return { current, previous, visitCount: pastRecords.length };
+}
+
+/**
+ * 前回からどれだけ空いたか（月数）。古い記録を「少し前へ進んだ」と
+ * 並べると、間の時間が無かったことになってしまう。
+ * 2026-12-17: グロックの文書が挙げていた「データが古い場合」の扱い。
+ */
+export const STALE_PREVIOUS_DAYS = 180;
+
+export function monthsSince(createdAt: string | undefined, now: Date = new Date()): number | null {
+  if (!createdAt) return null;
+  const then = new Date(createdAt);
+  if (Number.isNaN(then.getTime())) return null;
+  const days = (now.getTime() - then.getTime()) / 86400000;
+  if (days < STALE_PREVIOUS_DAYS) return null;
+  return Math.max(6, Math.round(days / 30));
+}
+
+/** 年をまたいだ記録には年を付ける。「7月15日」だけだと去年のものが今年に見える。 */
+export function formatRecordDate(iso: string, now: Date = new Date()): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const sameYear = d.getFullYear() === now.getFullYear();
+  return d.toLocaleDateString('ja-JP', sameYear
+    ? { month: 'long', day: 'numeric' }
+    : { year: 'numeric', month: 'long', day: 'numeric' });
 }
