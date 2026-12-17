@@ -2330,7 +2330,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
               「プログラムを生成する」が残っていた。実践している最中にプログラムを作らせる
               入口は要らないので、実践中で中身が無いときは出さない。 */}
           {posePhase === 'list' && practiceType !== 'dhyana' && practiceType !== 'sequence'
-            && !(concretePoses.length === 0 && practiceActive) && (
+            && !(concretePoses.length === 0 && (practiceActive || practicePhase === 'done')) && (
             <div className="today-plan-inline-display">
               <div className="today-plan-inline-header">
                 <h4>今日のプログラム</h4>
@@ -2887,7 +2887,8 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
           {/* Phase: Done — after pose practice, show next pose or final recording */}
           {practicePhase === 'done' && !practiceAborted && (
             <div className="practice-done-section">
-              {practiceType !== 'sequence' && (
+              {/* 2026-12-17: 単体の実践だと「0 / 0 全完了」と出ていた。数えるものが無ければ出さない。 */}
+              {practiceType !== 'sequence' && concretePoses.length > 0 && (
                 <div className="pose-progress-bar">
                   <span className="pose-progress-current">
                     {currentPoseIdx + 1 < concretePoses.length
@@ -2956,7 +2957,11 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
                     </>
                   ) : (
                     <>
-                      <h4>{practiceMode === 'program' && currentPoseIdx >= concretePoses.length - 1 ? '全プログラム完了！' : activePracticeName ? `${activePracticeName} 完了！` : '全プログラム完了！'}</h4>
+                      {/* 2026-12-17: 呼吸ひとつでも「全プログラム完了！」と出ていた。
+                          プログラムが無いときは、その実践の名前で呼ぶ。 */}
+                      <h4>{concretePoses.length > 0 && practiceMode === 'program' && currentPoseIdx >= concretePoses.length - 1
+                        ? '全プログラム完了！'
+                        : activePracticeName ? `${activePracticeName} 完了！` : '全プログラム完了！'}</h4>
                       <p>お疲れさまでした。今日の実践を記録しましょう。</p>
                       <div className="pose-total-time">
                         合計実践時間：約{Math.max(1, Math.round((poseElapsedTotal > 0 ? poseElapsedTotal : (simpleTimerStartRef.current ? Math.max(1, Math.round((Date.now() - simpleTimerStartRef.current) / 1000)) : practiceDuration * 60)) / 60))}分
