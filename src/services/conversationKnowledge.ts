@@ -1,5 +1,6 @@
 import { getSafeExplanationCandidates, normalizeQuery, rankKnowledgeCandidates, type KnowledgeExplanation } from './teacherKnowledgeService';
 import type { ConversationTurn } from './conversationHistory';
+import { extractQueryTerms } from '../lib/knowledgeQueryTerms';
 
 export interface RetrievalCandidate { masterId: string; title: string; score: number; reason: string; selected: boolean }
 export interface RetrievalTrace { query: string; contextQuery: string; candidates: RetrievalCandidate[]; sources: string[]; error?: string }
@@ -11,9 +12,7 @@ export function clearRetrievalTrace() { lastTrace = null; }
 export function rankConversationKnowledge(query: string, contextQuery: string, entries: KnowledgeExplanation[]) {
   const normalized = normalizeQuery(query);
   const context = normalizeQuery(contextQuery);
-  const segmenter = new (Intl as any).Segmenter('ja', { granularity: 'word' });
-  const terms = [...segmenter.segment(normalized)].filter((x: any) => x.isWordLike)
-    .map((x: any) => x.segment).filter((x: string) => x.length >= 2 && !/^(です|ます|たい|ください|について|教え|ポーズ|ヨガ|アーサナ|よい|お願い|please|pose|poses)$/.test(x));
+  const terms = extractQueryTerms(normalized);
   return entries.map(entry => {
     const exact = rankKnowledgeCandidates(query, [entry])[0];
     let score = exact?.score ?? 0, reason = exact?.matchType as string ?? 'no_relevant_match';
