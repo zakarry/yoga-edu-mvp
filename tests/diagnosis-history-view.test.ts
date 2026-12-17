@@ -65,3 +65,38 @@ test('緑の✓は、保存できたときだけ', () => {
   assert.match(src, /background: saveOutcome === "saved" \|\| saveOutcome === "local" \? C\.ok : C\.muted/);
   assert.match(src, /saveOutcome === "failed" \? "!" : saveOutcome === "pending" \? "…" : "✓"/);
 });
+
+// --- 古い記録の扱い（グロックの文書が挙げていたエッジケース） ---
+import { monthsSince, formatRecordDate, STALE_PREVIOUS_DAYS } from '../src/lib/diagnosisHistoryView';
+
+const 基準日 = new Date('2026-12-17T12:00:00+09:00');
+
+test('半年より新しい記録は、間が空いたとは言わない', () => {
+  assert.equal(monthsSince('2026-12-01T00:00:00Z', 基準日), null);
+  assert.equal(monthsSince('2026-09-01T00:00:00Z', 基準日), null, '約3か月半');
+  assert.equal(STALE_PREVIOUS_DAYS, 180);
+});
+
+test('半年以上前なら、空いた月数を返す', () => {
+  assert.equal(monthsSince('2026-06-01T00:00:00Z', 基準日), 7);
+  assert.equal(monthsSince('2025-12-17T00:00:00Z', 基準日), 12);
+});
+
+test('日付が無い・壊れていても落ちない', () => {
+  assert.equal(monthsSince(undefined, 基準日), null);
+  assert.equal(monthsSince('これは日付ではない', 基準日), null);
+});
+
+test('年をまたいだ記録には年を付ける', () => {
+  // 表示は端末のタイムゾーンで出す（利用者の日付が正しい）。
+  // 日付そのものは環境で変わるので、年が付くかどうかだけを見る。
+  assert.doesNotMatch(formatRecordDate('2026-07-15T03:00:00Z', 基準日), /年/, '今年なら年は付けない');
+  assert.match(formatRecordDate('2025-07-15T03:00:00Z', 基準日), /^2025年/, '去年なら年を付ける');
+});
+
+test('古い前回を「少し前へ」と書かない', () => {
+  const src = readFileSync('src/DiagnosisV2Page.tsx', 'utf8');
+  const block = src.slice(src.indexOf('const gap = monthsSince'), src.indexOf('今回は少し前へ'));
+  assert.match(block, /gap !== null/, '古いときは別の文にする');
+  assert.match(src, /間が空いた分、今日は無理のない範囲から始めましょう/);
+});

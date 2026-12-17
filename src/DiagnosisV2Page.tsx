@@ -4,7 +4,7 @@
 import React, { useState, useEffect } from "react";
 import { drillEntries } from "./drillData";
 import { useAuth } from "./lib/auth";
-import { buildHistoryView } from "./lib/diagnosisHistoryView";
+import { buildHistoryView, formatRecordDate, monthsSince } from "./lib/diagnosisHistoryView";
 import { saveDiagnosis, getDiagnosisHistory, type SafetyState, type SafetyUrgency, type SafetyCategory } from "./services/diagnosisService";
 
 // ── 図鑑から「今日の一語」を日替わりで選出するヘルパー ──
@@ -637,7 +637,8 @@ export default function DiagnosisV2Page({ onMoveToSearch, onSaved, onOpenBreathi
               const st = pickStyle(a.track ?? null, a.practicePreferences?.pref ?? null);
               return {
                 id: r.id,
-                date: new Date(r.created_at).toLocaleDateString("ja-JP", { month: "long", day: "numeric" }),
+                date: formatRecordDate(r.created_at),
+                createdAt: r.created_at,
                 issue: ISSUE_LABEL[a.currentIssue] ?? "記録",
                 style: st?.name ?? "—",
                 match: st?.match ?? 0,
@@ -1278,13 +1279,20 @@ function Saved({ ans, track, demoReturning, pastRecords = [], currentRecordId = 
               <Row date={r.date} issue={r.issue} style={r.style} match={r.match} />
             </React.Fragment>
           ))}
-          {previous.length > 0 && (
-            <div style={{ marginTop: 16, padding: "12px 14px", background: C.saffronSoft, borderRadius: 10, fontSize: 13.5, color: C.indigoDeep, lineHeight: 1.7 }}>
-              前回は「{previous[0].issue}」が入口でしたね。{previous[0].issue === ISSUE_LABEL[ans.current_issue]
-                ? "同じところを見つめ続けているのは、それ自体が続いている証です。"
-                : "今回は少し前へ。変わってきています。"}
-            </div>
-          )}
+          {previous.length > 0 && (() => {
+            // 2026-12-17: 半年以上前の記録を「少し前へ」と並べると、
+            // 間の時間が無かったことになる。空いた分はそのまま書く。
+            const gap = monthsSince(previous[0].createdAt);
+            return (
+              <div style={{ marginTop: 16, padding: "12px 14px", background: C.saffronSoft, borderRadius: 10, fontSize: 13.5, color: C.indigoDeep, lineHeight: 1.7 }}>
+                {gap !== null
+                  ? `前回の記録は約${gap}か月前、「${previous[0].issue}」でした。間が空いた分、今日は無理のない範囲から始めましょう。`
+                  : <>前回は「{previous[0].issue}」が入口でしたね。{previous[0].issue === ISSUE_LABEL[ans.current_issue]
+                      ? "同じところを見つめ続けているのは、それ自体が続いている証です。"
+                      : "今回は少し前へ。変わってきています。"}</>}
+              </div>
+            );
+          })()}
         </div>
       </div>
 
