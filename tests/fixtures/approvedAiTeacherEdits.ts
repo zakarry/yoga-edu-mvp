@@ -53,7 +53,13 @@
 //   空の「今日のプログラム」は実践中だけ消していたが、完了画面で戻ってきていた。
 //   記録フォームのすぐ上に出るので、むしろこちらのほうが目に入る。完了後も出さない。
 //   あわせて、単体の実践で「0 / 0 全完了」「全プログラム完了！」と出ていたのを直す。Newest first.
+// - 2026-12-18 (外部レビューの指摘。PR #102 のうち未適用だった分):
+//   音声エンジンの内部表示（engine / speechSynthesis / voices / context）が
+//   一般の利用者にも見えていた。管理者だけに見せる。利用者には「再生中／停止中／
+//   利用可能」と、再生できないときの案内だけが残る。Newest first.
 const APPROVED_EDITS: ReadonlyArray<readonly [approved: string, original: string]> = [
+  ["                <div className=\"ai-teacher-voice-diag\" hidden={!auth.profile?.is_admin}>\n                  <span>engine:", "                <div className=\"ai-teacher-voice-diag\">\n                  <span>engine:"],
+  ["                    <div className=\"ai-teacher-voice-diag\" hidden={!auth.profile?.is_admin}>\n                      <span>context:", "                    <div className=\"ai-teacher-voice-diag\">\n                      <span>context:"],
   ["          {posePhase === 'list' && practiceType !== 'dhyana' && practiceType !== 'sequence'\n            && !(concretePoses.length === 0 && (practiceActive || practicePhase === 'done')) && (", "          {posePhase === 'list' && practiceType !== 'dhyana' && practiceType !== 'sequence'\n            && !(concretePoses.length === 0 && practiceActive) && ("],
   ["              {/* 2026-12-17: 単体の実践だと「0 / 0 全完了」と出ていた。数えるものが無ければ出さない。 */}\n              {practiceType !== 'sequence' && concretePoses.length > 0 && (\n                <div className=\"pose-progress-bar\">", "              {practiceType !== 'sequence' && (\n                <div className=\"pose-progress-bar\">"],
   ["                      {/* 2026-12-17: 呼吸ひとつでも「全プログラム完了！」と出ていた。\n                          プログラムが無いときは、その実践の名前で呼ぶ。 */}\n                      <h4>{concretePoses.length > 0 && practiceMode === 'program' && currentPoseIdx >= concretePoses.length - 1\n                        ? '全プログラム完了！'\n                        : activePracticeName ? `${activePracticeName} 完了！` : '全プログラム完了！'}</h4>", "                      <h4>{practiceMode === 'program' && currentPoseIdx >= concretePoses.length - 1 ? '全プログラム完了！' : activePracticeName ? `${activePracticeName} 完了！` : '全プログラム完了！'}</h4>"],
