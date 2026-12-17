@@ -2,7 +2,7 @@ import { CameraMirrorStatus, useCameraMirror } from './CameraMirrorStatus';
 import { TreeHoldTimer } from './TreeHoldTimer';
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { useAuth } from '../lib/auth';
-import { savePracticeLog, getPracticeLogs, syncPendingLog, type PracticeLog } from '../services/practiceLogService';
+import { savePracticeLog, getPracticeLogs, syncPendingLog, type PracticeLog, type PracticeFit } from '../services/practiceLogService';
 import {
   loadPersona, savePersona, clearPersona,
   loadTodayProgram, saveTodayProgram,
@@ -434,6 +434,9 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
     setStep('step5');
   }, [chatRequest]);
   const [practiceActive, setPracticeActive] = useState(false);
+  // 2026-12-17: 実践のあとに一言だけ聞く。合っていたかどうかを記録に残し、
+  // 次に出す長さや強さを寄せていく手がかりにする。任意。
+  const [practiceFit, setPracticeFit] = useState<PracticeFit | null>(null);
   const [practiceType, setPracticeType] = useState<'asana' | 'pranayama' | 'dhyana' | 'sequence' | 'program' | null>(null);
   const [activePracticeName, setActivePracticeName] = useState<string | null>(null);
   const [selectedSequenceId, setSelectedSequenceId] = useState<string | null>(null);
@@ -1257,6 +1260,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
       note: practiceNote || null,
       ai_teacher_used: true,
       practice_session_id: sessionId,
+      fit: practiceFit,
     };
 
     if (auth.user) {
@@ -2974,6 +2978,22 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
                       <div className="field">
                         <label>自由メモ（任意）</label>
                         <input value={practiceNote} onChange={(e) => setPracticeNote(e.target.value)} placeholder="今日の気づきやメモ" />
+                      </div>
+                      <div className="practice-fit-ask">
+                        <span className="practice-fit-label">今日のはどうでしたか？（任意）</span>
+                        <div className="practice-fit-options">
+                          {([['just_right', 'ちょうどよかった'], ['too_hard', '少しきつかった'], ['too_easy', '物足りなかった']] as const).map(([value, label]) => (
+                            <button
+                              key={value}
+                              type="button"
+                              className={`select-chip practice-fit-chip ${practiceFit === value ? 'is-selected' : ''}`}
+                              aria-pressed={practiceFit === value}
+                              onClick={() => setPracticeFit((prev) => (prev === value ? null : value))}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                       <button className="primary-button practice-save-btn" onClick={handleCompletePractice} disabled={isSavingPractice}>
                         {isSavingPractice ? '保存中…' : '記録して完了する'}
