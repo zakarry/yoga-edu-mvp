@@ -4,6 +4,7 @@
 import React, { useState, useEffect } from "react";
 import { drillEntries } from "./drillData";
 import { useAuth } from "./lib/auth";
+import { buildHistoryView } from "./lib/diagnosisHistoryView";
 import { saveDiagnosis, getDiagnosisHistory, type SafetyState, type SafetyUrgency, type SafetyCategory } from "./services/diagnosisService";
 
 // ── 図鑑から「今日の一語」を日替わりで選出するヘルパー ──
@@ -572,6 +573,10 @@ export default function DiagnosisV2Page({ onMoveToSearch, onSaved, onOpenBreathi
   const [ans, setAns] = useState({ reason: [] });
   const [demoReturning, setDemoReturning] = useState(false);
   // 2026-12-17: 「前回との比較」は固定文字列のデモだった。実際の記録を読む。
+  // 今回の記録のID。履歴の中から「今回」を見分けるために使う（並び順に頼らない）
+  const [currentRecordId, setCurrentRecordId] = useState<string | null>(null);
+  // 保存の結果。これまでは結果に関わらず「記録を保存しました」と出していた。
+  const [saveOutcome, setSaveOutcome] = useState<"pending" | "saved" | "local" | "failed">("pending");
   const [pastRecords, setPastRecords] = useState<Array<{ id: string; date: string; issue: string; style: string; match: number }>>([]);
   const auth = useAuth();
 
@@ -598,26 +603,11 @@ export default function DiagnosisV2Page({ onMoveToSearch, onSaved, onOpenBreathi
     const safetyCategory: SafetyCategory | null =
       safetyState !== "normal" ? "red_flag" : null;
 
-    if (auth.user && auth.privacy?.save_diagnosis) {
-      // 保存できたら、過去の記録を読み直して「前回との比較」に使う
-      void getDiagnosisHistory(auth.user.id).then(({ data }) => {
-        if (!data) return;
-        const rows = data
-          .filter((r) => r.diagnosis_type === "student")
-          .map((r) => {
-            const a = (r.answers_json ?? {}) as Record<string, any>;
-            const st = pickStyle(a.track ?? null, a.practicePreferences?.pref ?? null);
-            return {
-              id: r.id,
-              date: new Date(r.created_at).toLocaleDateString("ja-JP", { month: "long", day: "numeric" }),
-              issue: ISSUE_LABEL[a.currentIssue] ?? "記録",
-              style: st?.name ?? "—",
-              match: st?.match ?? 0,
-            };
-          });
-        setPastRecords(rows);
-      });
+    if (!auth.user || !auth.privacy?.save_diagnosis) {
+      setSaveOutcome("local");
+    }
 
+    if (auth.user && auth.privacy?.save_diagnosis) {
       saveDiagnosis(auth.user.id, auth.privacy, {
         diagnosis_type: ans.activeRoute === "teach" ? "teacher" : "student",
         schema_version: "student-v2",
@@ -630,11 +620,30 @@ export default function DiagnosisV2Page({ onMoveToSearch, onSaved, onOpenBreathi
         safety_urgency: safetyUrgency,
         requires_human_review: requiresHumanReview,
         safety_category: safetyCategory,
-      }).then(({ error, savedToCloud }) => {
+      }).then(({ data: saved, error, savedToCloud }) => {
         if (error) console.warn("[diagnosis save failed]");
-        if (savedToCloud && onSaved) {
-          // optionally navigate to myYOGAカルテ after cloud save
-        }
+        if (!savedToCloud) { setSaveOutcome("failed"); return; }
+        setSaveOutcome("saved");
+
+        // 保存が終わってから読む。先に読むと、今回の記録が入らず
+        // 「前回」が比較から落ち、2回目でも「初回」と出てしまう。
+        setCurrentRecordId(saved?.id ?? null);
+        void getDiagnosisHistory(auth.user!.id).then(({ data }) => {
+          if (!data) return;
+          setPastRecords(data
+            .filter((r) => r.diagnosis_type === "student")
+            .map((r) => {
+              const a = (r.answers_json ?? {}) as Record<string, any>;
+              const st = pickStyle(a.track ?? null, a.practicePreferences?.pref ?? null);
+              return {
+                id: r.id,
+                date: new Date(r.created_at).toLocaleDateString("ja-JP", { month: "long", day: "numeric" }),
+                issue: ISSUE_LABEL[a.currentIssue] ?? "記録",
+                style: st?.name ?? "—",
+                match: st?.match ?? 0,
+              };
+            }));
+        });
       });
     }
   };
@@ -909,6 +918,7 @@ export default function DiagnosisV2Page({ onMoveToSearch, onSaved, onOpenBreathi
 
         {stage === "saved" && (
           <Saved ans={ans} track={track} demoReturning={demoReturning} pastRecords={pastRecords}
+            currentRecordId={currentRecordId} saveOutcome={saveOutcome}
             onToggleDemo={() => setDemoReturning((d) => !d)} onReset={reset}
             onTeach={() => { merge({ activeRoute: "teach" }); setStage("teach"); }} />
         )}
@@ -1224,23 +1234,30 @@ function Wall({ onRegister, onBack }) {
   );
 }
 
-function Saved({ ans, track, demoReturning, pastRecords = [], onToggleDemo, onReset, onTeach }) {
+function Saved({ ans, track, demoReturning, pastRecords = [], currentRecordId = null, saveOutcome = "pending", onToggleDemo, onReset, onTeach }) {
   const style = pickStyle(track, ans.pref);
   // 2026-12-17: ここは「7月15日 / 休まらない頭 / 92%」という固定文字列のデモだった。
   // pastRecords は保存済みの実データ（新しい順）。先頭が今回の記録。
   const demoRows = demoReturning && pastRecords.length === 0
     ? [{ id: "demo", date: "7月15日", issue: "休まらない頭", style: "ヨガニードラ / 陰ヨガ", match: 92 }]
     : [];
-  const previous = pastRecords.length > 0 ? pastRecords.slice(1, 4) : demoRows;
-  const latestDate = pastRecords[0]?.date
+  const { current, previous, visitCount } = buildHistoryView(pastRecords, currentRecordId, demoRows);
+  const latestDate = current?.date
     ?? new Date().toLocaleDateString("ja-JP", { month: "long", day: "numeric" });
-  const visitCount = pastRecords.length > 0 ? pastRecords.length : (demoReturning ? 2 : 1);
   return (
     <div className="fade">
       <div style={{ textAlign: "center", marginBottom: 26 }}>
         <div style={{ width: 52, height: 52, borderRadius: "50%", background: C.ok, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, margin: "0 auto 14px" }}>✓</div>
-        <h2 style={{ fontFamily: serif, fontSize: 23, color: C.ink, margin: "0 0 6px", fontWeight: 600 }}>記録を保存しました</h2>
-        <p style={{ fontSize: 13.5, color: C.muted, margin: 0 }}>定期的に振り返って、変化を実感してください。</p>
+        <h2 style={{ fontFamily: serif, fontSize: 23, color: C.ink, margin: "0 0 6px", fontWeight: 600 }}>
+          {saveOutcome === "failed" ? "記録を保存できませんでした"
+            : saveOutcome === "local" ? "この端末に記録しました"
+            : "記録を保存しました"}
+        </h2>
+        <p style={{ fontSize: 13.5, color: C.muted, margin: 0 }}>
+          {saveOutcome === "failed" ? "通信の状態をご確認のうえ、もう一度お試しください。結果はこの画面で確認できます。"
+            : saveOutcome === "local" ? "この端末の中だけに残ります。会員登録すると、機種を変えても引き継げます。"
+            : "定期的に振り返って、変化を実感してください。"}
+        </p>
       </div>
       <div style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 14, overflow: "hidden", marginBottom: 20 }}>
         <div style={{ background: C.indigo, color: "#fff", padding: "14px 20px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
