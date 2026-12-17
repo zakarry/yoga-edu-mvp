@@ -18,7 +18,12 @@ export interface PracticeLog {
   safety_category: SafetyCategory | null;
   created_at: string;
   practice_session_id: string;
+  /** 実践後の一言。答えなければ null。 */
+  fit: PracticeFit | null;
 }
+
+/** 実践が合っていたか。体調や気分ではなく、その実践の合い方だけを持つ。 */
+export type PracticeFit = 'just_right' | 'too_hard' | 'too_easy';
 
 export interface SavePracticeLogParams {
   practice_type: 'asana' | 'pranayama' | 'dhyana' | 'sequence' | 'program';
@@ -33,6 +38,7 @@ export interface SavePracticeLogParams {
   requires_human_review?: boolean;
   safety_category?: SafetyCategory | null;
   practice_session_id?: string;
+  fit?: PracticeFit | null;
 }
 
 export interface PracticeSummary {
@@ -74,6 +80,9 @@ export async function savePracticeLog(
     requires_human_review: params.requires_human_review ?? false,
     safety_category: params.safety_category ?? null,
     practice_session_id: params.practice_session_id ?? crypto.randomUUID(),
+    // 実践が合っていたかどうか。気分や体調ではないので、
+    // allow_sensitive_data_storage の対象にはしない。
+    fit: params.fit ?? null,
   };
 
   const { data, error } = await supabase

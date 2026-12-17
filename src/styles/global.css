@@ -11275,3 +11275,25 @@ body:has(.today-practice-running) .site-footer { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .page-loading { animation-delay: 0.35s; animation-duration: 0.01s; }
 }
+
+/* 実践のあとの一言（ちょうどよかった／少しきつかった／物足りなかった）。2026-12-17 */
+.practice-fit-ask {
+  margin: 18px 0 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.practice-fit-label {
+  font-size: 0.92rem;
+  color: var(--text-muted, #5b6b63);
+}
+.practice-fit-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.practice-fit-chip.is-selected {
+  background: var(--accent-soft, #d9ece1);
+  border-color: var(--accent, #4a8d6c);
+  font-weight: 600;
+}
