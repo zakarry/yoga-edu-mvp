@@ -1370,6 +1370,7 @@ export default function App() {
     }
     // The direct-chat entry applies only to the visit it started; any other page resets it.
     if (next !== 'ai-teacher') setAiTeacherOpenChat(false);
+    if (next !== 'diagnosis') setDiagnosisRetake(false);
     setMobileMenuOpen(false);
     setMobileNavOpen(false);
     setPage(next);
@@ -1459,13 +1460,18 @@ export default function App() {
     });
   };
 
+  // クラウドの記録を読み終えたか。読み終える前に白紙の設問を出すと、
+  // 記録がある人にも初回の画面が一瞬見えてしまう。
+  const [cloudHistoryLoaded, setCloudHistoryLoaded] = useState(false);
   // Read the member's saved diagnoses so カルテ and ホーム show the same 「今のあなた」 on every device.
   useEffect(() => {
     const userId = auth.user?.id;
-    if (!userId || !auth.privacy?.save_diagnosis) return;
+    if (!userId || !auth.privacy?.save_diagnosis) { setCloudHistoryLoaded(true); return; }
     let cancelled = false;
     void getDiagnosisHistory(userId).then(({ data }) => {
-      if (cancelled || !data) return;
+      if (cancelled) return;
+      setCloudHistoryLoaded(true);
+      if (!data) return;
       const cloud: DiagnosisHistoryRecord[] = data
         .filter((row) => row.diagnosis_type === 'student' && row.schema_version === STUDENT_FORM_SCHEMA && row.answers_json)
         .slice(0, 2)
@@ -1503,6 +1509,11 @@ export default function App() {
     safety_category: null,
     created_at: latestDiagnosis.createdAt,
   } : null), [latestDiagnosis, auth.user?.id]);
+  // 2026-12-17: 記録がある人が「AI診断」を押しても、いつも白紙の設問
+  // （見出し「無料診断を始める」）が開いていた。前回の結果を先に見せ、
+  // 設問は「もう一度診断する」を押したときだけ開く。
+  const [diagnosisRetake, setDiagnosisRetake] = useState(false);
+  const startDiagnosisRetake = () => { moveTo('diagnosis'); setDiagnosisRetake(true); };
   const todayFocus = latestDiagnosis
     ? buildResultScoreSummary(latestDiagnosis.scores).reduce((low, item) => (item.value < low.value ? item : low))
     : null;
@@ -1884,7 +1895,7 @@ export default function App() {
                       { text: 'AI先生と話す', go: moveToAITeacherChat },
                       { text: 'スポーツヨガ', go: () => { setSportsYogaId(null); moveTo('sports-yoga'); } },
                       { text: '発声ヨガ', go: () => { setSportsYogaId('singers'); moveTo('sports-yoga'); } },
-                      { text: 'もう一度診断する', go: () => moveTo('diagnosis') },
+                      { text: 'もう一度診断する', go: startDiagnosisRetake },
                     ] },
                   ].map((group) => (
                     <div key={group.label} className="top-other-group">
@@ -1971,7 +1982,35 @@ export default function App() {
           </div>
         )}
 
-        {page === 'diagnosis' && <DiagnosisForm initialValue={diagnosisInput} onSubmit={handleDiagnosisSubmit} onBackHome={() => moveTo('home')} onOpenTeacherDiagnosis={() => moveTo('teacher-diagnosis')} />}
+        {/* 記録がある人には前回の結果を先に出す。設問は「もう一度診断する」から。 */}
+        {page === 'diagnosis' && !diagnosisRetake && latestDiagnosis && (
+          <ResultPage
+            result={latestDiagnosis.result}
+            scoreSummary={(() => {
+              const reasons = explainScores(latestDiagnosis.input, buildWellnessScores, buildResultScoreSummary as never);
+              return buildResultScoreSummary(latestDiagnosis.scores)
+                .map((item) => ({ ...item, reasons: reasons[item.key], growHint: SCORE_GROW_HINTS[item.key] }));
+            })()}
+            onRestart={startDiagnosisRetake}
+            onOpenSearch={() => openSearchWithType('all', true)}
+            onBackHome={() => moveTo('home')}
+            onOpenMyPage={() => moveTo('my-page')}
+            onOpenProYoga={() => moveTo('pro-yoga')}
+            onOpenAITeacher={(poseId) => { setAiTeacherInitialPoseId(poseId); moveTo('ai-teacher'); }}
+            onOpenPoseGuide={(poseId) => { setAiTeacherInitialPoseId(poseId); moveTo('ai-teacher'); }}
+            onOpenBreathworkGuide={(entryId) => { setBreathworkEntryId(entryId); moveTo('breathwork-practice'); }}
+            onDetail={setDetailItem}
+            intents={latestDiagnosis.input.intents}
+            onOpenTeacherDiagnosis={() => moveTo('teacher-diagnosis')}
+          />
+        )}
+        {/* 記録を読み終えるまで待つ。先に設問を出すと、記録がある人にも初回の画面が見える。 */}
+        {page === 'diagnosis' && !diagnosisRetake && !latestDiagnosis && auth.user && !cloudHistoryLoaded && (
+          <div className="page-shell"><p className="karte-note">記録を読み込んでいます…</p></div>
+        )}
+        {page === 'diagnosis' && (diagnosisRetake || (!latestDiagnosis && (!auth.user || cloudHistoryLoaded))) && (
+          <DiagnosisForm initialValue={diagnosisInput} onSubmit={handleDiagnosisSubmit} onBackHome={() => moveTo('home')} onOpenTeacherDiagnosis={() => moveTo('teacher-diagnosis')} />
+        )}
 
         {page === 'results' && diagnosisResult && !auth.user && isSupabaseConfigured && (
           <div className="page-shell">
@@ -1992,7 +2031,7 @@ export default function App() {
               return buildResultScoreSummary(diagnosisHistory[0]?.scores ?? buildWellnessScores(diagnosisInput))
                 .map((item) => ({ ...item, reasons: reasons[item.key], growHint: SCORE_GROW_HINTS[item.key] }));
             })()}
-            onRestart={() => moveTo('diagnosis')}
+            onRestart={startDiagnosisRetake}
             onOpenSearch={() => openSearchWithType('all', true)}
             onBackHome={() => moveTo('home')}
             onOpenMyPage={() => moveTo('my-page')}
@@ -2009,10 +2048,10 @@ export default function App() {
         {page === 'my-page' && (
           <MyPage
             history={diagnosisHistory}
-            onRestart={() => moveTo('diagnosis')}
+            onRestart={startDiagnosisRetake}
             onDetail={setDetailItem}
             onBackHome={() => moveTo('home')}
-            cloudDiagnosisSection={<><CloudDiagnosisSection onStartDiagnosis={() => moveTo('diagnosis')} /><SavedRecordsManager onDeleted={forgetDeletedDiagnoses} /></>}
+            cloudDiagnosisSection={<><CloudDiagnosisSection onStartDiagnosis={startDiagnosisRetake} /><SavedRecordsManager onDeleted={forgetDeletedDiagnoses} /></>}
             cloudPracticeSection={<CloudPracticeSection onStartAITeacher={moveToAITeacherChat} />}
             teachingJourneySection={<MyTeachingJourney onStartTeacherDiagnosis={() => moveTo('teacher-diagnosis')} onOpenProYoga={() => moveTo('pro-yoga')} />}
             myTeacherSection={<MyTeacherSection refreshToken={teacherRelationshipRefresh} />}
@@ -2225,7 +2264,7 @@ export default function App() {
             )}
           </>
         )}
-        {page === 'pro-yoga' && <ProYogaPage onStartDiagnosis={() => moveTo('diagnosis')} onBackHome={() => moveTo('home')} onOpenDrill={() => moveTo('pro-drill')} />}
+        {page === 'pro-yoga' && <ProYogaPage onStartDiagnosis={startDiagnosisRetake} onBackHome={() => moveTo('home')} onOpenDrill={() => moveTo('pro-drill')} />}
         {page === 'pro-drill' && <ProDrillPage onBackHome={() => moveTo('home')} />}
         {page === 'diagnosis-v2' && <DiagnosisV2Page onMoveToSearch={() => moveTo('search')} onSaved={() => moveTo('my-page')} onOpenBreathing={() => guardDictionary('https://yogaorg.jp/breathing/', '呼吸図鑑')} onOpenProYoga={() => moveTo('pro-yoga')} />}
         {page === 'learn' && (
