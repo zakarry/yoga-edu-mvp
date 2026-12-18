@@ -15,7 +15,8 @@ test('ホームは「今日、何をする？」だけ：初めての人は診�
   await expect(page.getByTestId('top-today-card')).toBeVisible();
   await expect(page.getByRole('button', { name: '今日の実践を始める' })).toBeVisible();
   // 2026-12-16: 「目的別ヨガ」を「スポーツヨガ」「発声ヨガ」の2つに分けたので12→13。
-  await expect(page.locator('.top-other-grid button')).toHaveCount(13);
+  // 2026-12-18: 「人前に立つ人へ」を足して13→14。増やすときは意図して増やす。
+  await expect(page.locator('.top-other-grid button')).toHaveCount(14);
   // 診断のおすすめが呼吸でも、見出しは今日の実践で実際に行うアーサナの名前を出す。
   const asanaName = (await page.locator('.top-today-title').innerText()).match(/今日は「(.+)」から/)?.[1] ?? '';
   await page.getByRole('button', { name: '今日の実践を始める' }).click();

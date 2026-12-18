@@ -11297,3 +11297,12 @@ body:has(.today-practice-running) .site-footer { display: none; }
   border-color: var(--accent, #4a8d6c);
   font-weight: 600;
 }
+
+/* 人前に立つ人へ（声・顔・呼吸の入口）。2026-12-18 */
+.stage-cards { display: flex; flex-direction: column; gap: 18px; }
+.stage-card { border: 1px solid var(--line, #e3e8e5); border-radius: 12px; padding: 16px; }
+.stage-card h3 { margin: 0 0 8px; }
+.stage-card p { margin: 0 0 12px; line-height: 1.75; }
+.stage-external { display: inline-block; text-decoration: none; }
+.stage-external-note { display: block; margin-top: 6px; font-size: 0.82rem; color: var(--text-muted, #5b6b63); }
+.stage-before { margin-top: 18px; }
