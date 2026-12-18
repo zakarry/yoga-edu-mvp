@@ -2600,7 +2600,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
                   </div>
                 )}
                 {auth.profile?.is_admin && (
-                <div className="ai-teacher-voice-diag">
+                <div className="ai-teacher-voice-diag" hidden={!auth.profile?.is_admin}>
                   <span>engine: {engineType === 'browser-tts' ? 'Browser TTS' : engineType === 'audio-file' ? 'AudioContext' : 'none'}</span>
                   <span>speechSynthesis: {ttsAvailable ? 'available' : 'unavailable'}</span>
                   {ttsAvailable && <span>voices: {voiceDiag.voicesCount}件</span>}
@@ -2615,7 +2615,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
                 {engineType === 'audio-file' && auth.profile?.is_admin && (() => {
                   const ad = getAudioDiagnostic();
                   return (
-                    <div className="ai-teacher-voice-diag">
+                    <div className="ai-teacher-voice-diag" hidden={!auth.profile?.is_admin}>
                       <span>context: {ad.contextState}</span>
                       {ad.lastCue && <span>lastCue: {ad.lastCue}</span>}
                       {ad.lastPlayResult && <span>play: {ad.lastPlayResult}</span>}
