@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { buildSitemap } from '../src/lib/entryHtml';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { HOME_META, PAGE_META, metaForEntry, indexableEntries } from '../src/lib/pageMeta.ts';
@@ -42,15 +43,17 @@ test('個人の記録や手続きの画面は、検索結果に出さない', ()
 });
 
 test('サイトマップは画面の一覧と一致する', () => {
-  const p = new URL('../public/sitemap.xml', import.meta.url);
-  assert.ok(existsSync(p), 'sitemap.xml が無い（npm run sitemap で作る）');
-  const xml = readFileSync(p, 'utf8');
+  // 2026-12-18: サイトマップはビルド時に dist/ へ作る（public に置かない）。
+  // URLはパス型（/mudra）。?entry= も動くが、集めるのは1つのURLにする。
+  const xml = buildSitemap([HOME_META, ...Object.values(PAGE_META)], '2026-12-18');
   for (const e of indexableEntries()) {
-    assert.ok(xml.includes(`/?entry=${e}</loc>`), `サイトマップに ${e} が無い`);
+    assert.ok(xml.includes(`/${e}</loc>`), `サイトマップに ${e} が無い`);
   }
   for (const e of ['karte', 'listing', 'moderation']) {
-    assert.ok(!xml.includes(`/?entry=${e}</loc>`), `サイトマップに ${e} が入っている`);
+    assert.ok(!xml.includes(`/${e}</loc>`), `サイトマップに ${e} が入っている`);
+    assert.ok(robots.includes(`Disallow: /${e}`), `robots.txt がパス型の ${e} を除いていない`);
   }
+  assert.ok(!xml.includes('?entry='), '古い形のURLを載せている');
   assert.ok(robots.includes('Sitemap: https://yogai.net/sitemap.xml'), 'robots.txt がサイトマップを指していない');
 });
 
