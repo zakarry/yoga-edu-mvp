@@ -25,7 +25,11 @@
 // - 2026-12-17 (owner: 「ラ行の変換表もお願いします」):
 //   KATAKANA_HIRAGANA からラ行（ラリルレロ）が抜けており、カタカナ→ひらがなの正規化が
 //   途中までしか働いていなかった。ヮ もあわせて追加する。
-export const APPROVED_INTENT_EDITS: ReadonlyArray<readonly [string, string]> = [
+export // - 2026-12-19 (実機の会話で判明): 「気持ちが少し楽になりました」「終わりました」が
+//   knowledge_question になり、「※教材に該当する項目がないため…」が相槌にも付いていた。
+//   「ます」だけを見ていて過去形「〜ました」を取りこぼしていたため。Newest first.
+const APPROVED_INTENT_EDITS: ReadonlyArray<readonly [string, string]> = [
+  ["    // 2026-12-19: 「終わりました」「肩が少し楽になりました」のような報告が、\n    // 「ます」に当たらず検索語とみなされ、教材の注釈が付いていた。\n    // 「まし」「ませ」も文の形として数える。\n    const looksLikeKeyword = !normalized.includes('です') && !normalized.includes('ます')\n      && !normalized.includes('まし') && !normalized.includes('ませ')\n      && !normalized.includes('たい') && !normalized.includes('のですが');", "    const looksLikeKeyword = !normalized.includes('です') && !normalized.includes('ます')\n      && !normalized.includes('たい') && !normalized.includes('のですが');"],
   ["  'ヤ':'や','ユ':'ゆ','ヨ':'よ','ワ':'わ','ヲ':'を','ン':'ん',\n  // 2026-12-17: ラ行がまるごと抜けていた。「ストレス」が「すとレす」、\n  // 「プラーナーヤーマ」が「ぷラなやま」になり、正規化が用途を果たしていなかった。\n  'ラ':'ら','リ':'り','ル':'る','レ':'れ','ロ':'ろ','ヮ':'ゎ',\n", "  'ヤ':'や','ユ':'ゆ','ヨ':'よ','ワ':'わ','ヲ':'を','ン':'ん',\n"],
   ["  // 「休息のポーズ」はカタログ上 savasana の名前。ここに重複して書かれていたため、\n  // 先に並ぶ balasana が勝ってチャイルドポーズが返っていた。\n  ['balasana', /チャイルドポーズ|バーラーサナ|balasana|チャイルド|チャイルドのポーズ/i],\n", "  ['balasana', /チャイルドポーズ|バーラーサナ|balasana|チャイルド|休息のポーズ|チャイルドのポーズ/i],\n"],
   ["  ['vajrasana', /金剛座|正座|ヴァジュラーサナ|vajrasana/i],\n  // 2026-12-17: 見出しが1行も無く、名前で呼んでも始められなかったポーズ。\n  // 「ねじった椅子」は、より広い「椅子のポーズ」より先に判定する。\n  ['parivrtta-utkatasana', /ねじった椅子|パリヴリッタウトカターサナ|parivrtta.?utkatasana/i],\n  ['utkatasana', /椅子のポーズ|いすのポーズ|ウトカターサナ|utkatasana/i],\n  ['virabhadrasana-2', /戦士のポーズ\\s*(?:2|II|二)|ヴィーラバドラーサナ|virabhadrasana/i],\n  ['malasana', /花輪のポーズ|マラーサナ|malasana|しゃがむポーズ/i],\n  ['ardha-matsyendrasana', /半分の魚の王|アルダマツヤエンドラーサナ|ardha.?matsyendra|座ったねじり/i],\n  ['jathara-parivartanasana', /仰向けのねじり|寝たままねじり|ジャタラパリヴァルタナーサナ|jathara/i],\n];\n", "  ['vajrasana', /金剛座|正座|ヴァジュラーサナ|vajrasana/i],\n];\n"],

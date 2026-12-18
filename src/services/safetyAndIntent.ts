@@ -311,7 +311,11 @@ export function classifyIntent(text: string): ConversationIntent {
   }
 
   if (normalized.length <= 30 && !normalized.includes('。')) {
+    // 2026-12-19: 「終わりました」「肩が少し楽になりました」のような報告が、
+    // 「ます」に当たらず検索語とみなされ、教材の注釈が付いていた。
+    // 「まし」「ませ」も文の形として数える。
     const looksLikeKeyword = !normalized.includes('です') && !normalized.includes('ます')
+      && !normalized.includes('まし') && !normalized.includes('ませ')
       && !normalized.includes('たい') && !normalized.includes('のですが');
     if (looksLikeKeyword && !isPracticeRequest(normalized)) {
       return 'knowledge_question';
