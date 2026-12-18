@@ -1569,12 +1569,17 @@ export default function App() {
     const params = new URLSearchParams(window.location.search);
     // 電車yogaは今日の実践と同じ画面なので、電車yogaで開いたときは train のURLにする。
     const key = page === 'today-practice' && todaySeated ? 'train' : PAGE_ENTRY_KEY[page];
-    if (key) params.set('entry', key);
+    // 2026-12-19: パス型（/mudra）で書く。共有したときに、その画面の題名と
+    // 説明文が出るようにするため。HTMLを書き出していない画面（カルテなど）で
+    // パス型にすると再読み込みで404になるので、そこは ?entry= のままにする。
+    const hasOwnHtml = !!key && PAGE_META[key]?.indexable === true;
+    if (key && !hasOwnHtml) params.set('entry', key);
     else params.delete('entry');
     // section は、その画面にいる間だけ残す。
     if (entryTarget && ENTRY_PAGE_MAP[entryTarget] !== page) params.delete('section');
     const query = params.toString();
-    const next = window.location.pathname + (query ? `?${query}` : '');
+    const path = hasOwnHtml ? `/${key}` : '/';
+    const next = path + (query ? `?${query}` : '');
     if (next !== window.location.pathname + window.location.search) {
       window.history.replaceState({ ...(window.history.state ?? {}), yogaPage: page }, '', next);
     }

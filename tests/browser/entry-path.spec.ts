@@ -16,3 +16,19 @@ test('これまでの ?entry= も動く（LINEのメニューが使っている�
 
 // 知らないパスの扱いは配信側で決まる（本番は404）。vite preview は
 // index.html を返すため、ここでは確認しない。
+
+// 2026-12-19: アドレスバーが /mudra/?entry=mudra になっていた。
+// この形のURLを共有すると、配られるHTMLはホームのものになる。
+test('画面を移ると、アドレスバーがパス型になる', async ({ page }) => {
+  await page.goto('/?entry=mudra');
+  await expect(page.getByTestId('mudra-page')).toBeVisible();
+  await expect(page).toHaveURL(/\/mudra$/);
+  expect(page.url()).not.toContain('entry=');
+});
+
+test('HTMLを書き出していない画面は ?entry= のままにする（再読み込みで404にしない）', async ({ page }) => {
+  await page.goto('/?entry=karte');
+  await page.waitForTimeout(1500);
+  expect(page.url()).toContain('entry=karte');
+  expect(new URL(page.url()).pathname).toBe('/');
+});
