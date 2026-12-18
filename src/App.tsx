@@ -50,6 +50,7 @@ const MyAITeacherPage = lazy(() => import('./components/MyAITeacherPage').then((
 const SiteMapPage = lazy(() => import('./components/SiteMapPage').then((m) => ({ default: m.SiteMapPage })));
 const SportsYogaPage = lazy(() => import('./components/SportsYogaPage').then((m) => ({ default: m.SportsYogaPage })));
 const MudraPage = lazy(() => import('./components/MudraPage').then((m) => ({ default: m.MudraPage })));
+const StagePage = lazy(() => import('./components/StagePage').then((m) => ({ default: m.StagePage })));
 const BandhaPage = lazy(() => import('./components/BandhaPage').then((m) => ({ default: m.BandhaPage })));
 const ToeYogaPage = lazy(() => import('./components/ToeYogaPage').then((m) => ({ default: m.ToeYogaPage })));
 import { SPORTS_YOGA_PAGES } from './data/sportsYoga';
@@ -92,7 +93,7 @@ function PageLoading() {
   return <div className="page-loading" role="status" aria-live="polite">読み込み中…</div>;
 }
 
-type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'listing-moderation' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga' | 'today-practice' | 'practice-pick-asana' | 'practice-pick-breath' | 'single-asana' | 'mudra' | 'bandha' | 'toe-yoga';
+type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'listing-moderation' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga' | 'today-practice' | 'practice-pick-asana' | 'practice-pick-breath' | 'single-asana' | 'mudra' | 'bandha' | 'toe-yoga' | 'stage';
 
 type FilterType = SearchItem['type'] | 'all';
 
@@ -1275,6 +1276,7 @@ export default function App() {
     'surya-namaskar': 'surya-namaskar',
     sports: 'sports-yoga',
     mudra: 'mudra',
+    stage: 'stage',
     bandha: 'bandha',
     toe: 'toe-yoga',
     train: 'today-practice',
@@ -1895,6 +1897,7 @@ export default function App() {
                       { text: 'AI先生と話す', go: moveToAITeacherChat },
                       { text: 'スポーツヨガ', go: () => { setSportsYogaId(null); moveTo('sports-yoga'); } },
                       { text: '発声ヨガ', go: () => { setSportsYogaId('singers'); moveTo('sports-yoga'); } },
+                      { text: '人前に立つ人へ', go: () => moveTo('stage') },
                       { text: 'もう一度診断する', go: startDiagnosisRetake },
                     ] },
                   ].map((group) => (
@@ -2442,6 +2445,13 @@ export default function App() {
             onBackHome={() => moveTo('home')}
             onOpenBreathPick={() => moveTo('practice-pick-breath')}
             onOpenMeditation={() => moveTo('meditation')}
+          />
+        )}
+        {page === 'stage' && (
+          <StagePage
+            onBackHome={() => moveTo('home')}
+            onOpenSingersYoga={() => { setSportsYogaId('singers'); moveTo('sports-yoga'); }}
+            onOpenMudra={() => moveTo('mudra')}
           />
         )}
         {page === 'single-asana' && singleAsanaId && (

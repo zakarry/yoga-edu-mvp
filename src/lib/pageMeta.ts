@@ -60,6 +60,13 @@ export const PAGE_META: Record<string, PageMeta> = {
       'いまの状態を話すと、今日に合う練習を一緒に考えます。「電車でヨガしたい」「肩が重い」など、普段の言葉でどうぞ。',
     indexable: true,
   },
+  stage: {
+    entry: 'stage',
+    title: `人前に立つ人へ｜声と顔と呼吸を整える｜${SITE}`,
+    description:
+      '舞台・撮影・試験・面接の前に。発声ヨガ（完全なヨガ呼吸・Box Breathing・ブラーマリー）、発声練習ナビ、顔のバランス、本番直前のムドラと呼吸をまとめた入口です。',
+    indexable: true,
+  },
   mudra: {
     entry: 'mudra',
     title: `ムドラ22種｜手の形と使い方｜${SITE}`,
