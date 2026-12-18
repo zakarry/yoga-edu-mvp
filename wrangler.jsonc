@@ -20,7 +20,8 @@
   "previews": {}
 
   // not_found_handling は設定しない（未知のパスは404）。
-  // このサイトのURLは yogai.net/?entry=◯◯ の形だけで、パスは "/" しか使わないため、
-  // SPA用の書き換えは不要。いまのBolt/Netlifyも未知のパスには404を返しており、挙動を変えない。
-  // 将来パス型のURLを使うなら "not_found_handling": "single-page-application" を足す。
+  // 2026-12-18 から、画面ごとのHTMLを dist/<entry>/index.html に書き出している
+  // （/mudra など）。これは実在するファイルなのでそのまま配られる。
+  // 未知のパスは404のままでよく、SPA用の書き換えは要らない。
+  // 書き換えを入れると、打ち間違えたURLまで200で返り、検索に重複が出る。
 }

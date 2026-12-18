@@ -86,7 +86,7 @@ import { getBreathworkEntry } from './lib/breathworkCatalog';
 const PracticePickPage = lazy(() => import('./components/PracticePickPage').then((m) => ({ default: m.PracticePickPage })));
 import { getCatalogEntry } from './lib/poseCatalog';
 import { SavedRecordsManager } from './components/SavedRecordsManager';
-import { metaForEntry } from './lib/pageMeta';
+import { metaForEntry, PAGE_META } from './lib/pageMeta';
 
 function PageLoading() {
   return <div className="page-loading" role="status" aria-live="polite">読み込み中…</div>;
@@ -1242,7 +1242,11 @@ export default function App() {
     if (!liffState.initialized) return;
     const params = new URLSearchParams(window.location.search);
     setTestMode(params.get('testMode'));
-    setEntryTarget(params.get('entry'));
+    // 2026-12-18: /mudra のようなパス型のURLも受ける。検索結果とSNSの共有に
+    // 画面ごとのHTMLを配るようにしたので、その入口から来た人をその画面へ送る。
+    // これまでの ?entry= もそのまま動く（LINEのメニューが使っている）。
+    const fromPath = window.location.pathname.replace(/^\/+|\/+$/g, '');
+    setEntryTarget(params.get('entry') ?? (fromPath && PAGE_META[fromPath] ? fromPath : null));
     setEntrySection(params.get('section'));
   }, [liffState.initialized]);
 

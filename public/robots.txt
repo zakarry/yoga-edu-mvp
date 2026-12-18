@@ -5,5 +5,8 @@ Allow: /
 Disallow: /?entry=karte
 Disallow: /?entry=listing
 Disallow: /?entry=moderation
+Disallow: /karte
+Disallow: /listing
+Disallow: /moderation
 
 Sitemap: https://yogai.net/sitemap.xml
