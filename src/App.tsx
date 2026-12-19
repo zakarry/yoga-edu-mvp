@@ -1960,9 +1960,19 @@ export default function App() {
                   <p className="top-train-copy">通勤の電車で座ったまま約10分。足指yoga → 完全呼吸 → クンバカ → 瞑想（数息観かマインドフルネス瞑想）。</p>
                   <button type="button" className="secondary-button top-train-start" onClick={openTrainYoga}>電車yogaを始める</button>
                 </section>
-                <div className="top-first-links">
-                  <button type="button" className="text-link-button" onClick={moveToAITeacherChat}>まず AI先生と話してみる</button>
-                  <button type="button" className="text-link-button" onClick={() => moveTo('sports-yoga')}>スポーツヨガ・発声ヨガ</button>
+                {/* 2026-12-19: 青い下線のリンク2本が、上のパネルの横で安っぽく見えていた。
+                    上と同じ作りの小さいカードにして、それぞれ何の入口かを一行で言う。 */}
+                <div className="top-first-cards">
+                  <button type="button" className="top-first-card" onClick={moveToAITeacherChat}>
+                    <span className="top-first-card-kicker">🧘 AI先生</span>
+                    <strong className="top-first-card-title">まず話してみる</strong>
+                    <span className="top-first-card-copy">何をするか迷ったら、話しかけてください。診断の前でも使えます。</span>
+                  </button>
+                  <button type="button" className="top-first-card" onClick={() => moveTo('sports-yoga')}>
+                    <span className="top-first-card-kicker">🏃 スポーツ・発声</span>
+                    <strong className="top-first-card-title">スポーツヨガ・発声ヨガ</strong>
+                    <span className="top-first-card-copy">競技や武道、歌う人に向けた組み立てを見る。</span>
+                  </button>
                 </div>
               </>
             )}
