@@ -57,7 +57,17 @@
 //   音声エンジンの内部表示（engine / speechSynthesis / voices / context）が
 //   一般の利用者にも見えていた。管理者だけに見せる。利用者には「再生中／停止中／
 //   利用可能」と、再生できないときの案内だけが残る。Newest first.
+// - 2026-12-19 (本番で試して判明。先生が実践の名前を言わずに誘っていた):
+//   「座ったままできる簡単な呼吸から始めましょう」のように名前が無いとボタンが引けず、
+//   録音ガイドに入れなかった。名前が無くても既定の実践を出し、呼吸と瞑想の両方に
+//   触れていたら両方並べる。あわせて「このまま会話で進める」を隣に置き、
+//   録音ガイドに入らず会話で進む道も残す。Newest first.
 const APPROVED_EDITS: ReadonlyArray<readonly [approved: string, original: string]> = [
+  ['  action?: TeacherResponseAction;\n  /** 2026-12-19: 実践のボタンと「このまま会話で進める」を並べるため。 */\n  actions?: TeacherResponseAction[];\n}', '  action?: TeacherResponseAction;\n}'],
+  ['          action: response.action,\n          actions: response.actions,\n        };', '          action: response.action,\n        };'],
+  ['    if (action.type === \'open_train_yoga\') { onOpenTrainYoga?.(); return; }\n    // 2026-12-19: 録音ガイドに入らず、会話のまま一段ずつ進めたい人のための行き先。\n    if (action.type === \'continue_in_chat\') { handleSendChat(\'このまま会話で進めたい\'); return; }', '    if (action.type === \'open_train_yoga\') { onOpenTrainYoga?.(); return; }'],
+  ['  }, [onOpenTrainYoga, handleSendChat]);', '  }, [onOpenTrainYoga]);'],
+  ['                  {(() => {\n                    const list = (msg.actions && msg.actions.length > 0 ? msg.actions : msg.action ? [msg.action] : [])\n                      .filter((a) => a.type !== \'none\' && a.label);\n                    if (list.length === 0) return null;\n                    return (\n                      <div className={`chat-cta-card${list.length > 1 ? \' multi\' : \'\'}`}>\n                        <span className="chat-cta-label">このまま実践しますか？</span>\n                        {list.map((a, i) => (\n                          <button\n                            key={`${a.type}-${a.targetId ?? i}`}\n                            className={`${a.type === \'continue_in_chat\' ? \'secondary-button\' : \'primary-button\'} chat-cta-btn`}\n                            onClick={() => handlePracticeAction(a)}\n                          >{a.label}</button>\n                        ))}\n                      </div>\n                    );\n                  })()}', '                  {msg.action && msg.action.type !== \'none\' && msg.action.label && (\n                    <div className="chat-cta-card">\n                      <span className="chat-cta-label">このまま実践しますか？</span>\n                      <button className="primary-button chat-cta-btn" onClick={() => handlePracticeAction(msg.action!)}>{msg.action.label}</button>\n                    </div>\n                  )}'],
   ["                <div className=\"ai-teacher-voice-diag\" hidden={!auth.profile?.is_admin}>\n                  <span>engine:", "                <div className=\"ai-teacher-voice-diag\">\n                  <span>engine:"],
   ["                    <div className=\"ai-teacher-voice-diag\" hidden={!auth.profile?.is_admin}>\n                      <span>context:", "                    <div className=\"ai-teacher-voice-diag\">\n                      <span>context:"],
   ["          {posePhase === 'list' && practiceType !== 'dhyana' && practiceType !== 'sequence'\n            && !(concretePoses.length === 0 && (practiceActive || practicePhase === 'done')) && (", "          {posePhase === 'list' && practiceType !== 'dhyana' && practiceType !== 'sequence'\n            && !(concretePoses.length === 0 && practiceActive) && ("],

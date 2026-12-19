@@ -329,6 +329,8 @@ interface ChatMessage {
   knowledgeUsed?: boolean;
   knowledgeSource?: 'bm5' | 'yoga_knowledge' | 'mixed' | 'none';
   action?: TeacherResponseAction;
+  /** 2026-12-19: 実践のボタンと「このまま会話で進める」を並べるため。 */
+  actions?: TeacherResponseAction[];
 }
 
 function buildLocalContextFast(growth: AITeacherGrowth, sessionIntent?: ConversationContext, todayContext?: TodayContext, userId?: string, memorySummaryOverride?: MemorySummary): TeacherContext {
@@ -909,6 +911,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
           knowledgeUsed: response.knowledgeUsed,
           knowledgeSource: response.knowledgeSource,
           action: response.action,
+          actions: response.actions,
         };
         setChatMessages((prev) => [...prev, reply]);
         setChatTyping(false);
@@ -935,6 +938,8 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
 
   const handlePracticeAction = useCallback((action: TeacherResponseAction) => {
     if (action.type === 'open_train_yoga') { onOpenTrainYoga?.(); return; }
+    // 2026-12-19: 録音ガイドに入らず、会話のまま一段ずつ進めたい人のための行き先。
+    if (action.type === 'continue_in_chat') { handleSendChat('このまま会話で進めたい'); return; }
     // targetId を持たないので、下の targetId 必須の分岐より前に処理する。
     if (action.type === 'open_today_plan') { setPracticeEntrySource('step5'); setStep('step2'); return; }
     if (!action.targetId) return;
@@ -984,7 +989,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
       setPosePhase('list');
       setStep('step6');
     }
-  }, [onOpenTrainYoga]);
+  }, [onOpenTrainYoga, handleSendChat]);
 
   useEffect(() => {
     if (!timerRunning || practicePaused || simpleTimerTotalRef.current === 0) return;
@@ -2072,12 +2077,23 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
                   <span className="chat-role">{msg.role === 'teacher' ? (persona?.name ?? 'AI先生') : 'あなた'}</span>
                   <p>{msg.text}</p>
                   {msg.knowledgeUsed && <span className="chat-knowledge-badge">{msg.knowledgeSource === 'bm5' ? '呼吸マネージャー検定 第5版を参考にしています' : msg.knowledgeSource === 'mixed' ? '呼吸マネージャー検定 第5版・Yoga Knowledgeを参考にしています' : 'Yoga Knowledgeを参考にしています'}</span>}
-                  {msg.action && msg.action.type !== 'none' && msg.action.label && (
-                    <div className="chat-cta-card">
-                      <span className="chat-cta-label">このまま実践しますか？</span>
-                      <button className="primary-button chat-cta-btn" onClick={() => handlePracticeAction(msg.action!)}>{msg.action.label}</button>
-                    </div>
-                  )}
+                  {(() => {
+                    const list = (msg.actions && msg.actions.length > 0 ? msg.actions : msg.action ? [msg.action] : [])
+                      .filter((a) => a.type !== 'none' && a.label);
+                    if (list.length === 0) return null;
+                    return (
+                      <div className={`chat-cta-card${list.length > 1 ? ' multi' : ''}`}>
+                        <span className="chat-cta-label">このまま実践しますか？</span>
+                        {list.map((a, i) => (
+                          <button
+                            key={`${a.type}-${a.targetId ?? i}`}
+                            className={`${a.type === 'continue_in_chat' ? 'secondary-button' : 'primary-button'} chat-cta-btn`}
+                            onClick={() => handlePracticeAction(a)}
+                          >{a.label}</button>
+                        ))}
+                      </div>
+                    );
+                  })()}
                 </div>
               ))}
               {chatTyping && (

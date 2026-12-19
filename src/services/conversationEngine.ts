@@ -15,7 +15,7 @@ import { getBreathworkEntry } from '../lib/breathworkCatalog';
 import { getMeditationEntry } from '../lib/meditationCatalog';
 import { getSequenceEntry } from '../lib/sequenceCatalog';
 import { pickDirectPracticeFromMessage } from '../lib/directPracticePick';
-import { pickPracticeFromTeacherReply } from '../lib/teacherReplyPractice';
+import { pickPracticesFromTeacherReply } from '../lib/teacherReplyPractice';
 
 function getPracticeMetadata(message: string, context: TeacherContext, previous?: ConversationContext): TeacherResponse | undefined {
   const entity = resolveEntity(message, previous?.lastPracticeDomain, previous?.lastPoseId, previous?.lastBreathworkId, previous?.lastMeditationId);
@@ -126,16 +126,24 @@ export async function generateConversationResponse(
     // 利用者の言葉だけでなく、先生の返事に出た実践も見る。
     // ただし、誘っているとき（〜ましょう／やってみますか／おすすめ）だけ。
     const invites = /ましょう|みますか|みませんか|おすすめ|始めましょう/.test(llmResult.text);
+    // 2026-12-19: 公開後に試したら、先生は実践の名前を言わずに「簡単な呼吸から
+    // 始めましょう」と誘っていた。名前が無くても既定の実践を出す。呼吸と瞑想の
+    // 両方に触れていたら両方並べて、利用者に選んでもらう。
     const fromReply = !metadata?.action && !trainAction && !requested && !pickedChoice && invites
-      ? pickPracticeFromTeacherReply(llmResult.text)
-      : null;
+      ? pickPracticesFromTeacherReply(llmResult.text)
+      : [];
     // 実践を選んでくれたのに行き先が無いと、会話がそこで終わる。
     const choiceAction = !metadata?.action && !trainAction && pickedChoice
       && CHOICE_PRACTICE_WORDS.some((w: string) => pickedChoice.includes(w))
       ? { type: 'open_today_plan' as const, label: '今日のヨガを作る' }
       : undefined;
     return {
-      action: metadata?.action ?? trainAction ?? requested?.action ?? fromReply ?? choiceAction,
+      action: metadata?.action ?? trainAction ?? requested?.action ?? fromReply[0] ?? choiceAction,
+      // 録音ガイドに入らず会話のまま進めたい人のために、実践のボタンの隣に
+      // 「このまま会話で進める」を置く。実践のボタンが出るときだけ。
+      actions: fromReply.length > 0
+        ? [...fromReply, { type: 'continue_in_chat' as const, label: 'このまま会話で進める' }]
+        : undefined,
       knowledgeUsed: knowledgeItems.length > 0,
       knowledgeSource: knowledgeItems.length > 0 ? 'yoga_knowledge' : undefined,
       text: footer ? `${llmResult.text}\n\n${footer}` : llmResult.text,

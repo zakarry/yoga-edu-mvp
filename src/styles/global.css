@@ -5988,6 +5988,15 @@ h1 {
   gap: 12px;
   flex-wrap: wrap;
 }
+.chat-cta-card.multi {
+  /* 2026-12-19: ボタンが2つ以上並ぶときは縦に積む。スマホで折り返すと読みにくい。 */
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.chat-cta-card.multi .chat-cta-btn {
+  width: 100%;
+}
 .chat-cta-label {
   font-size: 13px;
   color: var(--muted);
