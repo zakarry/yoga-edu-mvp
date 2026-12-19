@@ -2467,6 +2467,7 @@ export default function App() {
             chatRequest={aiTeacherChatRequest}
             onOpenTodayPractice={openTodayPractice}
             onOpenTrainYoga={openTrainYoga}
+            onOpenLogin={() => setAuthOpenSignal((v) => v + 1)}
           />
         )}
         {page === 'breathing-meditation' && (

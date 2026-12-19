@@ -53,6 +53,8 @@ export type TeacherResponseActionType =
   | 'open_train_yoga'
   // 2026-12-19: 録音ガイドに入らず、会話のまま一段ずつ進めたい人のための行き先。
   | 'continue_in_chat'
+  // 2026-12-20: 未ログインで教材の解説を求められたときの行き先。
+  | 'open_login'
   | 'none';
 
 export interface TeacherResponseAction {
@@ -1312,12 +1314,21 @@ export function buildGeneralKnowledgeFallback(
   // Guests cannot read Knowledge (RPC/BM5 views are authenticated-only), so a
   // "not found in the textbook" message would be misleading. Say why instead.
   if (!context.userId) {
-    const text = `${name}です。知識についてのご質問には、ヨガ図鑑などの教材をもとにお答えしています。ログインすると、教材を使ってお答えできます。`;
+    // 2026-12-20: ここは行き止まりだった。相談した人に行き先を一つも出さず、
+    // ログインしなければ何もできないように読めていた。できることを書いて、
+    // そこへ進むボタンを置く。
+    const text = `${name}です。教材（ヨガ図鑑など）を使った詳しい解説は、ログインすると読めます。\nログインしなくても、実践はここから始められます。診断の結果に合わせて組んだ「今日の実践」をご用意しています。`;
+    const actions: TeacherResponseAction[] = [
+      { type: 'open_today_plan', label: '今日の実践を始める' },
+      { type: 'open_login', label: 'ログインして教材で聞く' },
+    ];
     return {
       text,
       knowledgeUsed: false,
       knowledgeSource: 'none',
       responseSource: 'knowledge',
+      action: actions[0],
+      actions,
       updatedContext: { ...prevContext, lastUserMessage: userMessage, lastTeacherText: text, lastAssistantMode: 'general_explanation', lastKnowledgeSource: 'none' },
     };
   }

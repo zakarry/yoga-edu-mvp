@@ -62,7 +62,14 @@
 //   録音ガイドに入れなかった。名前が無くても既定の実践を出し、呼吸と瞑想の両方に
 //   触れていたら両方並べる。あわせて「このまま会話で進める」を隣に置き、
 //   録音ガイドに入らず会話で進む道も残す。Newest first.
+// - 2026-12-20 (owner: ChatGPTのレビューを受けて「やって」): 未ログインで教材の解説を求められた
+//   ときの返事が行き止まりで、行き先のボタンが一つも無かった。ログインへ進む行き先
+//   （open_login）を足す。Newest first.
 const APPROVED_EDITS: ReadonlyArray<readonly [approved: string, original: string]> = [
+  ["    if (action.type === 'open_train_yoga') { onOpenTrainYoga?.(); return; }\n    // 2026-12-20: 未ログインで教材の解説を求められたとき、ログインへ進めるようにした。\n    if (action.type === 'open_login') { onOpenLogin?.(); return; }", "    if (action.type === 'open_train_yoga') { onOpenTrainYoga?.(); return; }"],
+  ["  /** 電車yoga（座ったままの組み立て画面）を開く。 */\n  onOpenTrainYoga?: () => void;\n  /** 2026-12-20: 未ログインのまま教材の解説を求められたときに、ログインを開く。 */\n  onOpenLogin?: () => void;", "  /** 電車yoga（座ったままの組み立て画面）を開く。 */\n  onOpenTrainYoga?: () => void;"],
+  ["onOpenTodayPractice, onOpenTrainYoga, onOpenLogin, chatRequest }: MyAITeacherPageProps) {", "onOpenTodayPractice, onOpenTrainYoga, chatRequest }: MyAITeacherPageProps) {"],
+  ["  }, [onOpenTrainYoga, onOpenLogin, handleSendChat]);", "  }, [onOpenTrainYoga, handleSendChat]);"],
   ['  action?: TeacherResponseAction;\n  /** 2026-12-19: 実践のボタンと「このまま会話で進める」を並べるため。 */\n  actions?: TeacherResponseAction[];\n}', '  action?: TeacherResponseAction;\n}'],
   ['          action: response.action,\n          actions: response.actions,\n        };', '          action: response.action,\n        };'],
   ['    if (action.type === \'open_train_yoga\') { onOpenTrainYoga?.(); return; }\n    // 2026-12-19: 録音ガイドに入らず、会話のまま一段ずつ進めたい人のための行き先。\n    if (action.type === \'continue_in_chat\') { handleSendChat(\'このまま会話で進めたい\'); return; }', '    if (action.type === \'open_train_yoga\') { onOpenTrainYoga?.(); return; }'],
