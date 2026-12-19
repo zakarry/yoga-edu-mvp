@@ -60,4 +60,5 @@ test('書き足せるのは fit だけ。本人の行だけ', () => {
   assert.match(sql, /not in \('just_right', 'too_hard', 'too_easy'\)/);
   assert.ok(!/for update/i.test(sql), 'practice_logs に UPDATE ポリシーを置かない');
   assert.match(sql, /grant execute on function public\.set_practice_log_fit\(uuid, text\) to authenticated;/);
+  assert.match(sql, /revoke execute on function public\.set_practice_log_fit\(uuid, text\) from anon;/, 'anon に既定でEXECUTEが付く');
 });

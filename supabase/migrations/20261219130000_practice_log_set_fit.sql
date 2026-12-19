@@ -28,3 +28,6 @@ $$;
 
 revoke all on function public.set_practice_log_fit(uuid, text) from public;
 grant execute on function public.set_practice_log_fit(uuid, text) to authenticated;
+-- 既定で anon にも EXECUTE が付く。auth.uid() が null なので更新できる行は
+-- 無いが、呼べる必要がないので外す。
+revoke execute on function public.set_practice_log_fit(uuid, text) from anon;
