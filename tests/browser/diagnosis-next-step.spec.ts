@@ -86,3 +86,39 @@ test('カルテ：記録が無いときは、空欄の理由と最初の一歩�
   await expect(page.getByTestId('karte-activity')).toContainText('まだ記録がありません');
   await expect(page.getByTestId('karte-next').getByRole('button', { name: '今日の実践へ' })).toBeVisible();
 });
+
+// 2026-12-19: 「1分の瞑想を始める」を押すと瞑想一覧が先に出て、開始欄が画面外の下にあった。
+test('診断結果から瞑想に入ると、開始欄が一覧より上にあり、すぐ見える', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('button', { name: '無料AI診断を始める' }).first().click();
+  await page.getByRole('button', { name: '診断結果を見る' }).click();
+
+  const title = await page.getByTestId('result-next-step').locator('h1').textContent();
+  expect(title).toMatch(/^今日のあなたには、.+から。$/);
+
+  const start = page.getByTestId('result-next-step-start');
+  const label = (await start.textContent())?.trim() ?? '';
+  await start.click();
+
+  const practice = page.locator('#meditation-practice');
+  if (await practice.count() === 0) {
+    // おすすめが瞑想でないときは、この確認は瞑想ページに限る
+    return;
+  }
+  // 一覧より上にある
+  const order = await page.evaluate(() => {
+    const p = document.querySelector('#meditation-practice')!;
+    const list = document.querySelector('[data-testid="meditation-list"]')!;
+    return p.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING ? 'practice-first' : 'list-first';
+  });
+  expect(order).toBe('practice-first');
+  // 実践名・時間・開始が画面の上のほうに見えている
+  const box = await practice.boundingBox();
+  expect(box!.y).toBeLessThan(844);
+  // 上部の説明が、選んだ実践に合っている（一律「5分間の瞑想」ではない）
+  const hero = await page.locator('.compact-hero p').first().textContent();
+  expect(hero).not.toContain('5分間の瞑想を音声ガイド');
+  const name = label.replace(/^\d+分(\d+秒)?の/, '').replace(/を始める$/, '');
+  expect(hero).toContain(name);
+});

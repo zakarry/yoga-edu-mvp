@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, type CSSProperties } from 'react';
 import { SearchItem } from '../data';
 import { CardList } from './CardList';
 import { MapView } from './MapView';
+import { formatNextStepTitle, splitKeepingUnits } from '../lib/nextStepTitle';
 import { TopBackLink } from './TopBackLink';
 import { BreathworkVisual, buildPhasesFromPattern, type BreathPhase } from './BreathworkVisual';
 import { getBreathworkEntry, type BreathworkCatalogEntry, type BreathworkPattern } from '../lib/breathworkCatalog';
@@ -440,6 +441,8 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
   // The lowest of the five scores is the one place to grow first; say it in one line at the top.
   const focusScore = scoreSummary.length > 0 ? scoreSummary.reduce((low, item) => (item.value < low.value ? item : low)) : null;
   const focusMatchesPractice = focusScore != null && ((focusScore.key === 'breath' && isPranayama) || (focusScore.key === 'body' && isAsana) || (focusScore.key === 'mind' && !isAsana && !isPranayama));
+  // 2026-12-19: 「瞑想（1分）」より「1分の瞑想」。数字と単位の間では改行させない。
+  const nextStepTitle = formatNextStepTitle(pose.title);
   // 2026-12-19: 結果の一番上のボタン。AI先生へ戻さず、その実践の開始画面へ直接入る。
   const startPractice = () => {
     if (!poseAvailable || !catalogId) return;
@@ -462,7 +465,13 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
       <section className="panel result-next-step" data-testid="result-next-step">
         <TopBackLink onBackHome={onBackHome} />
         <span className="result-step-badge gold">次の一歩</span>
-        <h1 className="result-next-step-title">今日のあなたには、{pose.title}から。</h1>
+        <h1 className="result-next-step-title">
+          今日のあなたには、
+          {splitKeepingUnits(nextStepTitle.lead).map((part, i) => (
+            part.nowrap ? <span key={i} className="nowrap">{part.text}</span> : <span key={i}>{part.text}</span>
+          ))}
+          から。
+        </h1>
         {answerReason && <p className="result-next-step-reason" data-testid="result-next-step-reason">{answerReason}</p>}
         <button
           type="button"
@@ -471,7 +480,7 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
           onClick={startPractice}
           disabled={!poseAvailable}
         >
-          {pose.title}を始める
+          {nextStepTitle.button}
         </button>
         {!poseAvailable && <p className="yoga-pose-note">{hasKnowledge ? '実践ガイド準備中' : preparingLabel}</p>}
       </section>
@@ -507,11 +516,10 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
       <section className="panel result-section yoga-pose-panel">
         <div className="section-inline-header tight">
           <div className="result-section-heading">
-            <span className="result-step-badge gold">まずはこれをやってみましょう</span>
-            <h3>あなたにおすすめの実践</h3>
-            <p className="result-section-copy">
-              診断内容から、今のあなたが始めやすいアーサナ・呼吸法・瞑想の中からおすすめを1つ選んでいます。
-            </p>
+            {/* 2026-12-19: 一番上の「次の一歩」と同じことを2度言わない。
+                ここは、その実践の中身を読む場所にする。 */}
+            <span className="result-step-badge">くわしく</span>
+            <h3>この実践について</h3>
           </div>
         </div>
 
@@ -527,7 +535,6 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
             <p>まずはこの目安から始めて、無理がなければ少しずつ慣れていきましょう。</p>
           </div>
           <div className="result-cta-row">
-            <button className="secondary-button" onClick={() => onOpenAITeacher(resolution.catalogId ?? pose.poseId ?? null)} disabled={!poseAvailable}>AI先生と実践する</button>
             {hasKnowledge && !poseAvailable ? (
               <button className="ghost-button" onClick={() => onOpenAITeacher(null)}>詳しく知る</button>
             ) : (

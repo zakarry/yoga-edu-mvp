@@ -18,6 +18,8 @@ type CardBadge = {
   key: string;
   label: string;
   tone: 'gold' | 'blue' | 'navy' | 'green' | 'purple';
+  /** 2026-12-19: プロYoga検定の先生だけ、太く出す。 */
+  strong?: boolean;
 };
 
 const typeLabel: Record<SearchItem['type'], string> = {
@@ -73,7 +75,9 @@ const supportsCertification = (item: SearchItem) => {
 const badgesOf = (item: SearchItem): CardBadge[] => {
   const badges: CardBadge[] = [];
 
-  if (isProYoga(item)) badges.push({ key: 'pro', label: item.type === 'teacher' ? 'Professional Yoga取得' : 'プロYoga対応', tone: 'gold' });
+  // 2026-12-19: プロYoga検定の先生を特別扱いする。先頭に、太く。
+  // ラベルは本人の申告のまま。連盟が照合したかのような言葉は使わない。
+  if (isProYoga(item)) badges.push({ key: 'pro', label: item.type === 'teacher' ? 'Professional Yoga取得' : 'プロYoga対応', tone: 'gold', strong: item.type === 'teacher' });
   if (isForeignFriendly(item)) badges.push({ key: 'foreign', label: '外国人対応', tone: 'blue' });
   if (supportsEnglish(item)) badges.push({ key: 'english', label: '英語対応', tone: 'navy' });
   if (isBeginnerFriendly(item)) badges.push({ key: 'beginner', label: '初心者歓迎', tone: 'green' });
@@ -179,7 +183,7 @@ export function CardList({
           {badges.length > 0 && (
             <div className="card-badge-row" aria-label="カード特徴バッジ">
               {badges.map((badge) => (
-                <span key={`${item.id}-${badge.key}`} className={`card-badge ${badge.tone}`}>
+                <span key={`${item.id}-${badge.key}`} className={`card-badge ${badge.tone}${badge.strong ? ' card-badge-pro' : ''}`}>
                   {badge.label}
                 </span>
               ))}

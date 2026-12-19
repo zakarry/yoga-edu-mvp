@@ -43,3 +43,17 @@ test('前回の実践を、曜日と種類で持つ', () => {
 test('記録が無ければ、前回の実践も無い', () => {
   assert.equal(buildPracticeActivity([], NOW).lastPractice, null);
 });
+
+// 2026-12-19: 同じ日に何回やっても「今週練習した日」は1日。
+test('同じ日に複数回やっても、今週練習した日は1日', () => {
+  const sameDay = [at(0, 'asana'), at(0, 'pranayama'), at(0, 'dhyana')];
+  const a = buildPracticeActivity(sameDay, NOW);
+  assert.equal(a.weekDays, 1);
+  assert.equal(a.totalDays, 1);
+  assert.deepEqual(a.lastPractice?.kinds, ['asana', 'pranayama', 'dhyana']);
+});
+
+test('別の日ならその日数だけ数える', () => {
+  const a = buildPracticeActivity([at(0, 'asana'), at(0, 'asana'), at(1, 'asana')], NOW);
+  assert.equal(a.weekDays, 2);
+});

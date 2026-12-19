@@ -20,7 +20,16 @@
 //   結果の一番上を「次の一歩」にした。おすすめの実践1つ・本人の答えから作った理由の一文・
 //   その実践を始めるボタンの順。ボタンはAI先生へ戻さず、呼吸／アーサナ／瞑想それぞれの
 //   開始画面へ直接入る。タイプと点数はその下、ログインと「カルテに残す」の案内はさらに下。
+// - 2026-12-19 その2 (オーナー経由の指摘): 一番上の言い回しを「1分の瞑想から。」に。
+//   数字と単位の間では改行させない。2つ目の見出しは「この実践について」にして、
+//   一番上と同じことを2度言わない。重複する「AI先生と実践する」も外した。
 export const APPROVED_RESULT_PAGE_EDITS: ReadonlyArray<readonly [string, string]> = [
+  ['import { formatNextStepTitle, splitKeepingUnits } from \'../lib/nextStepTitle\';\nimport { TopBackLink }', 'import { TopBackLink }'],
+  ['        <h1 className="result-next-step-title">\n          今日のあなたには、\n          {splitKeepingUnits(nextStepTitle.lead).map((part, i) => (\n            part.nowrap ? <span key={i} className="nowrap">{part.text}</span> : <span key={i}>{part.text}</span>\n          ))}\n          から。\n        </h1>', '        <h1 className="result-next-step-title">今日のあなたには、{pose.title}から。</h1>'],
+  ['          {nextStepTitle.button}\n        </button>', '          {pose.title}を始める\n        </button>'],
+  ['  // 2026-12-19: 「瞑想（1分）」より「1分の瞑想」。数字と単位の間では改行させない。\n  const nextStepTitle = formatNextStepTitle(pose.title);\n  // 2026-12-19: 結果の一番上のボタン。AI先生へ戻さず、その実践の開始画面へ直接入る。', '  // 2026-12-19: 結果の一番上のボタン。AI先生へ戻さず、その実践の開始画面へ直接入る。'],
+  ['            {/* 2026-12-19: 一番上の「次の一歩」と同じことを2度言わない。\n                ここは、その実践の中身を読む場所にする。 */}\n            <span className="result-step-badge">くわしく</span>\n            <h3>この実践について</h3>', '            <span className="result-step-badge gold">まずはこれをやってみましょう</span>\n            <h3>あなたにおすすめの実践</h3>\n            <p className="result-section-copy">\n              診断内容から、今のあなたが始めやすいアーサナ・呼吸法・瞑想の中からおすすめを1つ選んでいます。\n            </p>'],
+  ['          <div className="result-cta-row">\n            {hasKnowledge && !poseAvailable ? (', '          <div className="result-cta-row">\n            <button className="secondary-button" onClick={() => onOpenAITeacher(resolution.catalogId ?? pose.poseId ?? null)} disabled={!poseAvailable}>AI先生と実践する</button>\n            {hasKnowledge && !poseAvailable ? ('],
   ['  onDetail: (item: SearchItem) => void;\n  /** 2026-12-19: おすすめが瞑想のときに、その瞑想の開始画面へ直接つなぐ。 */\n  onOpenMeditation: (entryId: string) => void;\n  /** 2026-12-19: 「なぜこれをすすめるのか」。本人が答えた内容だけから作る。 */\n  answerReason?: string | null;\n  /** 診断の②「このあと、したいこと」: self / teacher / learn / teach */\n  intents?: string[];', '  onDetail: (item: SearchItem) => void;\n  /** 診断の②「このあと、したいこと」: self / teacher / learn / teach */\n  intents?: string[];'],
   ['onOpenBreathworkGuide, onDetail, onOpenMeditation, answerReason, intents, onOpenTeacherDiagnosis }: ResultPageProps) {', 'onOpenBreathworkGuide, onDetail, intents, onOpenTeacherDiagnosis }: ResultPageProps) {'],
   ['  // 2026-12-19: 結果の一番上のボタン。AI先生へ戻さず、その実践の開始画面へ直接入る。\n  const startPractice = () => {\n    if (!poseAvailable || !catalogId) return;\n    if (isPranayama) onOpenBreathworkGuide(catalogId);\n    else if (isAsana) onOpenPoseGuide(catalogId);\n    else onOpenMeditation(catalogId);\n  };\n  const handleGuideClick = () => {', '  const handleGuideClick = () => {'],

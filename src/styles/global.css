@@ -11346,6 +11346,8 @@ body:has(.today-practice-running) .site-footer { display: none; }
   font-size: 24px;
   line-height: 1.4;
 }
+/* 2026-12-19: 「1分」の数字と単位の間で改行させない。 */
+.result-next-step-title .nowrap { white-space: nowrap; }
 .result-next-step-reason {
   margin: 0;
   color: var(--muted);
@@ -11372,4 +11374,19 @@ body:has(.today-practice-running) .site-footer { display: none; }
   font-size: 13px;
   font-weight: 600;
   color: var(--muted);
+}
+
+/* 2026-12-19: プロYogaの先生を特別扱いする。探すページの入口とカードのバッジ。 */
+.search-pro-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.search-pro-entry-main { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.search-pro-entry-title { font-size: 1.05rem; color: var(--navy); }
+.search-pro-entry-copy { margin: 0; font-size: 0.85rem; line-height: 1.7; color: var(--muted); }
+.card-badge-pro { font-weight: 700; letter-spacing: 0.02em; }
+@media (min-width: 720px) {
+  .search-pro-entry { flex-direction: row; align-items: center; justify-content: space-between; }
+  .search-pro-entry .primary-button { white-space: nowrap; }
 }
