@@ -2,7 +2,8 @@ import { getActiveMeditations } from './meditationCatalog';
 import { getActiveBreathwork } from './breathworkCatalog';
 
 export interface DirectPracticeAction {
-  type: 'start_meditation' | 'start_breathwork';
+  // 2026-12-19: 先生がアーサナを勧めたときも、そのポーズを始められるようにした。
+  type: 'start_meditation' | 'start_breathwork' | 'start_pose';
   targetId: string;
   label: string;
 }
