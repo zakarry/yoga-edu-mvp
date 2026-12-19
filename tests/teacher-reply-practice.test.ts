@@ -53,6 +53,28 @@ test('名前が出ていれば、既定より名前を優先する', () => {
   assert.deepEqual(list.map((a) => a.targetId), ['box-breathing', 'susokukan-5min']);
 });
 
+// 2026-12-19: 実機。先生は木のポーズを勧めているのに、ボタンは完全なヨガ呼吸だった。
+// 「呼吸をゆっくり続けながら、できる範囲でやってみましょうか？」の一語を拾っていた。
+test('アーサナを勧めたら、そのポーズのボタンを出す', () => {
+  const list = pickPracticesFromTeacherReply(
+    'もし体を動かしたい気分なら、安定感と集中力を高める「木のポーズ（ヴルクシャーサナ）」がおすすめです。'
+    + '立って、片脚を反対の腿の内側に置きます。呼吸をゆっくり続けながら、できる範囲でやってみましょうか？',
+  );
+  assert.deepEqual(list.map((a) => a.type), ['start_pose']);
+  assert.equal(list[0].targetId, 'vrksasana');
+  assert.ok(!list.some((a) => a.targetId === 'complete-yoga-breathing'), '話に合わない呼吸のボタンが出ている');
+});
+
+test('名前が一つでも出ていたら、既定は足さない', () => {
+  const list = pickPracticesFromTeacherReply('数息観をしてみませんか。呼吸を数えていきましょう。');
+  assert.deepEqual(list.map((a) => a.targetId), ['susokukan-5min']);
+});
+
+test('名前で出たものは、アーサナ→呼吸→瞑想の順に並べる', () => {
+  const list = pickPracticesFromTeacherReply('チャイルドポーズのあと、Box Breathingをしてみませんか。');
+  assert.deepEqual(list.map((a) => a.type), ['start_pose', 'start_breathwork']);
+});
+
 test('会話のまま進める行き先を、実践のボタンの隣に置く', () => {
   const src = readFileSync('src/services/conversationEngine.ts', 'utf8');
   assert.match(src, /actions: fromReply\.length > 0/);
