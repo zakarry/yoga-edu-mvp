@@ -23,7 +23,10 @@
 // - 2026-12-19 その2 (オーナー経由の指摘): 一番上の言い回しを「1分の瞑想から。」に。
 //   数字と単位の間では改行させない。2つ目の見出しは「この実践について」にして、
 //   一番上と同じことを2度言わない。重複する「AI先生と実践する」も外した。
+// - 2026-12-19 その3 (レビューの指摘): 一番上の実践名が語の途中で折り返していた。
+//   名前をひとかたまりにして、入りきらないときだけ折る。
 export const APPROVED_RESULT_PAGE_EDITS: ReadonlyArray<readonly [string, string]> = [
+  ['          <span className="result-next-step-name">\n            {splitKeepingUnits(nextStepTitle.lead).map((part, i) => (\n              part.nowrap ? <span key={i} className="nowrap">{part.text}</span> : <span key={i}>{part.text}</span>\n            ))}\n          </span>', '          {splitKeepingUnits(nextStepTitle.lead).map((part, i) => (\n            part.nowrap ? <span key={i} className="nowrap">{part.text}</span> : <span key={i}>{part.text}</span>\n          ))}'],
   ['import { formatNextStepTitle, splitKeepingUnits } from \'../lib/nextStepTitle\';\nimport { TopBackLink }', 'import { TopBackLink }'],
   ['        <h1 className="result-next-step-title">\n          今日のあなたには、\n          {splitKeepingUnits(nextStepTitle.lead).map((part, i) => (\n            part.nowrap ? <span key={i} className="nowrap">{part.text}</span> : <span key={i}>{part.text}</span>\n          ))}\n          から。\n        </h1>', '        <h1 className="result-next-step-title">今日のあなたには、{pose.title}から。</h1>'],
   ['          {nextStepTitle.button}\n        </button>', '          {pose.title}を始める\n        </button>'],

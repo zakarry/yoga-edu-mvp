@@ -122,3 +122,26 @@ test('診断結果から瞑想に入ると、開始欄が一覧より上にあ�
   const name = label.replace(/^\d+分(\d+秒)?の/, '').replace(/を始める$/, '');
   expect(hero).toContain(name);
 });
+
+// 2026-12-19: 診断ですすめた実践に、ホームから直接戻れるようにした。
+test('ホームから、診断ですすめた実践をそのまま始められる', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('button', { name: '無料AI診断を始める' }).first().click();
+  // 呼吸・瞑想がすすめられる答えにする
+  await page.getByRole('button', { name: '瞑想・呼吸法', exact: true }).first().click();
+  await page.getByRole('button', { name: '診断結果を見る' }).click();
+
+  const label = (await page.getByTestId('result-next-step-start').textContent())?.replace(/を始める$/, '').trim() ?? '';
+  await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
+
+  const entry = page.getByTestId('top-today-diagnosis-practice');
+  await expect(entry).toBeVisible();
+  await expect(entry).toContainText(label);
+  // 今日の実践の入口は残っている
+  await expect(page.getByRole('button', { name: '今日の実践を始める' })).toBeVisible();
+
+  await entry.click();
+  // 探し直さずに、その実践の画面へ入る
+  await expect(page.getByTestId('top-today-diagnosis-practice')).toHaveCount(0);
+});

@@ -467,9 +467,11 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
         <span className="result-step-badge gold">次の一歩</span>
         <h1 className="result-next-step-title">
           今日のあなたには、
-          {splitKeepingUnits(nextStepTitle.lead).map((part, i) => (
-            part.nowrap ? <span key={i} className="nowrap">{part.text}</span> : <span key={i}>{part.text}</span>
-          ))}
+          <span className="result-next-step-name">
+            {splitKeepingUnits(nextStepTitle.lead).map((part, i) => (
+              part.nowrap ? <span key={i} className="nowrap">{part.text}</span> : <span key={i}>{part.text}</span>
+            ))}
+          </span>
           から。
         </h1>
         {answerReason && <p className="result-next-step-reason" data-testid="result-next-step-reason">{answerReason}</p>}
