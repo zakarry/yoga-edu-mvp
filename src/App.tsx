@@ -1556,6 +1556,13 @@ export default function App() {
   }, [auth.user?.id, auth.privacy?.save_diagnosis]);
 
   const latestDiagnosis = diagnosisHistory[0] ?? null;
+  // 2026-12-20: 今日の実践の3番目の呼吸を選べるようにした。診断でその人にすすめた呼吸があれば、
+  // 開始画面で完全呼吸と入れ替えられる。無ければ選択肢は出さず、これまでどおり完全呼吸。
+  const diagnosisBreathId = (() => {
+    const rec = latestDiagnosis?.result.recommendedYogaPose;
+    if (!rec?.title || rec.type !== 'pranayama') return null;
+    return rec.resolution?.catalogId ?? rec.poseId ?? null;
+  })();
   // AI先生にも、ホームと同じ診断を渡す。端末に残る記録には安全状態の欄がないので、
   // 画面に出す項目だけを写し、安全の扱いは今までどおり会話ごとの確認に任せる。
   const latestDiagnosisForTeacher = useMemo<DiagnosisRecord | null>(() => (latestDiagnosis ? {
@@ -1925,6 +1932,8 @@ export default function App() {
                   {latestDiagnosis.result.recommendedYogaPose?.type !== 'asana' && latestDiagnosis.result.recommendedYogaPose?.title && (
                     <p className="top-today-why" data-testid="top-today-recommendation">
                       診断では「{latestDiagnosis.result.recommendedYogaPose.title}」をおすすめしました。今日の実践はアーサナから始めるので、ここでは伸ばしどころに合う「{getCatalogEntry(todayAsana.id)?.nameJa ?? 'アーサナ'}」を選んでいます。
+                      {/* 2026-12-20: すすめた呼吸が今日の実践の中で選べることを、ここで伝える。 */}
+                      {diagnosisBreathId && '始めるときに、呼吸をこちらに替えられます。'}
                     </p>
                   )}
                   {todayAsana.why !== 'focus' && (
@@ -2528,6 +2537,7 @@ export default function App() {
             onBackHome={() => moveTo('home')}
             onTasteChange={setAsanaTaste}
             onOpenBandha={() => moveTo('bandha')}
+            chosenBreathId={diagnosisBreathId}
           />
         )}
 

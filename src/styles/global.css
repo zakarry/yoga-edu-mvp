@@ -11062,6 +11062,12 @@ button.top-learning-item { text-align: left !important; justify-content: flex-st
 .today-practice-label { flex: 1; }
 .today-practice-min { color: var(--muted); font-size: 0.85rem; }
 .today-practice-note { margin: 0; font-size: 0.85rem; line-height: 1.6; color: var(--muted); }
+/* 2026-12-20: 今日の実践の3番目の呼吸を選ぶ。診断でその人にすすめた呼吸があるときだけ出る。 */
+.today-breath-choice { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-soft, rgba(255, 255, 255, 0.04)); }
+.today-breath-choice-label { font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+.today-breath-choice-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.today-breath-choice-options .select-chip { min-height: 44px; }
+.today-breath-choice-note { margin: 0; font-size: 0.8rem; line-height: 1.6; color: var(--muted); }
 .today-practice-back { display: block; margin: 12px auto; min-height: 44px; }
 .today-practice-progress { display: flex; gap: 6px; margin: 8px 0 12px; }
 .today-practice-dot { flex: 1; height: 6px; border-radius: 3px; background: var(--border); }

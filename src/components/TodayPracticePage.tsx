@@ -10,8 +10,9 @@ import { recordPractice, saveAsanaAnswer, canRememberTaste, type RecordedType } 
 import { asanaActualSec, asanaMinutesLabel, type AsanaAnswer, type AsanaTaste } from '../lib/todayPractice';
 import { SusokukanSession, type SusokukanState, SUSOKUKAN_TOTAL_SEC, SUSOKUKAN_AUDIO } from '../lib/susokukanSession';
 import { QuietBoxStep, QuietSusokukanStep } from './QuietStep';
-import { buildSeatedSteps, buildSituationSteps, buildSukshmaCues, buildTodaySteps, situationMudraId, sukshmaImageForCue, todayMudraId, SEATED_MEDITATIONS, SITUATION_PROGRAMS, TODAY_NEXT_TEXT, type SeatedMeditationId, type SituationProgramId, type TodayStep } from '../lib/todayPractice';
+import { DEFAULT_TODAY_BREATH_ID, buildSeatedSteps, buildSituationSteps, buildSukshmaCues, buildTodaySteps, situationMudraId, sukshmaImageForCue, todayMudraId, SEATED_MEDITATIONS, SITUATION_PROGRAMS, TODAY_NEXT_TEXT, type SeatedMeditationId, type SituationProgramId, type TodayStep } from '../lib/todayPractice';
 import { getMeditationEntry } from '../lib/meditationCatalog';
+import { getBreathworkEntry } from '../lib/breathworkCatalog';
 import { buildMeditationCues } from '../lib/meditationCueBuilder';
 import { TRAIN_TOE_COURSE } from '../data/toeYoga';
 import { ToeCourseRunner } from './ToeCourseRunner';
@@ -21,7 +22,7 @@ import { getMudra } from '../data/mudras';
  * 今日の実践: 微細な運動 → アーサナ → 完全呼吸 → Box Breathing → 数息観, one after another.
  * After each step a recorded "次は…" line plays and the next step starts by itself.
  */
-export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome, onFinished, onTasteChange, onOpenBandha, startSeated, startProgram }: {
+export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome, onFinished, onTasteChange, onOpenBandha, startSeated, startProgram, chosenBreathId }: {
   asanaId: string;
   focusLabel?: string;
   onBackHome: () => void;
@@ -34,6 +35,8 @@ export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome,
   startSeated?: boolean;
   /** ムドラのページなどから開いたとき：場面から選ぶ流れの組み立て画面から始める。 */
   startProgram?: SituationProgramId | null;
+  /** 2026-12-20: 診断でその人に選ばれた呼吸。3番目の呼吸をこれに替えられる。 */
+  chosenBreathId?: string | null;
 }) {
   // The asana is fixed when the page opens: answering the question at the end changes the NEXT recommendation, not this screen.
   const [asanaId] = useState(asanaIdNow);
@@ -44,8 +47,11 @@ export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome,
   // 場面から選ぶ流れ（大事な本番前・静かな場所）。null のときは今日の実践か電車yoga。
   const [program, setProgram] = useState<SituationProgramId | null>(null);
   const [programSetup, setProgramSetup] = useState<SituationProgramId | null>(startProgram ?? null);
+  // 3番目の呼吸。押さなければ完全呼吸のまま（これまでと同じ）。
+  const [breathId, setBreathId] = useState<string>(DEFAULT_TODAY_BREATH_ID);
+  const chosenBreath = chosenBreathId && chosenBreathId !== DEFAULT_TODAY_BREATH_ID ? getBreathworkEntry(chosenBreathId) : null;
   const steps = program ? buildSituationSteps(program, seatedMeditation)
-    : seated ? buildSeatedSteps(asanaId, seatedMeditation) : buildTodaySteps(asanaId);
+    : seated ? buildSeatedSteps(asanaId, seatedMeditation) : buildTodaySteps(asanaId, breathId);
   // -1: not started; steps.length: all done
   const [index, setIndex] = useState(-1);
   const [announcing, setAnnouncing] = useState(false);
@@ -184,6 +190,27 @@ export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome,
               <li key={s.id}><span className="today-practice-num">{i + 1}</span><span className="today-practice-label">{s.label}</span><span className="today-practice-min">{s.minutesLabel}</span></li>
             ))}
           </ol>
+          {/* 2026-12-20: 3番目の呼吸を選ぶ。診断でその人に選ばれた呼吸があるときだけ出す。 */}
+          {chosenBreath && chosenBreath.status === 'active' && (
+            <div className="today-breath-choice" data-testid="today-breath-choice">
+              <span className="today-breath-choice-label">3番目の呼吸を選べます</span>
+              <div className="today-breath-choice-options">
+                <button
+                  type="button"
+                  className={`select-chip ${breathId === DEFAULT_TODAY_BREATH_ID ? 'active' : ''}`}
+                  aria-pressed={breathId === DEFAULT_TODAY_BREATH_ID}
+                  onClick={() => setBreathId(DEFAULT_TODAY_BREATH_ID)}
+                >完全呼吸</button>
+                <button
+                  type="button"
+                  className={`select-chip ${breathId === chosenBreath.id ? 'active' : ''}`}
+                  aria-pressed={breathId === chosenBreath.id}
+                  onClick={() => setBreathId(chosenBreath.id)}
+                >{chosenBreath.nameJa}</button>
+              </div>
+              <p className="today-breath-choice-note">{chosenBreath.nameJa}は、診断であなたにすすめた呼吸です。</p>
+            </div>
+          )}
           <button type="button" className="primary-button top-today-start" onClick={() => start()}>始める</button>
           <button type="button" className="secondary-button today-practice-train" data-testid="today-practice-train" onClick={() => setSeatedSetup(true)}>
             <span className="today-practice-train-icon" aria-hidden="true">🚃</span>
