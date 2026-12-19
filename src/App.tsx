@@ -20,6 +20,8 @@ import { MapView } from './components/MapView';
 import type { DiagnosisResult, YogaPoseRecommendation } from './components/ResultPage';
 const ResultPage = lazy(() => import('./components/ResultPage').then((m) => ({ default: m.ResultPage })));
 const BoxBreathingExperience = lazy(() => import('./components/ResultPage').then((m) => ({ default: m.BoxBreathingExperience })));
+import { PracticeFitAsk } from './components/PracticeFitAsk';
+
 const BreathworkExperience = lazy(() => import('./components/ResultPage').then((m) => ({ default: m.BreathworkExperience })));
 import { resolveYogaKnowledge } from './lib/knowledgeResolver';
 import type { FieldConfig, FormSectionConfig } from './components/RegisterForm';
@@ -1173,6 +1175,8 @@ export default function App() {
       ? 'surya-namaskar' : 'home');
   const [suryaAccountTarget, setSuryaAccountTarget] = useState<SuryaAccountTarget | null>(() => readSuryaAccountTarget());
   const [breathworkEntryId, setBreathworkEntryId] = useState<string | null>(null);
+  // 2026-12-19: 保存した記録のID。実践後の一言を書き足す先。
+  const [breathworkFitLogId, setBreathworkFitLogId] = useState<string | null>(null);
   const [sportsYogaId, setSportsYogaId] = useState<string | null>(null);
   const [meditationEntryId, setMeditationEntryId] = useState<string | null>(null);
   // Bump to bring the chosen meditation's player into view (it sits below the list on a phone).
@@ -2007,7 +2011,7 @@ export default function App() {
             onOpenProYoga={() => moveTo('pro-yoga')}
             onOpenAITeacher={(poseId) => { setAiTeacherInitialPoseId(poseId); moveTo('ai-teacher'); }}
             onOpenPoseGuide={(poseId) => { setAiTeacherInitialPoseId(poseId); moveTo('ai-teacher'); }}
-            onOpenBreathworkGuide={(entryId) => { setBreathworkEntryId(entryId); moveTo('breathwork-practice'); }}
+            onOpenBreathworkGuide={(entryId) => { setBreathworkFitLogId(null); setBreathworkEntryId(entryId); moveTo('breathwork-practice'); }}
             onDetail={setDetailItem}
             intents={latestDiagnosis.input.intents}
             onOpenTeacherDiagnosis={() => moveTo('teacher-diagnosis')}
@@ -2047,7 +2051,7 @@ export default function App() {
             onOpenProYoga={() => moveTo('pro-yoga')}
             onOpenAITeacher={(poseId) => { setAiTeacherInitialPoseId(poseId); moveTo('ai-teacher'); }}
             onOpenPoseGuide={(poseId) => { setAiTeacherInitialPoseId(poseId); moveTo('ai-teacher'); }}
-            onOpenBreathworkGuide={(entryId) => { setBreathworkEntryId(entryId); moveTo('breathwork-practice'); }}
+            onOpenBreathworkGuide={(entryId) => { setBreathworkFitLogId(null); setBreathworkEntryId(entryId); moveTo('breathwork-practice'); }}
             onDetail={setDetailItem}
             intents={(diagnosisHistory[0]?.input ?? diagnosisInput).intents}
             onOpenTeacherDiagnosis={() => moveTo('teacher-diagnosis')}
@@ -2357,7 +2361,7 @@ export default function App() {
                     key={bw.id}
                     className="breathwork-select-card"
                     onClick={() => {
-                      setBreathworkEntryId(bw.id);
+                      setBreathworkFitLogId(null); setBreathworkEntryId(bw.id);
                       moveTo('breathwork-practice');
                     }}
                   >
@@ -2422,8 +2426,16 @@ export default function App() {
             <section className="panel">
               <BreathworkExperience
                 entryId={breathworkEntryId}
-                onComplete={() => { const bw = getBreathworkEntry(breathworkEntryId); if (bw) void recordPractice(auth, { type: 'pranayama', name: bw.nameJa, durationMin: bw.defaultDurationMin }); }}
+                onComplete={() => {
+                  const bw = getBreathworkEntry(breathworkEntryId);
+                  if (!bw) return;
+                  // 2026-12-19: 先に保存する。押さずに離れても記録は残る。
+                  // そのうえで「今日のはどうでしたか？」を出し、答えたときだけ書き足す。
+                  void recordPractice(auth, { type: 'pranayama', name: bw.nameJa, durationMin: bw.defaultDurationMin })
+                    .then(({ logId }) => setBreathworkFitLogId(logId));
+                }}
               />
+              <PracticeFitAsk logId={breathworkFitLogId} />
             </section>
           </div>
         )}
@@ -2431,7 +2443,7 @@ export default function App() {
           <PracticePickPage
             kind={page === 'practice-pick-asana' ? 'asana' : 'breath'}
             onPickAsana={(id) => { setSingleAsanaId(id); moveTo('single-asana'); }}
-            onPickBreath={(id) => { setBreathworkEntryId(id); moveTo('breathwork-practice'); }}
+            onPickBreath={(id) => { setBreathworkFitLogId(null); setBreathworkEntryId(id); moveTo('breathwork-practice'); }}
             onBackHome={() => moveTo('home')}
             onOpenSurya={() => moveTo('surya-namaskar')}
             onOpenMudra={() => openMudraFor(page === 'practice-pick-breath' ? 'breath' : null)}
@@ -2561,7 +2573,7 @@ export default function App() {
             initialSportId={sportsYogaId}
             onBackHome={() => moveTo('home')}
             onOpenSurya={() => moveTo('surya-namaskar')}
-            onOpenBreath={(id) => { setBreathworkEntryId(id); moveTo('breathwork-practice'); }}
+            onOpenBreath={(id) => { setBreathworkFitLogId(null); setBreathworkEntryId(id); moveTo('breathwork-practice'); }}
             onOpenMeditation={(id) => { setMeditationEntryId(id); moveTo('meditation'); setMeditationScrollTick((v) => v + 1); }}
             onOpenTeacher={() => moveToAITeacher()}
           />

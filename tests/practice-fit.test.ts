@@ -36,3 +36,28 @@ test('気分や体調としては扱わない（sensitiveの伏せ方の対象�
   assert.match(service, /moodAfterToSave = allowSensitive/);
   assert.doesNotMatch(service, /fit.*allowSensitive|allowSensitive.*\bfit\b/);
 });
+
+// 2026-12-19: 本番のDBを見たら fit が一件も入っていなかった。聞いていたのは
+// AI先生から入ったときだけで、ホームの呼吸ガイドから入ると自動保存されて
+// 聞く場所が無かった。同じ実践なのに入口で記録の中身が変わっていた。
+test('呼吸ガイドのページでも、実践後の一言を聞く', () => {
+  const app = readFileSync('src/App.tsx', 'utf8');
+  assert.match(app, /<PracticeFitAsk logId=\{breathworkFitLogId\} \/>/, '聞く場所がない');
+  assert.match(app, /recordPractice\(auth, \{ type: 'pranayama'[\s\S]{0,160}then\(\(\{ logId \}\) => setBreathworkFitLogId\(logId\)\)/,
+    '先に保存してから聞く形になっていない');
+});
+
+test('答えなくても、実践の記録は残る', () => {
+  const ask = readFileSync('src/components/PracticeFitAsk.tsx', 'utf8');
+  assert.match(ask, /if \(!logId\) return null;/, '記録が無いときに聞いてはいけない');
+  assert.ok(!/savePracticeLog|recordPractice/.test(ask), 'この部品は記録を作らない。書き足すだけ');
+});
+
+test('書き足せるのは fit だけ。本人の行だけ', () => {
+  const sql = readFileSync('supabase/migrations/20261219130000_practice_log_set_fit.sql', 'utf8');
+  assert.match(sql, /set fit = p_fit/);
+  assert.match(sql, /and user_id = auth\.uid\(\)/, '他人の記録を書き換えられてはいけない');
+  assert.match(sql, /not in \('just_right', 'too_hard', 'too_easy'\)/);
+  assert.ok(!/for update/i.test(sql), 'practice_logs に UPDATE ポリシーを置かない');
+  assert.match(sql, /grant execute on function public\.set_practice_log_fit\(uuid, text\) to authenticated;/);
+});

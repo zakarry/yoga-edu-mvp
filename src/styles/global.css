@@ -11296,6 +11296,12 @@ body:has(.today-practice-running) .site-footer { display: none; }
   font-size: 0.92rem;
   color: var(--text-muted, #5b6b63);
 }
+.practice-fit-thanks {
+  /* 2026-12-19: 答えたあとの一言。記録できたかどうかをその場で返す。 */
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
 .practice-fit-options {
   display: flex;
   flex-wrap: wrap;

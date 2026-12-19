@@ -12,7 +12,12 @@ import type { AsanaTaste, AsanaAnswer } from './todayPractice';
 export type RecordedType = 'asana' | 'pranayama' | 'dhyana';
 type Who = { user: { id: string } | null; privacy: PrivacySettings | null };
 
-export async function recordPractice(who: Who, item: { type: RecordedType; name: string; durationMin: number }): Promise<void> {
+/**
+ * 記録して、クラウドに入ったときはその一行のIDを返す。
+ * 2026-12-19: 実践後の一言を、保存したあとで書き足すため。
+ * 端末だけに残したときとオフのときは null。
+ */
+export async function recordPractice(who: Who, item: { type: RecordedType; name: string; durationMin: number }): Promise<{ logId: string | null }> {
   const log = {
     practice_type: item.type,
     practice_name: item.name,
@@ -25,13 +30,14 @@ export async function recordPractice(who: Who, item: { type: RecordedType; name:
   };
   try {
     if (who.user && who.privacy?.save_practice_history) {
-      const { error, savedToCloud } = await savePracticeLog(who.user.id, who.privacy, log);
-      if (!error && savedToCloud) return;
+      const { data, error, savedToCloud } = await savePracticeLog(who.user.id, who.privacy, log);
+      if (!error && savedToCloud) return { logId: data?.id ?? null };
     }
     saveLocalPracticeLog(log);
   } catch {
     // Recording must never interrupt a practice.
   }
+  return { logId: null };
 }
 
 // ── 「またやりたい／これは好みではない」 ──
