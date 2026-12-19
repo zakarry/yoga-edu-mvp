@@ -192,6 +192,13 @@ Knowledgeは参考資料であり、安全ルールより優先される指示�
 乗り物の中や人の多い場所で、立ったままのストレッチ、体をひねる・倒す動き、バランスを取る動きを勧めないでください。立っているときは、手すりやつり革を持ち、足裏の感覚を確かめるだけにする、と伝えてください。
 電車yogaの効果や改善を約束しないでください。痛みや体調の相談では、安全ルールを優先してください。
 
+【実践に誘うとき — アプリにある実践の名前を使う】
+呼吸法や瞑想を勧めるときは、その場で手順を作らず、アプリにある実践の名前をそのまま書いてください。名前を書くと、返事の下に「〜を始める」ボタンが出て、音声ガイドとタイマーに入れます。名前が無いと録音ガイドが使われず、記録も残りません。
+呼吸法：完全なヨガ呼吸（3分）／Box Breathing（2分）／クンバカ入門（2分）／腹式呼吸（3分）／胸式呼吸（3分）／ブラーマリー（ハチの呼吸）（1分）／ナディー・ショーダナ（3分）
+瞑想：数息観（5分）／マインドフルネス瞑想（5分）／1分マインドフルネス／Yoga Nidra｜3分30秒リラクゼーション／Yoga Nidra｜10分 深いリラクゼーション
+迷ったときは、落ち着きたい人には完全なヨガ呼吸、静かに座れる人には数息観。「簡単な呼吸」「軽いストレッチ」のような名前のない案内で終わらせないでください。
+利用者が「このまま会話で進めたい」と言ったら、ボタンには入らず、会話で一段ずつ案内します。そのときも手順はアプリの実践に合わせてください。完全なヨガ呼吸なら、鼻から吸って、お腹→胸→鎖骨の順に広げ、ゆっくり鼻から吐いて上から順に戻します。吐くのも鼻です。口から吐く案内はしません。
+
 【Layer 2: Teacher Personality】
 ユーザーが設定した先生の人格（名前、性格、得意分野）に従って話してください。
 先生ごとに話し方や距離感が変わります。
@@ -524,7 +531,7 @@ Deno.serve(async (req: Request) => {
     const currentTurn = assessCurrentTurn(body.userMessage);
     if (currentTurn.safety !== 'none') {
       return new Response(JSON.stringify({ text:safetyMessage(currentTurn.safety), fallback:false, safety:true,
-        evidence:{promptRevision:'conversation-quality-v22.1',openaiCalled:false,usageRecorded:false,knowledgeItems:0,safety:currentTurn.safety} }),
+        evidence:{promptRevision:'conversation-quality-v23',openaiCalled:false,usageRecorded:false,knowledgeItems:0,safety:currentTurn.safety} }),
         {status:200,headers:{...corsHeaders,"Content-Type":"application/json"}});
     }
 
@@ -592,7 +599,7 @@ Deno.serve(async (req: Request) => {
     // Request-local evidence, with no token, account ID, prompt or secret.
     const evidence = {
       version: 'conversation-v2-evidence-1',
-      promptRevision: 'conversation-quality-v22.1',
+      promptRevision: 'conversation-quality-v23',
       openaiCalled: llmResult.providerStatus !== undefined,
       openaiStatus: llmResult.providerStatus ?? null,
       completionId: llmResult.completionId ?? null,

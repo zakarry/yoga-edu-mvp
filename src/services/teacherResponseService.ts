@@ -51,6 +51,8 @@ export type TeacherResponseActionType =
   | 'start_sequence'
   | 'open_today_plan'
   | 'open_train_yoga'
+  // 2026-12-19: 録音ガイドに入らず、会話のまま一段ずつ進めたい人のための行き先。
+  | 'continue_in_chat'
   | 'none';
 
 export interface TeacherResponseAction {
@@ -70,6 +72,8 @@ export interface TeacherResponse {
   knowledgeSource?: 'bm5' | 'yoga_knowledge' | 'mixed' | 'none';
   updatedContext?: ConversationContext;
   action?: TeacherResponseAction;
+  /** 複数の行き先を並べるとき。先頭は action と同じものが入る。 */
+  actions?: TeacherResponseAction[];
   responseSource?: ResponseSource;
 }
 
