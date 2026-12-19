@@ -9,7 +9,7 @@ import { getMemory, addMemory, removeMemory } from '../services/aiTeacherMemoryS
 import { getCatalogEntry, getCatalogEntryByName } from './poseCatalog';
 import type { AsanaTaste, AsanaAnswer } from './todayPractice';
 
-export type RecordedType = 'asana' | 'pranayama' | 'dhyana';
+export type RecordedType = 'asana' | 'pranayama' | 'dhyana' | 'sequence';
 type Who = { user: { id: string } | null; privacy: PrivacySettings | null };
 
 /**
