@@ -11409,3 +11409,10 @@ body:has(.today-practice-running) .site-footer { display: none; }
 /* 2026-12-19: 掲載の連絡の入口。公開する欄だけをここに並べる。 */
 .detail-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
 .detail-links .secondary-button { text-decoration: none; min-height: 40px; display: inline-flex; align-items: center; }
+
+/* 2026-12-20: 掲載の申請。連絡先は運営だけが見るもので、掲載には出ない。 */
+.listing-moderation-item { margin-bottom: 18px; }
+.listing-moderation-contact { margin: 8px 0; padding: 10px 12px; border: 1px dashed var(--border); border-radius: 10px; font-size: 0.9rem; }
+.listing-moderation-contact-label { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+.listing-moderation-warning { margin: 8px 0 0; font-size: 0.85rem; line-height: 1.6; color: #a13b2f; }
+.secondary-button.danger { border-color: #d9a69e; color: #a13b2f; }

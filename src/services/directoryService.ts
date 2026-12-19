@@ -278,6 +278,13 @@ export async function submitListing(item: SearchItem, profileId: string, contact
   return { error: null };
 }
 
+/** 2026-12-20: 運営だけが見る連絡先。申請を見ても連絡が取れなかったので足した。 */
+export interface ListingContact {
+  email: string;
+  phone: string | null;
+  representativeName: string | null;
+}
+
 export interface PendingListing {
   id: string;
   type: SearchItem['type'];
@@ -285,17 +292,36 @@ export interface PendingListing {
   area: string;
   description: string;
   createdAt: string;
+  /** 公開されない連絡先。登録のときに入っていれば付く。 */
+  contact?: ListingContact;
 }
 
-/** 公開を待っている掲載。管理者だけが読める。 */
-export async function fetchPendingListings(): Promise<{ items: PendingListing[]; error: string | null }> {
+/** 掲載につく連絡先をまとめて読む。管理者だけが全件読める。 */
+async function fetchContactsFor(items: { id: string }[]): Promise<Map<string, ListingContact>> {
+  const map = new Map<string, ListingContact>();
+  if (!supabase || items.length === 0) return map;
+  const { data } = await supabase
+    .from('listing_contacts')
+    .select('listing_id, contact_email, contact_phone, representative_name')
+    .in('listing_id', items.map((item) => item.id));
+  (data ?? []).forEach((row) => {
+    map.set(row.listing_id as string, {
+      email: row.contact_email as string,
+      phone: (row.contact_phone as string | null) ?? null,
+      representativeName: (row.representative_name as string | null) ?? null,
+    });
+  });
+  return map;
+}
+
+async function fetchListingsByPublished(published: boolean): Promise<{ items: PendingListing[]; error: string | null }> {
   if (!supabase) return { items: [], error: '現在クラウド保存を利用できません' };
   const types = ['teacher', 'school', 'event', 'club'] as const;
   const results = await Promise.all(types.map(async (type) => {
     const { data, error } = await supabase!
       .from(tableByType[type])
       .select('id, name, area, description, created_at')
-      .eq('is_published', false)
+      .eq('is_published', published)
       .order('created_at', { ascending: false });
     return { type, data, error };
   }));
@@ -309,7 +335,35 @@ export async function fetchPendingListings(): Promise<{ items: PendingListing[];
     createdAt: row.created_at as string,
   })));
   items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return { items, error: failed?.error?.message ?? null };
+  const contacts = await fetchContactsFor(items);
+  return { items: items.map((item) => ({ ...item, contact: contacts.get(item.id) })), error: failed?.error?.message ?? null };
+}
+
+/** 公開を待っている掲載。管理者だけが読める。 */
+export async function fetchPendingListings() {
+  return fetchListingsByPublished(false);
+}
+
+/** 2026-12-20: 公開中の掲載。取り下げるために一覧で見られるようにした。 */
+export async function fetchPublishedListings() {
+  return fetchListingsByPublished(true);
+}
+
+/** 2026-12-20: 公開を下げる。行は残るので、確認のうえ戻せる。 */
+export async function unpublishListing(type: SearchItem['type'], id: string): Promise<{ error: string | null }> {
+  if (!supabase) return { error: '現在クラウド保存を利用できません' };
+  const { error } = await supabase.from(tableByType[type]).update({ is_published: false }).eq('id', id);
+  return { error: error ? error.message : null };
+}
+
+/**
+ * 2026-12-20: 掲載を消す。連絡先（メール・電話・氏名）はDBのトリガーで一緒に消える。
+ * 戻せないので、画面側で確認を一段入れること。
+ */
+export async function deleteListing(type: SearchItem['type'], id: string): Promise<{ error: string | null }> {
+  if (!supabase) return { error: '現在クラウド保存を利用できません' };
+  const { error } = await supabase.from(tableByType[type]).delete().eq('id', id);
+  return { error: error ? error.message : null };
 }
 
 /** 掲載を公開する。許可とトリガーにより、管理者以外が呼んでも公開にはならない。 */
