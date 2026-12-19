@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, type CSSProperties } from 'react';
 import { SearchItem } from '../data';
 import { CardList } from './CardList';
 import { MapView } from './MapView';
+import { formatNextStepTitle, splitKeepingUnits } from '../lib/nextStepTitle';
 import { TopBackLink } from './TopBackLink';
 import { BreathworkVisual, buildPhasesFromPattern, type BreathPhase } from './BreathworkVisual';
 import { getBreathworkEntry, type BreathworkCatalogEntry, type BreathworkPattern } from '../lib/breathworkCatalog';
@@ -64,6 +65,10 @@ interface ResultPageProps {
   onOpenPoseGuide: (poseId: string | null) => void;
   onOpenBreathworkGuide: (entryId: string) => void;
   onDetail: (item: SearchItem) => void;
+  /** 2026-12-19: おすすめが瞑想のときに、その瞑想の開始画面へ直接つなぐ。 */
+  onOpenMeditation: (entryId: string) => void;
+  /** 2026-12-19: 「なぜこれをすすめるのか」。本人が答えた内容だけから作る。 */
+  answerReason?: string | null;
   /** 診断の②「このあと、したいこと」: self / teacher / learn / teach */
   intents?: string[];
   onOpenTeacherDiagnosis?: () => void;
@@ -414,7 +419,7 @@ export function BreathworkExperience({
   );
 }
 
-export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch, onBackHome, onOpenMyPage, onOpenProYoga, onOpenAITeacher, onOpenPoseGuide, onOpenBreathworkGuide, onDetail, intents, onOpenTeacherDiagnosis }: ResultPageProps) {
+export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch, onBackHome, onOpenMyPage, onOpenProYoga, onOpenAITeacher, onOpenPoseGuide, onOpenBreathworkGuide, onDetail, onOpenMeditation, answerReason, intents, onOpenTeacherDiagnosis }: ResultPageProps) {
   const pose = result.recommendedYogaPose;
   const resolution = pose.resolution ?? resolveYogaKnowledge({
     nameJa: pose.title,
@@ -436,6 +441,15 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
   // The lowest of the five scores is the one place to grow first; say it in one line at the top.
   const focusScore = scoreSummary.length > 0 ? scoreSummary.reduce((low, item) => (item.value < low.value ? item : low)) : null;
   const focusMatchesPractice = focusScore != null && ((focusScore.key === 'breath' && isPranayama) || (focusScore.key === 'body' && isAsana) || (focusScore.key === 'mind' && !isAsana && !isPranayama));
+  // 2026-12-19: 「瞑想（1分）」より「1分の瞑想」。数字と単位の間では改行させない。
+  const nextStepTitle = formatNextStepTitle(pose.title);
+  // 2026-12-19: 結果の一番上のボタン。AI先生へ戻さず、その実践の開始画面へ直接入る。
+  const startPractice = () => {
+    if (!poseAvailable || !catalogId) return;
+    if (isPranayama) onOpenBreathworkGuide(catalogId);
+    else if (isAsana) onOpenPoseGuide(catalogId);
+    else onOpenMeditation(catalogId);
+  };
   const handleGuideClick = () => {
     if (!poseAvailable) return;
     if (isPranayama) {
@@ -447,10 +461,33 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
 
   return (
     <div className="page-shell result-page-shell">
+      {/* 0. 次の一歩（2026-12-19: 一番上は「次に何をするか」。タイプと点数はその下） */}
+      <section className="panel result-next-step" data-testid="result-next-step">
+        <TopBackLink onBackHome={onBackHome} />
+        <span className="result-step-badge gold">次の一歩</span>
+        <h1 className="result-next-step-title">
+          今日のあなたには、
+          {splitKeepingUnits(nextStepTitle.lead).map((part, i) => (
+            part.nowrap ? <span key={i} className="nowrap">{part.text}</span> : <span key={i}>{part.text}</span>
+          ))}
+          から。
+        </h1>
+        {answerReason && <p className="result-next-step-reason" data-testid="result-next-step-reason">{answerReason}</p>}
+        <button
+          type="button"
+          className="primary-button result-next-step-btn"
+          data-testid="result-next-step-start"
+          onClick={startPractice}
+          disabled={!poseAvailable}
+        >
+          {nextStepTitle.button}
+        </button>
+        {!poseAvailable && <p className="yoga-pose-note">{hasKnowledge ? '実践ガイド準備中' : preparingLabel}</p>}
+      </section>
+
       {/* 1. 診断タイプ + 自然文の説明 */}
       <section className="hero-panel result-hero result-type-panel">
         <div className="result-hero-main">
-          <TopBackLink onBackHome={onBackHome} />
           <div className="result-mobile-heading" aria-label="診断タイプ概要">
             <span className="result-mobile-kicker">あなたの診断タイプ</span>
             <h1 className="result-mobile-type-name">{result.typeName}</h1>
@@ -469,15 +506,7 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
               {focusMatchesPractice ? `だから今日は「${pose.title}」から始めましょう。` : `まずは「${pose.title}」から始めましょう。`}
             </p>
           )}
-          <div className="result-focus-card">
-            <span className="result-focus-label">まずはこれをやってみましょう</span>
-            <strong>{pose.title}</strong>
-            <p>{pose.description}</p>
-          </div>
-
           <div className="hero-actions result-hero-actions">
-            <p>次はAI先生と、今日のYogaを作りましょう。</p>
-            <button className="primary-button" onClick={() => onOpenAITeacher(resolution.catalogId ?? pose.poseId ?? null)}>AI先生と今日のYogaを作る →</button>
             <button className="ghost-button" onClick={onOpenMyPage}>診断結果をカルテで見る</button>
           </div>
         </div>
@@ -487,11 +516,10 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
       <section className="panel result-section yoga-pose-panel">
         <div className="section-inline-header tight">
           <div className="result-section-heading">
-            <span className="result-step-badge gold">まずはこれをやってみましょう</span>
-            <h3>あなたにおすすめの実践</h3>
-            <p className="result-section-copy">
-              診断内容から、今のあなたが始めやすいアーサナ・呼吸法・瞑想の中からおすすめを1つ選んでいます。
-            </p>
+            {/* 2026-12-19: 一番上の「次の一歩」と同じことを2度言わない。
+                ここは、その実践の中身を読む場所にする。 */}
+            <span className="result-step-badge">くわしく</span>
+            <h3>この実践について</h3>
           </div>
         </div>
 
@@ -507,7 +535,6 @@ export function ResultPage({ result, scoreSummary = [], onRestart, onOpenSearch,
             <p>まずはこの目安から始めて、無理がなければ少しずつ慣れていきましょう。</p>
           </div>
           <div className="result-cta-row">
-            <button className="secondary-button" onClick={() => onOpenAITeacher(resolution.catalogId ?? pose.poseId ?? null)} disabled={!poseAvailable}>AI先生と実践する</button>
             {hasKnowledge && !poseAvailable ? (
               <button className="ghost-button" onClick={() => onOpenAITeacher(null)}>詳しく知る</button>
             ) : (

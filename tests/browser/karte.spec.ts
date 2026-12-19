@@ -24,8 +24,18 @@ test('カルテ：1画面でいまの自分・次の一歩・ヨガの活動が�
   await expect(page.getByTestId('karte-now').locator('.karte-bar-row')).toHaveCount(5);
   await expect(page.getByTestId('karte-now').locator('.karte-bar-row.is-focus')).toHaveCount(1);
   const activity = page.getByTestId('karte-activity');
-  await expect(activity).toContainText('2日連続');
+  // 2026-12-19: 一番上は「今週」と「前回の実践」。連続日数は下の控えめな欄へ移した。
+  await expect(activity).toContainText('今週練習した日');
+  await expect(page.getByTestId('karte-last-practice')).toContainText('アーサナと瞑想');
+  await expect(activity).toContainText('続けて練習');
   await expect(activity).toContainText('これまでに練習した日');
+  // ヨガの活動が「いまの自分」より上にある
+  const order = await page.evaluate(() => {
+    const a = document.querySelector('[data-testid="karte-activity"]')!;
+    const now = document.querySelector('[data-testid="karte-now"]')!;
+    return a.compareDocumentPosition(now) & Node.DOCUMENT_POSITION_FOLLOWING ? 'activity-first' : 'now-first';
+  });
+  expect(order).toBe('activity-first');
   await expect(activity).toContainText('山のポーズ');
   await expect(activity).toContainText('このスマホだけに記録しています');
   await expect(page.getByTestId('karte-remembers')).toContainText('「山のポーズ」はまたやりたい');

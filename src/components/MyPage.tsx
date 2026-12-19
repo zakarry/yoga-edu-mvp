@@ -4,6 +4,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { SearchItem, StudentDiagnosisInput } from '../data';
 import type { DiagnosisResult } from './ResultPage';
 import { CardList } from './CardList';
+import { ROW_LABEL_JA } from '../lib/practiceActivity';
+import { buildPracticeTrendLine } from '../lib/karteTrend';
 import { useAuth } from '../lib/auth';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { ProfileSection, PrivacySection } from './ProfilePrivacy';
@@ -234,9 +236,19 @@ function PracticeActivityCard() {
         <p className="karte-note">まだ記録がありません。今日の実践や「アーサナだけ」「呼吸だけ」「瞑想だけ」を最後まで行うと、ここに残ります。</p>
       ) : (
         <>
+          {/* 2026-12-19: 一番上は「今週どれだけやったか」と「前回いつ何をしたか」。
+              連続日数は下の控えめな欄へ。一日休んだだけで積み重ねが消えたように見せない。 */}
           <div className="karte-stat-grid">
             <div className="karte-stat"><span>今週練習した日</span><strong>{a.weekDays}<small>日 / 7日</small></strong></div>
-            <div className="karte-stat"><span>続けて練習</span><strong>{a.streak}<small>日連続</small></strong></div>
+            {a.lastPractice && (
+              <div className="karte-stat karte-stat-last" data-testid="karte-last-practice">
+                <span>前回の実践</span>
+                <strong>
+                  {a.lastPractice.daysAgo === 0 ? '今日' : `${a.lastPractice.weekdayJa}曜`}
+                  {a.lastPractice.kinds.length > 0 && <small>{a.lastPractice.kinds.map((k) => ROW_LABEL_JA[k]).join('と')}</small>}
+                </strong>
+              </div>
+            )}
           </div>
           <div className="karte-week" role="table" aria-label="今週の記録">
             <div className="karte-week-row" role="row">
@@ -255,6 +267,7 @@ function PracticeActivityCard() {
           <p className="karte-fact">今週は アーサナ{a.weekCounts.asana}日・呼吸{a.weekCounts.pranayama}日・瞑想{a.weekCounts.dhyana}日。</p>
           <dl className="karte-total">
             <div><dt>これまでに練習した日</dt><dd>{a.totalDays}日</dd></div>
+            <div><dt>続けて練習</dt><dd>{a.streak}日</dd></div>
             <div><dt>いちばん長い連続</dt><dd>{a.longestStreak}日</dd></div>
             {a.topAsana && <div><dt>よく行うアーサナ</dt><dd>{a.topAsana}</dd></div>}
           </dl>
@@ -303,6 +316,24 @@ function PracticeActivityCard() {
 }
 
 /** 私の定番: the asanas this member actually comes back to — 「またやりたい」 first, then the ones practiced most. */
+/**
+ * 2026-12-19: 記録から言える変化を一文で。推測はしない。
+ * 記録が少ないうちは何も言わず、まだ無いときは空欄の理由と最初の一歩を出す。
+ */
+function PracticeTrendLine() {
+  const { logs, activity } = usePracticeActivity();
+  if (activity.totalDays === 0) {
+    return (
+      <p className="karte-note" data-testid="karte-trend-empty">
+        実践の記録はまだありません。今日の実践や「アーサナだけ」「呼吸だけ」「瞑想だけ」を最後まで行うと、ここに変化が出ます。
+      </p>
+    );
+  }
+  const line = buildPracticeTrendLine(logs);
+  if (!line) return null;
+  return <p className="karte-fact" data-testid="karte-trend">{line}</p>;
+}
+
 function MyRegularsCard({ onStartAsana }: { onStartAsana: (poseId: string) => void }) {
   const auth = useAuth();
   const { activity } = usePracticeActivity();
@@ -459,6 +490,9 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
     <div className="page-shell mypage-shell" data-testid="karte">
       {head}
 
+      {/* 2026-12-19: ホームやAI先生から実践に入れるので、カルテはまず「何をやったか」。 */}
+      <PracticeActivityCard />
+
       <section id="diagnosis-history" className="panel karte-card" data-testid="karte-now">
         <div className="karte-row">
           <span className="karte-kicker">いまの自分</span>
@@ -478,6 +512,7 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
           ))}
         </div>
         <p className="karte-focus">伸ばしどころは「{focus.label}」</p>
+        <PracticeTrendLine />
         <p className="karte-note">運動・呼吸・日々の整え方を振り返るための目安です。医療的な判定ではありません。</p>
         <details id="change" className="mypage-details-panel">
           <summary>くわしく見る</summary>
@@ -509,7 +544,6 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
         {onOpenTodayPractice && <button type="button" className="primary-button" onClick={onOpenTodayPractice}>今日の実践へ</button>}
       </section>
 
-      <PracticeActivityCard />
       {onStartAsana && <MyRegularsCard onStartAsana={onStartAsana} />}
       <TeacherRemembersCard onOpenSettings={openSettings} />
 

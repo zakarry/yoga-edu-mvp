@@ -86,8 +86,9 @@ export function DiagnosisForm({ initialValue, onSubmit, onBackHome, onOpenTeache
       <section className="panel form-panel">
         <h3>基本情報</h3>
         <div className="field-grid two-column">
-          <label className="field"><span>年代</span><select value={form.ageRange} onChange={(e) => setForm({ ...form, ageRange: e.target.value })}><option>10代</option><option>20代</option><option>30代</option><option>40代</option><option>50代</option><option>60代</option><option>70代以上</option><option>回答しない</option></select></label>
-          <label className="field"><span>性別</span><select value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })}><option>女性</option><option>男性</option><option>ノンバイナリー</option><option>回答しない</option></select></label>
+          {/* 2026-12-19: 「30代」「女性」が初期値だと、答えていない人の答えとして残る。未選択から始める。 */}
+          <label className="field"><span>年代</span><select value={form.ageRange} onChange={(e) => setForm({ ...form, ageRange: e.target.value })}><option value="">未選択</option><option>10代</option><option>20代</option><option>30代</option><option>40代</option><option>50代</option><option>60代</option><option>70代以上</option><option>回答しない</option></select></label>
+          <label className="field"><span>性別</span><select value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })}><option value="">未選択</option><option>女性</option><option>男性</option><option>ノンバイナリー</option><option>回答しない</option></select></label>
           <label className="field"><span>ヨガ経験</span><select value={form.yogaExperience} onChange={(e) => setForm({ ...form, yogaExperience: e.target.value })}><option>未経験</option><option>少しある</option><option>継続中</option><option>深く学んでいる</option></select></label>
           <label className="field"><span>運動習慣</span><select value={form.exerciseHabit} onChange={(e) => setForm({ ...form, exerciseHabit: e.target.value })}><option>ほとんどない</option><option>週1回程度</option><option>週2-3回</option><option>日常的にある</option></select></label>
         </div>

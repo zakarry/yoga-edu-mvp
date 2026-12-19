@@ -78,6 +78,8 @@ import { explainScores, SCORE_GROW_HINTS } from './lib/scoreExplain';
 import { recordConsentEvent, hasConsentDecision } from './lib/consentService';
 import type { PrivacySettings } from './lib/auth';
 import { DiagnosisSavePrompt, DiagnosisLoginToSaveCard } from './components/DiagnosisSavePrompt';
+import { buildNextStepReason } from './lib/diagnosisNextStep';
+import { formatPracticeDuration } from './lib/directPracticePick';
 const TodayPracticePage = lazy(() => import('./components/TodayPracticePage').then((m) => ({ default: m.TodayPracticePage })));
 const SingleAsanaPractice = lazy(() => import('./components/TodayPracticePage').then((m) => ({ default: m.SingleAsanaPractice })));
 import { pickTodayAsanaWithReason, type AsanaTaste } from './lib/todayPractice';
@@ -365,16 +367,19 @@ function persistDiagnosisHistory(history: DiagnosisHistoryRecord[]) {
 }
 
 const initialDiagnosis: StudentDiagnosisInput = {
-  ageRange: '30代',
-  gender: '女性',
+  // 2026-12-19: 年代・性別は未選択から。未回答を特定の年代・性別として扱わない。
+  ageRange: '',
+  gender: '',
   residentArea: '東京',
   preferredArea: '東京',
   yogaExperience: '未経験',
   exerciseHabit: 'ほとんどない',
   onlineAvailable: 'どちらでもよい',
-  goals: ['リラックス'],
+  // 2026-12-19: 「リラックス」「ゆったり」が最初から選択済みだと、触らずに送った人の
+  // 答えとして残り、点数まで動かしていた。未選択から始める。
+  goals: [],
   bodyConditions: [],
-  preferredStyles: ['ゆったり'],
+  preferredStyles: [],
   participationModes: ['スクールに通いたい'],
   preferredLanguage: '日本語',
   japaneseAnxiety: 'ない',
@@ -617,6 +622,11 @@ function supportsCertification(item: SearchItem) {
     return item.contentTags.includes('資格対策') || item.contentTags.includes('プロYoga') || item.eventTypes.includes('講座');
   }
   return item.activities.some((value) => /検定|学習会|プロYoga/.test(value));
+}
+
+/** 2026-12-19: 先生だけを特別扱いする。スクールやイベントの順番は変えない。 */
+function isProYogaTeacher(item: SearchItem) {
+  return item.type === 'teacher' && item.proYogaStatus.includes('取得');
 }
 
 function isProYoga(item: SearchItem) {
@@ -961,7 +971,18 @@ function buildResult(input: StudentDiagnosisInput, items: SearchItem[]): Diagnos
     })
     .slice(0, 4);
 
-  const recommendedTeachers = scored.filter((item) => item.type === 'teacher').slice(0, 3);
+  // 2026-12-19: 同じくらい合う先生が並んだら、プロYoga検定を取得した先生を上に出す。
+  const recommendedTeachers = [...scored.filter((item) => item.type === 'teacher')]
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => {
+      const scoreDiff = scoreItem(b.item, input) - scoreItem(a.item, input);
+      if (scoreDiff !== 0) return scoreDiff;
+      const proDiff = Number(isProYogaTeacher(b.item)) - Number(isProYogaTeacher(a.item));
+      if (proDiff !== 0) return proDiff;
+      return a.index - b.index;
+    })
+    .map(({ item }) => item)
+    .slice(0, 3);
   const recommendedEvents = scored.filter((item) => item.type === 'event').slice(0, 3);
   const recommendedClubs = scored.filter((item) => item.type === 'club').slice(0, 3);
 
@@ -1351,7 +1372,15 @@ export default function App() {
       const matchesPurpose = searchPurposes.length === 0 || searchPurposes.some((purpose) => matchesPurposeFilter(item, purpose));
       const matchesFeature = searchFeatures.length === 0 || searchFeatures.some((feature) => matchesFeatureFilter(item, feature));
       return matchesType && matchesArea && matchesKeyword && matchesLevel && matchesPurpose && matchesFeature;
-    });
+    })
+      // 2026-12-19: プロYoga検定を取得した先生を先に出す。ほかの並びは変えない（安定ソート）。
+      // 取得状況は先生ご本人の申告（登録フォームの選択）で、連盟の照合はまだしていない。
+      .map((item, index) => ({ item, index }))
+      .sort((a, b) => {
+        const pro = Number(isProYogaTeacher(b.item)) - Number(isProYogaTeacher(a.item));
+        return pro !== 0 ? pro : a.index - b.index;
+      })
+      .map(({ item }) => item);
   }, [allItems, searchArea, searchFeatures, searchKeyword, searchLevels, searchPurposes, searchType]);
 
   // Phone back button (incl. the LINE in-app browser): every page move is a history entry,
@@ -1956,9 +1985,19 @@ export default function App() {
                   <p className="top-train-copy">通勤の電車で座ったまま約10分。足指yoga → 完全呼吸 → クンバカ → 瞑想（数息観かマインドフルネス瞑想）。</p>
                   <button type="button" className="secondary-button top-train-start" onClick={openTrainYoga}>電車yogaを始める</button>
                 </section>
-                <div className="top-first-links">
-                  <button type="button" className="text-link-button" onClick={moveToAITeacherChat}>まず AI先生と話してみる</button>
-                  <button type="button" className="text-link-button" onClick={() => moveTo('sports-yoga')}>スポーツヨガ・発声ヨガ</button>
+                {/* 2026-12-19: 青い下線のリンク2本が、上のパネルの横で安っぽく見えていた。
+                    上と同じ作りの小さいカードにして、それぞれ何の入口かを一行で言う。 */}
+                <div className="top-first-cards">
+                  <button type="button" className="top-first-card" onClick={moveToAITeacherChat}>
+                    <span className="top-first-card-kicker">🧘 AI先生</span>
+                    <strong className="top-first-card-title">まず話してみる</strong>
+                    <span className="top-first-card-copy">何をするか迷ったら、話しかけてください。診断の前でも使えます。</span>
+                  </button>
+                  <button type="button" className="top-first-card" onClick={() => moveTo('sports-yoga')}>
+                    <span className="top-first-card-kicker">🏃 スポーツ・発声</span>
+                    <strong className="top-first-card-title">スポーツヨガ・発声ヨガ</strong>
+                    <span className="top-first-card-copy">競技や武道、歌う人に向けた組み立てを見る。</span>
+                  </button>
                 </div>
               </>
             )}
@@ -2012,9 +2051,15 @@ export default function App() {
             onOpenMyPage={() => moveTo('my-page')}
             onOpenProYoga={() => moveTo('pro-yoga')}
             onOpenAITeacher={(poseId) => { setAiTeacherInitialPoseId(poseId); moveTo('ai-teacher'); }}
-            onOpenPoseGuide={(poseId) => { setAiTeacherInitialPoseId(poseId); moveTo('ai-teacher'); }}
+            onOpenPoseGuide={(poseId) => {
+              // 2026-12-19: AI先生へ戻さず、そのアーサナの開始画面へ直接入る。
+              if (poseId) { setSingleAsanaId(poseId); moveTo('single-asana'); return; }
+              setAiTeacherInitialPoseId(poseId); moveTo('ai-teacher');
+            }}
             onOpenBreathworkGuide={(entryId) => { setBreathworkFitLogId(null); setBreathworkEntryId(entryId); moveTo('breathwork-practice'); }}
+            onOpenMeditation={(entryId) => { setMeditationFitLogId(null); setMeditationEntryId(entryId); moveTo('meditation'); setMeditationScrollTick((v) => v + 1); }}
             onDetail={setDetailItem}
+            answerReason={buildNextStepReason(latestDiagnosis.input)}
             intents={latestDiagnosis.input.intents}
             onOpenTeacherDiagnosis={() => moveTo('teacher-diagnosis')}
           />
@@ -2027,16 +2072,6 @@ export default function App() {
           <DiagnosisForm initialValue={diagnosisInput} onSubmit={handleDiagnosisSubmit} onBackHome={() => moveTo('home')} onOpenTeacherDiagnosis={() => moveTo('teacher-diagnosis')} />
         )}
 
-        {page === 'results' && diagnosisResult && !auth.user && isSupabaseConfigured && (
-          <div className="page-shell">
-            <DiagnosisLoginToSaveCard onLogin={startLoginToSave} />
-          </div>
-        )}
-        {page === 'results' && diagnosisResult && auth.user && saveDecisionPending && (
-          <div className="page-shell">
-            <DiagnosisSavePrompt hasHealthAnswers={toStorableDiagnosisInput(diagnosisInput, true).containsHealthData} onDecide={decideDiagnosisSave} />
-          </div>
-        )}
         {page === 'results' && diagnosisResult && (
           <ResultPage
             result={diagnosisResult}
@@ -2052,12 +2087,29 @@ export default function App() {
             onOpenMyPage={() => moveTo('my-page')}
             onOpenProYoga={() => moveTo('pro-yoga')}
             onOpenAITeacher={(poseId) => { setAiTeacherInitialPoseId(poseId); moveTo('ai-teacher'); }}
-            onOpenPoseGuide={(poseId) => { setAiTeacherInitialPoseId(poseId); moveTo('ai-teacher'); }}
+            onOpenPoseGuide={(poseId) => {
+              // 2026-12-19: AI先生へ戻さず、そのアーサナの開始画面へ直接入る。
+              if (poseId) { setSingleAsanaId(poseId); moveTo('single-asana'); return; }
+              setAiTeacherInitialPoseId(poseId); moveTo('ai-teacher');
+            }}
             onOpenBreathworkGuide={(entryId) => { setBreathworkFitLogId(null); setBreathworkEntryId(entryId); moveTo('breathwork-practice'); }}
+            onOpenMeditation={(entryId) => { setMeditationFitLogId(null); setMeditationEntryId(entryId); moveTo('meditation'); setMeditationScrollTick((v) => v + 1); }}
             onDetail={setDetailItem}
+            answerReason={buildNextStepReason(diagnosisHistory[0]?.input ?? diagnosisInput)}
             intents={(diagnosisHistory[0]?.input ?? diagnosisInput).intents}
             onOpenTeacherDiagnosis={() => moveTo('teacher-diagnosis')}
           />
+        )}
+        {/* 2026-12-19: ログインと「カルテに残す」の案内は、結果と次の一歩より下に置く。 */}
+        {page === 'results' && diagnosisResult && !auth.user && isSupabaseConfigured && (
+          <div className="page-shell">
+            <DiagnosisLoginToSaveCard onLogin={startLoginToSave} />
+          </div>
+        )}
+        {page === 'results' && diagnosisResult && auth.user && saveDecisionPending && (
+          <div className="page-shell">
+            <DiagnosisSavePrompt hasHealthAnswers={toStorableDiagnosisInput(diagnosisInput, true).containsHealthData} onDecide={decideDiagnosisSave} />
+          </div>
         )}
 
         {page === 'my-page' && (
@@ -2111,6 +2163,23 @@ export default function App() {
               </div>
             </section>
             <MapView items={filteredItems} selectedType={searchType} onSelectItem={setDetailItem} />
+            {/* 2026-12-19: プロYoga検定の先生から探す入口。取得は本人の申告なので、そう書く。 */}
+            <section className="panel search-pro-entry" data-testid="search-pro-entry">
+              <div className="search-pro-entry-main">
+                <span className="card-badge gold card-badge-pro">Professional Yoga</span>
+                <strong className="search-pro-entry-title">プロYogaの先生から探す</strong>
+                <p className="search-pro-entry-copy">
+                  プロフェッショナルYoga検定を取得した先生だけを表示します。取得状況は先生ご本人の申告です。
+                </p>
+              </div>
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => { setSearchType('teacher'); setSearchFeatures(['プロYoga対応']); setSearchKeyword(''); }}
+              >
+                プロYogaの先生を見る
+              </button>
+            </section>
             <section className="panel search-type-panel">
               <div className="tab-row">
                 {(['all', 'school', 'teacher', 'event', 'club'] as const).map((type) => (
@@ -2477,11 +2546,38 @@ export default function App() {
                 <button className="ghost-button" onClick={() => moveTo('home')}>TOPへ戻る</button>
                 <span className="eyebrow">瞑想</span>
                 <h2>瞑想ガイド</h2>
-                <p>5分間の瞑想を音声ガイド付きで実践します。静かな環境でご利用ください。</p>
+                {/* 2026-12-19: 一律「5分間の瞑想」と出ていた。選んでいる実践に合わせる。 */}
+                {(() => {
+                  const selected = meditationEntryId ? getMeditationEntry(meditationEntryId) : null;
+                  return selected
+                    ? <p>{selected.nameJa}（{formatPracticeDuration(selected.durationSec)}）を音声ガイド付きで実践します。静かな環境でご利用ください。</p>
+                    : <p>音声ガイド付きの瞑想です。下から選んでください。静かな環境でご利用ください。</p>;
+                })()}
                 <button type="button" className="secondary-button" data-testid="meditation-open-mudra" onClick={() => openMudraFor('meditation')}>瞑想のときに使うムドラを見る</button>
               </div>
             </section>
-            <section className="panel">
+            {meditationEntryId && (() => {
+              const entry = getMeditationEntry(meditationEntryId);
+              if (!entry) return null;
+              return (
+                <section className="panel" id="meditation-practice">
+                  <PracticeDoneWatcher
+                    key={entry.id}
+                    doneSelector=".meditation-complete-mark"
+                    onDone={() => {
+                      // 2026-12-19: 先に保存してから聞く。押さずに離れても記録は残る。
+                      void recordPractice(auth, { type: 'dhyana', name: entry.nameJa, durationMin: Math.max(1, Math.round(entry.durationSec / 60)) })
+                        .then(({ logId }) => setMeditationFitLogId(logId));
+                    }}
+                  >
+                    <MeditationExperience entry={entry} />
+                  </PracticeDoneWatcher>
+                  <PracticeFitAsk logId={meditationFitLogId} />
+                </section>
+              );
+            })()}
+            <section className="panel" data-testid="meditation-list">
+              <h3 className="meditation-list-title">{meditationEntryId ? 'ほかの瞑想を選ぶ' : '瞑想を選ぶ'}</h3>
               <div className="meditation-select-grid">
                 {getActiveMeditations().map((m) => (
                   <div key={m.id} className="meditation-select-card">
@@ -2509,26 +2605,6 @@ export default function App() {
                 ))}
               </div>
             </section>
-            {meditationEntryId && (() => {
-              const entry = getMeditationEntry(meditationEntryId);
-              if (!entry) return null;
-              return (
-                <section className="panel" id="meditation-practice">
-                  <PracticeDoneWatcher
-                    key={entry.id}
-                    doneSelector=".meditation-complete-mark"
-                    onDone={() => {
-                      // 2026-12-19: 先に保存してから聞く。押さずに離れても記録は残る。
-                      void recordPractice(auth, { type: 'dhyana', name: entry.nameJa, durationMin: Math.max(1, Math.round(entry.durationSec / 60)) })
-                        .then(({ logId }) => setMeditationFitLogId(logId));
-                    }}
-                  >
-                    <MeditationExperience entry={entry} />
-                  </PracticeDoneWatcher>
-                  <PracticeFitAsk logId={meditationFitLogId} />
-                </section>
-              );
-            })()}
           </div>
         )}
         {page === 'surya-namaskar' && (
