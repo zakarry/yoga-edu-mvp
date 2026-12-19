@@ -8,6 +8,8 @@ export interface FieldConfig {
   type: FieldType;
   options?: string[];
   placeholder?: string;
+  /** 2026-12-20: 空のままでは送れない欄。選択式で既定値を置かなくなったため。 */
+  required?: boolean;
 }
 
 export interface FormSectionConfig {
@@ -22,9 +24,11 @@ interface RegisterFormProps {
   onSubmit: (values: Record<string, string | string[]>) => void;
 }
 
+// 2026-12-20: 選択式の欄が、先頭の選択肢をそのまま初期値にしていた。活動地域が「北海道」、
+// オンライン対応が「可能」、個人活動の有無が「あり」で入り、答えていないことが答えとして
+// 保存されていた。診断フォームで直したのと同じ問題。空で始める。
 function getDefaultValue(field: FieldConfig) {
   if (field.type === 'multiselect') return [] as string[];
-  if (field.type === 'select' && field.options?.length) return field.options[0];
   return '';
 }
 
@@ -105,7 +109,8 @@ function FieldRenderer({
     return (
       <label className="field">
         <span>{field.label}</span>
-        <select value={String(value)} onChange={(e) => onChange(e.target.value)}>
+        <select value={String(value)} required={field.required} onChange={(e) => onChange(e.target.value)}>
+          <option value="">選んでください</option>
           {field.options?.map((option) => <option key={option}>{option}</option>)}
         </select>
       </label>

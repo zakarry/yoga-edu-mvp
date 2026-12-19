@@ -410,7 +410,8 @@ const teacherSections: FormSectionConfig[] = [
       { name: 'activityName', label: '活動名', type: 'text' },
       { name: 'photo', label: '写真', type: 'file' },
       { name: 'profile', label: 'プロフィール', type: 'textarea' },
-      { name: 'activityRegion', label: '活動地域', type: 'select', options: AREAS },
+      // 2026-12-20: 空のまま送られると地図に出す場所が決められず、既定で渋谷に置いていた。必須にする。
+      { name: 'activityRegion', label: '活動地域（必須）', type: 'select', options: AREAS, required: true },
       { name: 'onlineSupport', label: 'オンライン対応', type: 'select', options: ['可能', '不可'] },
       { name: 'schoolAffiliation', label: '所属スクール', type: 'text' },
       // 2026-12-19: 公開するのは「次にどう申し込むか」。個人の電話とメールは公開しない。
