@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { classifyIntent } from '../src/services/safetyAndIntent';
+import { classifyIntent, isBeginnerStartQuestion } from '../src/services/safetyAndIntent';
 
 // 2026-12-20: 未ログインで相談した人が、最初の返答で行き止まりになっていた。
 // ①「何から始めればいいですか」が雑談と判定され、聞き返しで終わる
@@ -52,4 +52,25 @@ test('未ログインでもできることを、言葉でも伝える', () => {
 test('ログインの行き先が、画面につながっている', () => {
   assert.ok(page.includes("if (action.type === 'open_login')"), 'AI先生の画面が受ける');
   assert.match(app, /onOpenLogin=\{\(\) => setAuthOpenSignal/, 'アプリがログインを開く');
+});
+
+// 2026-12-20（続き）: 本番で確かめたら、1問目に「どれから始めても大丈夫」と返していて、
+// 「何から？」の答えになっていなかった。ボタンの上の見出しもログインに合っていなかった。
+
+test('初めての人の質問だけを拾う', () => {
+  assert.ok(isBeginnerStartQuestion('何から始めればいいですか'));
+  assert.ok(isBeginnerStartQuestion('最初は何をすれば？'));
+  assert.ok(!isBeginnerStartQuestion('クンバカについて教えて'));
+  assert.ok(!isBeginnerStartQuestion('10分でお願いします'));
+});
+
+test('「何から」には、最初の一つを名前で答える', () => {
+  const build = svc.slice(svc.indexOf('if (!minutes && !type) {'));
+  const branch = build.slice(0, build.indexOf('アーサナ・呼吸法・瞑想のどれから始めても大丈夫です'));
+  assert.ok(branch.includes('isBeginnerStartQuestion(userMessage)'), '初めての人の分岐が先にあること');
+  assert.ok(branch.includes('微細な運動から始めて'), '最初の一つを名指しすること');
+});
+
+test('ログインが並ぶときは、ボタンの上の見出しを言い換える', () => {
+  assert.ok(page.includes("list.some((a) => a.type === 'open_login') ? 'このあと、どうしますか？'"));
 });

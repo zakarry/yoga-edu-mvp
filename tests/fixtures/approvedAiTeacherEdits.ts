@@ -65,7 +65,10 @@
 // - 2026-12-20 (owner: ChatGPTのレビューを受けて「やって」): 未ログインで教材の解説を求められた
 //   ときの返事が行き止まりで、行き先のボタンが一つも無かった。ログインへ進む行き先
 //   （open_login）を足す。Newest first.
+// - 2026-12-20 (owner: 「残り今やって」): ボタンの上の見出しが「このまま実践しますか？」のままで、
+//   ログインのボタンにかかっていなかった。行き先にログインが混ざるときだけ言い換える。
 const APPROVED_EDITS: ReadonlyArray<readonly [approved: string, original: string]> = [
+  ["                        {/* 2026-12-20: ログインの行き先が並ぶときは「このまま実践しますか？」が合わない。 */}\n                        <span className=\"chat-cta-label\">{list.some((a) => a.type === 'open_login') ? 'このあと、どうしますか？' : 'このまま実践しますか？'}</span>", "                        <span className=\"chat-cta-label\">このまま実践しますか？</span>"],
   ["    if (action.type === 'open_train_yoga') { onOpenTrainYoga?.(); return; }\n    // 2026-12-20: 未ログインで教材の解説を求められたとき、ログインへ進めるようにした。\n    if (action.type === 'open_login') { onOpenLogin?.(); return; }", "    if (action.type === 'open_train_yoga') { onOpenTrainYoga?.(); return; }"],
   ["  /** 電車yoga（座ったままの組み立て画面）を開く。 */\n  onOpenTrainYoga?: () => void;\n  /** 2026-12-20: 未ログインのまま教材の解説を求められたときに、ログインを開く。 */\n  onOpenLogin?: () => void;", "  /** 電車yoga（座ったままの組み立て画面）を開く。 */\n  onOpenTrainYoga?: () => void;"],
   ["onOpenTodayPractice, onOpenTrainYoga, onOpenLogin, chatRequest }: MyAITeacherPageProps) {", "onOpenTodayPractice, onOpenTrainYoga, chatRequest }: MyAITeacherPageProps) {"],
