@@ -72,7 +72,7 @@ const MeditationExperience = lazy(() => import('./components/MeditationExperienc
 const SuryaNamaskarExperience = lazy(() => import('./components/SuryaNamaskarExperience').then((m) => ({ default: m.SuryaNamaskarExperience })));
 import { getActiveSequences, getSequenceEntry } from './lib/sequenceCatalog';
 import { saveDiagnosis, getDiagnosisHistory, type DiagnosisRecord } from './services/diagnosisService';
-import { submitListing } from './services/directoryService';
+import { type ListingContactInput, submitListing } from './services/directoryService';
 import { toStorableDiagnosisInput } from './lib/healthData';
 import { explainScores, SCORE_GROW_HINTS } from './lib/scoreExplain';
 import { recordConsentEvent, hasConsentDecision } from './lib/consentService';
@@ -412,6 +412,12 @@ const teacherSections: FormSectionConfig[] = [
       { name: 'activityRegion', label: '活動地域', type: 'select', options: AREAS },
       { name: 'onlineSupport', label: 'オンライン対応', type: 'select', options: ['可能', '不可'] },
       { name: 'schoolAffiliation', label: '所属スクール', type: 'text' },
+      // 2026-12-19: 公開するのは「次にどう申し込むか」。個人の電話とメールは公開しない。
+      { name: 'websiteUrl', label: 'Webサイト（公開されます）', type: 'url' },
+      { name: 'snsUrl', label: 'SNS（公開されます）', type: 'url' },
+      { name: 'bookingUrl', label: '予約・問い合わせページ／公式LINE（公開されます）', type: 'url' },
+      { name: 'contactEmail', label: 'メール（必須・運営のみ／公開されません）', type: 'text' },
+      { name: 'contactPhone', label: '電話（任意・運営のみ／公開されません）', type: 'text' },
       { name: 'privateActivity', label: '個人活動の有無', type: 'select', options: ['あり', 'なし'] },
       { name: 'experienceYears', label: '指導歴', type: 'text', placeholder: '例: 8年' },
       { name: 'monthlyLessons', label: '月間レッスン数', type: 'number' },
@@ -447,12 +453,15 @@ const schoolSections: FormSectionConfig[] = [
     fields: [
       { name: 'name', label: 'スクール名', type: 'text' },
       { name: 'corporateName', label: '運営法人名', type: 'text' },
-      { name: 'address', label: '所在地', type: 'text' },
+      { name: 'address', label: '所在地（公開されます）', type: 'text' },
       { name: 'areas', label: '対応エリア', type: 'multiselect', options: AREAS.filter((area) => area !== 'オンライン') },
-      { name: 'representative', label: '代表者名', type: 'text' },
-      { name: 'contact', label: '連絡先', type: 'text' },
-      { name: 'website', label: 'Webサイト', type: 'url' },
-      { name: 'sns', label: 'SNS', type: 'url' },
+      // 2026-12-19: ここは入力させていたのに、どこにも保存していなかった。
+      { name: 'representative', label: '代表者名（運営のみ／公開されません）', type: 'text' },
+      { name: 'contactEmail', label: 'メール（必須・運営のみ／公開されません）', type: 'text' },
+      { name: 'contactPhone', label: '電話（任意・運営のみ／公開されません）', type: 'text' },
+      { name: 'website', label: 'Webサイト（公開されます）', type: 'url' },
+      { name: 'sns', label: 'SNS（公開されます）', type: 'url' },
+      { name: 'bookingUrl', label: '予約・問い合わせページ／公式LINE（公開されます）', type: 'url' },
       { name: 'photo', label: '写真', type: 'file' },
       { name: 'description', label: '紹介文', type: 'textarea' },
     ],
@@ -1085,6 +1094,18 @@ function buildTeacherFromForm(values: Record<string, string | string[]>): Teache
     languages: ['日本語', ...asArray(values.languages)],
     languageLevel: asString(values.languageLevel) || '日常会話レベル',
     proYogaStatus: asString(values.proYogaStatus) || '未取得',
+    websiteUrl: asString(values.websiteUrl) || undefined,
+    snsUrl: asString(values.snsUrl) || undefined,
+    bookingUrl: asString(values.bookingUrl) || undefined,
+  };
+}
+
+/** 2026-12-19: 公開しない連絡先。掲載の行ではなく listing_contacts に入れる。 */
+function contactFromForm(values: Record<string, string | string[]>): ListingContactInput {
+  return {
+    contactEmail: asString(values.contactEmail),
+    contactPhone: asString(values.contactPhone) || null,
+    representativeName: asString(values.representative) || null,
   };
 }
 
@@ -1107,6 +1128,10 @@ function buildSchoolFromForm(values: Record<string, string | string[]>): School 
     languages: ['日本語', ...asArray(values.languages)],
     internationalSupportLevel: asString(values.internationalSupportLevel) || '観光客対応',
     proYogaSupported: asArray(values.programs).includes('プロYoga対策') || asArray(values.strengths).includes('インド政府公認プロYoga対応'),
+    address: asString(values.address) || undefined,
+    websiteUrl: asString(values.website) || undefined,
+    snsUrl: asString(values.sns) || undefined,
+    bookingUrl: asString(values.bookingUrl) || undefined,
     featured: false,
     priorityRank: 0,
     adminRecommended: false,
@@ -1584,13 +1609,17 @@ export default function App() {
 
   // 掲載の登録。保存できたら「審査中」を出す。公開は管理者が切り替える。
   const [listingSubmit, setListingSubmit] = useState<{ state: 'idle' | 'saving' | 'done' | 'error'; message: string }>({ state: 'idle', message: '' });
-  const submitListingFromForm = async (item: SearchItem) => {
+  const submitListingFromForm = async (item: SearchItem, contact?: ListingContactInput) => {
     if (!auth.user) {
       setListingSubmit({ state: 'error', message: '掲載の登録にはログインが必要です。ログインしてから、もう一度お試しください。' });
       return;
     }
     setListingSubmit({ state: 'saving', message: '' });
-    const result = await submitListing(item, auth.user.id);
+    if (contact && !contact.contactEmail.trim()) {
+      setListingSubmit({ state: 'error', message: '掲載の確認にメールが必要です。メール欄を入力してください。公開はされません。' });
+      return;
+    }
+    const result = await submitListing(item, auth.user.id, contact);
     if (result.error) {
       setListingSubmit({ state: 'error', message: `保存できませんでした：${result.error}` });
       return;
@@ -2307,7 +2336,7 @@ export default function App() {
             ) : (
               <>
                 {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
-                <RegisterForm title="先生登録ページ" subtitle="先生プロフィールを登録します。内容を確認してから公開します。" sections={teacherSections} onSubmit={(values) => { void submitListingFromForm(buildTeacherFromForm(values)); }} />
+                <RegisterForm title="先生登録ページ" subtitle="先生プロフィールを登録します。内容を確認してから公開します。「公開されます」と書いた欄だけが掲載に出ます。" sections={teacherSections} onSubmit={(values) => { void submitListingFromForm(buildTeacherFromForm(values), contactFromForm(values)); }} />
               </>
             )}
           </>
@@ -2319,7 +2348,7 @@ export default function App() {
             ) : (
               <>
                 {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
-                <RegisterForm title="スクール登録ページ" subtitle="スクール情報を登録します。内容を確認してから公開します。" sections={schoolSections} onSubmit={(values) => { void submitListingFromForm(buildSchoolFromForm(values)); }} />
+                <RegisterForm title="スクール登録ページ" subtitle="スクール情報を登録します。内容を確認してから公開します。「公開されます」と書いた欄だけが掲載に出ます。" sections={schoolSections} onSubmit={(values) => { void submitListingFromForm(buildSchoolFromForm(values), contactFromForm(values)); }} />
               </>
             )}
           </>
@@ -2920,8 +2949,27 @@ export default function App() {
             </div>
           </div>
           <p>{detailItem.description}</p>
+          {/* 2026-12-19: 公開する連絡の入口。無い掲載には出さない。rel で外部サイトを切り離す。 */}
+          {(() => {
+            const links = detailItem.type === 'teacher' || detailItem.type === 'school'
+              ? [
+                  { label: '予約・問い合わせ', url: detailItem.bookingUrl },
+                  { label: 'Webサイト', url: detailItem.websiteUrl },
+                  { label: 'SNS', url: detailItem.snsUrl },
+                ].filter((l): l is { label: string; url: string } => !!l.url)
+              : [];
+            if (links.length === 0) return null;
+            return (
+              <div className="detail-links" data-testid="detail-links">
+                {links.map((l) => (
+                  <a key={l.label} className="secondary-button" href={l.url} target="_blank" rel="noopener noreferrer nofollow">{l.label}</a>
+                ))}
+              </div>
+            );
+          })()}
           <div className="detail-grid">
             <div><strong>地域</strong><span>{detailItem.area}</span></div>
+            {detailItem.type === 'school' && detailItem.address && <div><strong>所在地</strong><span>{detailItem.address}</span></div>}
             <div><strong>対応言語</strong><span>{detailItem.languages.length > 0 ? detailItem.languages.join(' / ') : '詳細情報は掲載準備中'}</span></div>
             <div><strong>タグ</strong><span>{(() => { const tags = getItemTags(detailItem).slice(0, 8); return tags.length > 0 ? tags.join(' / ') : '詳細情報は掲載準備中'; })()}</span></div>
             {detailItem.type === 'event' && (

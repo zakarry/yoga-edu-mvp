@@ -18,6 +18,10 @@ export interface Teacher {
   languages: string[];
   languageLevel: string;
   proYogaStatus: string;
+  /** 2026-12-19: 公開する連絡の入口。無ければ出さない。 */
+  websiteUrl?: string;
+  snsUrl?: string;
+  bookingUrl?: string;
 }
 
 export interface School {
@@ -37,6 +41,11 @@ export interface School {
   languages: string[];
   internationalSupportLevel: string;
   proYogaSupported: boolean;
+  /** 2026-12-19: 入力させていたのに保存していなかった。公開する分だけここに持つ。 */
+  address?: string;
+  websiteUrl?: string;
+  snsUrl?: string;
+  bookingUrl?: string;
   featured: boolean;
   priorityRank: number;
   adminRecommended: boolean;

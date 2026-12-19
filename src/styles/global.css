@@ -11390,3 +11390,7 @@ body:has(.today-practice-running) .site-footer { display: none; }
   .search-pro-entry { flex-direction: row; align-items: center; justify-content: space-between; }
   .search-pro-entry .primary-button { white-space: nowrap; }
 }
+
+/* 2026-12-19: 掲載の連絡の入口。公開する欄だけをここに並べる。 */
+.detail-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.detail-links .secondary-button { text-decoration: none; min-height: 40px; display: inline-flex; align-items: center; }

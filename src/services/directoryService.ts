@@ -30,6 +30,10 @@ interface DirectoryRow {
   admin_recommended?: boolean;
   google_place_id?: string | null;
   website_url?: string | null;
+  // 2026-12-19: 公開する連絡の入口。連絡先（メール・電話）は別表なので、ここには無い。
+  sns_url?: string | null;
+  booking_url?: string | null;
+  address?: string | null;
   event_date?: string;
   date?: string;
   organizer_type?: string;
@@ -51,8 +55,8 @@ const tableByType = {
 } as const;
 
 const fieldsByType = {
-  teacher: 'id, legacy_id, name, area, latitude, longitude, description, target_levels, specialties, formats, certifications, foreign_support_status, languages, language_level, pro_yoga_status, beginner_friendly, is_published',
-  school: 'id, legacy_id, name, area, latitude, longitude, description, school_types, programs, strengths, foreign_support_status, languages, international_support_level, pro_yoga_supported, featured, priority_rank, admin_recommended, google_place_id, website_url, is_published',
+  teacher: 'id, legacy_id, name, area, latitude, longitude, description, target_levels, specialties, formats, certifications, foreign_support_status, languages, language_level, pro_yoga_status, beginner_friendly, website_url, sns_url, booking_url, is_published',
+  school: 'id, legacy_id, name, area, latitude, longitude, description, school_types, programs, strengths, foreign_support_status, languages, international_support_level, pro_yoga_supported, featured, priority_rank, admin_recommended, google_place_id, website_url, sns_url, booking_url, address, is_published',
   event: 'id, legacy_id, name, area, latitude, longitude, event_date, description, organizer_type, event_types, content_tags, foreign_participant_status, languages, has_interpreter, is_international_event, is_published',
   club: 'id, legacy_id, name, area, latitude, longitude, description, club_types, activities, foreign_participant_status, languages, international_exchange_available, is_published',
 } as const;
@@ -80,6 +84,9 @@ function adaptTeacher(row: DirectoryRow): Teacher {
     languages: row.languages ?? [],
     languageLevel: row.language_level ?? '',
     proYogaStatus: row.pro_yoga_status ?? '',
+    websiteUrl: row.website_url ?? undefined,
+    snsUrl: row.sns_url ?? undefined,
+    bookingUrl: row.booking_url ?? undefined,
   };
 }
 
@@ -94,6 +101,10 @@ function adaptSchool(row: DirectoryRow): School {
     languages: row.languages ?? [],
     internationalSupportLevel: row.international_support_level ?? '',
     proYogaSupported: row.pro_yoga_supported ?? false,
+    address: row.address ?? undefined,
+    websiteUrl: row.website_url ?? undefined,
+    snsUrl: row.sns_url ?? undefined,
+    bookingUrl: row.booking_url ?? undefined,
     featured: row.featured ?? false,
     priorityRank: row.priority_rank ?? 0,
     adminRecommended: row.admin_recommended ?? false,
@@ -175,7 +186,14 @@ export async function findTeacherRecord(legacyId: string): Promise<{ id: string;
 }
 
 /** 登録フォームから届いた掲載を保存する。公開は管理者が切り替えるので、ここでは送らない。 */
-export async function submitListing(item: SearchItem, profileId: string): Promise<{ error: string | null }> {
+/** 2026-12-19: 公開しない連絡先。掲載の行とは別の表に入れる（RLSは行単位なので同じ行に置けない）。 */
+export interface ListingContactInput {
+  contactEmail: string;
+  contactPhone: string | null;
+  representativeName: string | null;
+}
+
+export async function submitListing(item: SearchItem, profileId: string, contact?: ListingContactInput): Promise<{ error: string | null }> {
   if (!supabase) return { error: '現在クラウド保存を利用できません' };
   const base = {
     legacy_id: item.id,
@@ -200,6 +218,9 @@ export async function submitListing(item: SearchItem, profileId: string): Promis
       languages: item.languages,
       language_level: item.languageLevel,
       pro_yoga_status: item.proYogaStatus,
+      website_url: item.websiteUrl ?? null,
+      sns_url: item.snsUrl ?? null,
+      booking_url: item.bookingUrl ?? null,
     };
   } else if (item.type === 'school') {
     row = {
@@ -211,6 +232,11 @@ export async function submitListing(item: SearchItem, profileId: string): Promis
       languages: item.languages,
       international_support_level: item.internationalSupportLevel,
       pro_yoga_supported: item.proYogaSupported,
+      // 2026-12-19: ここまで入力させておきながら、どれも保存していなかった。
+      address: item.address ?? null,
+      website_url: item.websiteUrl ?? null,
+      sns_url: item.snsUrl ?? null,
+      booking_url: item.bookingUrl ?? null,
     };
   } else if (item.type === 'event') {
     row = {
@@ -234,8 +260,22 @@ export async function submitListing(item: SearchItem, profileId: string): Promis
       international_exchange_available: item.internationalExchangeAvailable,
     };
   }
-  const { error } = await supabase.from(tableByType[item.type]).insert(row);
-  return { error: error ? error.message : null };
+  const { data: inserted, error } = await supabase.from(tableByType[item.type]).insert(row).select('id').single();
+  if (error) return { error: error.message };
+
+  if (contact && inserted?.id) {
+    const { error: contactError } = await supabase.from('listing_contacts').insert({
+      listing_type: item.type,
+      listing_id: inserted.id,
+      profile_id: profileId,
+      contact_email: contact.contactEmail,
+      contact_phone: contact.contactPhone,
+      representative_name: contact.representativeName,
+    });
+    // 掲載そのものは入っている。連絡先だけ失敗したら、そこだけ伝える。
+    if (contactError) return { error: `掲載は登録しましたが、連絡先を保存できませんでした：${contactError.message}` };
+  }
+  return { error: null };
 }
 
 export interface PendingListing {
