@@ -2,7 +2,7 @@ import { trainYogaContext, trainYogaReplyFor, TRAIN_YOGA_ACTION } from './trainY
 import type { TeacherContext } from './teacherContextService';
 import { getKnowledgeRanking, rankKnowledgeCandidates, getSafeExplanationCandidates, type KnowledgeExplanation, type RankedCandidate } from './teacherKnowledgeService';
 import { sanitizeKnowledgePayload, MAX_KNOWLEDGE_ITEMS } from './knowledgeGuardService';
-import { detectSafetyKeyword, isExplanationIntent, isPracticeRequest, isLikelyKnowledgeQuery, extractExplanationKeyword, classifyIntent, isClarificationIntent, isPrescriptionRequest, isContextualFollowup, isGeneralInfoRequest, isRedFlag, classifyQuestionType, extractPoseId, extractBreathworkId, extractMeditationId, extractSequenceId, detectPracticeDomain, resolveEntity, normalizeInput, classifyKnowledgeDomain, routeConversation, type ConversationIntent, type QuestionType, type PracticeDomain, type KnowledgeDomain, type ResponseSource } from './safetyAndIntent';
+import { detectSafetyKeyword, isExplanationIntent, isPracticeRequest, isBeginnerStartQuestion, isLikelyKnowledgeQuery, extractExplanationKeyword, classifyIntent, isClarificationIntent, isPrescriptionRequest, isContextualFollowup, isGeneralInfoRequest, isRedFlag, classifyQuestionType, extractPoseId, extractBreathworkId, extractMeditationId, extractSequenceId, detectPracticeDomain, resolveEntity, normalizeInput, classifyKnowledgeDomain, routeConversation, type ConversationIntent, type QuestionType, type PracticeDomain, type KnowledgeDomain, type ResponseSource } from './safetyAndIntent';
 import { getCatalogEntry, getCatalogEntryByName, type PoseCatalogEntry } from '../lib/poseCatalog';
 import { getBreathworkEntry, type BreathworkCatalogEntry } from '../lib/breathworkCatalog';
 import { getMeditationEntry, type MeditationCatalogEntry } from '../lib/meditationCatalog';
@@ -1409,6 +1409,10 @@ export function buildPracticeRequestResponse(
     } else if (userMessage.includes('短く') || userMessage.includes('時間がない')) {
       parts.push('短めにしましょう。5分の呼吸と3分の瞑想にします。');
       merged.requestedMinutes = 5;
+    } else if (isBeginnerStartQuestion(userMessage)) {
+      // 2026-12-20: 「何から始めれば」に「どれから始めても大丈夫」と返していた。
+      // 何からと聞かれているのだから、最初の一つを名前で答える。
+      parts.push('初めてでしたら、「今日の実践」からどうぞ。指先と足先をほぐす微細な運動から始めて、アーサナ、完全呼吸、クンバカ、最後に数息観の瞑想まで、声で順にご案内します。');
     } else {
       parts.push('今日の実践を始めましょう。アーサナ・呼吸法・瞑想のどれから始めても大丈夫です。');
     }

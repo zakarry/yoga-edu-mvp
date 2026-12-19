@@ -2087,7 +2087,8 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
                     if (list.length === 0) return null;
                     return (
                       <div className={`chat-cta-card${list.length > 1 ? ' multi' : ''}`}>
-                        <span className="chat-cta-label">このまま実践しますか？</span>
+                        {/* 2026-12-20: ログインの行き先が並ぶときは「このまま実践しますか？」が合わない。 */}
+                        <span className="chat-cta-label">{list.some((a) => a.type === 'open_login') ? 'このあと、どうしますか？' : 'このまま実践しますか？'}</span>
                         {list.map((a, i) => (
                           <button
                             key={`${a.type}-${a.targetId ?? i}`}
