@@ -21,7 +21,21 @@ export interface PracticeActivity {
   topAsanas: string[];
   /** whole days since the last record; null when there is none */
   daysSinceLast: number | null;
+  /** 2026-12-19: カルテの一番上に「前回の実践」を出すため。記録が無ければ null。 */
+  lastPractice: LastPractice | null;
 }
+
+export interface LastPractice {
+  /** 月・火…日 */
+  weekdayJa: string;
+  /** その日に記録のあった種類。アーサナ→呼吸→瞑想の順。 */
+  kinds: ActivityRow[];
+  /** 今日からの日数。0 は今日。 */
+  daysAgo: number;
+}
+
+export const WEEKDAY_JA = ['日', '月', '火', '水', '木', '金', '土'];
+export const ROW_LABEL_JA: Record<ActivityRow, string> = { asana: 'アーサナ', pranayama: '呼吸', dhyana: '瞑想' };
 
 const DAY = 86_400_000;
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -73,6 +87,26 @@ export function buildPracticeActivity(logs: ActivityLog[], now: Date = new Date(
     prev = t;
   }
 
+  // 前回の実践。最後に記録のあった日と、その日に行った種類。
+  let lastPractice: LastPractice | null = null;
+  if (last) {
+    const lastDay = startOfDay(last);
+    const lastKey = dayKey(lastDay);
+    const kinds: ActivityRow[] = [];
+    for (const log of logs) {
+      const at = new Date(log.created_at);
+      if (Number.isNaN(at.getTime()) || dayKey(at) !== lastKey) continue;
+      const row = rowOf(log.practice_type);
+      if (row && !kinds.includes(row)) kinds.push(row);
+    }
+    const order: ActivityRow[] = ['asana', 'pranayama', 'dhyana'];
+    lastPractice = {
+      weekdayJa: WEEKDAY_JA[lastDay.getDay()],
+      kinds: order.filter((r) => kinds.includes(r)),
+      daysAgo: Math.round((today.getTime() - lastDay.getTime()) / DAY),
+    };
+  }
+
   const count = (row: ActivityRow) => week[row].filter(Boolean).length;
   const ranked = [...asanaCount.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name);
   return {
@@ -86,6 +120,7 @@ export function buildPracticeActivity(logs: ActivityLog[], now: Date = new Date(
     topAsana: ranked[0] ?? null,
     topAsanas: ranked.slice(0, 3),
     daysSinceLast: last ? Math.round((today.getTime() - startOfDay(last).getTime()) / DAY) : null,
+    lastPractice,
   };
 }
 

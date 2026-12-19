@@ -78,6 +78,7 @@ import { explainScores, SCORE_GROW_HINTS } from './lib/scoreExplain';
 import { recordConsentEvent, hasConsentDecision } from './lib/consentService';
 import type { PrivacySettings } from './lib/auth';
 import { DiagnosisSavePrompt, DiagnosisLoginToSaveCard } from './components/DiagnosisSavePrompt';
+import { buildNextStepReason } from './lib/diagnosisNextStep';
 const TodayPracticePage = lazy(() => import('./components/TodayPracticePage').then((m) => ({ default: m.TodayPracticePage })));
 const SingleAsanaPractice = lazy(() => import('./components/TodayPracticePage').then((m) => ({ default: m.SingleAsanaPractice })));
 import { pickTodayAsanaWithReason, type AsanaTaste } from './lib/todayPractice';
@@ -365,8 +366,9 @@ function persistDiagnosisHistory(history: DiagnosisHistoryRecord[]) {
 }
 
 const initialDiagnosis: StudentDiagnosisInput = {
-  ageRange: '30代',
-  gender: '女性',
+  // 2026-12-19: 年代・性別は未選択から。未回答を特定の年代・性別として扱わない。
+  ageRange: '',
+  gender: '',
   residentArea: '東京',
   preferredArea: '東京',
   yogaExperience: '未経験',
@@ -2012,9 +2014,15 @@ export default function App() {
             onOpenMyPage={() => moveTo('my-page')}
             onOpenProYoga={() => moveTo('pro-yoga')}
             onOpenAITeacher={(poseId) => { setAiTeacherInitialPoseId(poseId); moveTo('ai-teacher'); }}
-            onOpenPoseGuide={(poseId) => { setAiTeacherInitialPoseId(poseId); moveTo('ai-teacher'); }}
+            onOpenPoseGuide={(poseId) => {
+              // 2026-12-19: AI先生へ戻さず、そのアーサナの開始画面へ直接入る。
+              if (poseId) { setSingleAsanaId(poseId); moveTo('single-asana'); return; }
+              setAiTeacherInitialPoseId(poseId); moveTo('ai-teacher');
+            }}
             onOpenBreathworkGuide={(entryId) => { setBreathworkFitLogId(null); setBreathworkEntryId(entryId); moveTo('breathwork-practice'); }}
+            onOpenMeditation={(entryId) => { setMeditationFitLogId(null); setMeditationEntryId(entryId); moveTo('meditation'); setMeditationScrollTick((v) => v + 1); }}
             onDetail={setDetailItem}
+            answerReason={buildNextStepReason(latestDiagnosis.input)}
             intents={latestDiagnosis.input.intents}
             onOpenTeacherDiagnosis={() => moveTo('teacher-diagnosis')}
           />
@@ -2027,16 +2035,6 @@ export default function App() {
           <DiagnosisForm initialValue={diagnosisInput} onSubmit={handleDiagnosisSubmit} onBackHome={() => moveTo('home')} onOpenTeacherDiagnosis={() => moveTo('teacher-diagnosis')} />
         )}
 
-        {page === 'results' && diagnosisResult && !auth.user && isSupabaseConfigured && (
-          <div className="page-shell">
-            <DiagnosisLoginToSaveCard onLogin={startLoginToSave} />
-          </div>
-        )}
-        {page === 'results' && diagnosisResult && auth.user && saveDecisionPending && (
-          <div className="page-shell">
-            <DiagnosisSavePrompt hasHealthAnswers={toStorableDiagnosisInput(diagnosisInput, true).containsHealthData} onDecide={decideDiagnosisSave} />
-          </div>
-        )}
         {page === 'results' && diagnosisResult && (
           <ResultPage
             result={diagnosisResult}
@@ -2052,12 +2050,29 @@ export default function App() {
             onOpenMyPage={() => moveTo('my-page')}
             onOpenProYoga={() => moveTo('pro-yoga')}
             onOpenAITeacher={(poseId) => { setAiTeacherInitialPoseId(poseId); moveTo('ai-teacher'); }}
-            onOpenPoseGuide={(poseId) => { setAiTeacherInitialPoseId(poseId); moveTo('ai-teacher'); }}
+            onOpenPoseGuide={(poseId) => {
+              // 2026-12-19: AI先生へ戻さず、そのアーサナの開始画面へ直接入る。
+              if (poseId) { setSingleAsanaId(poseId); moveTo('single-asana'); return; }
+              setAiTeacherInitialPoseId(poseId); moveTo('ai-teacher');
+            }}
             onOpenBreathworkGuide={(entryId) => { setBreathworkFitLogId(null); setBreathworkEntryId(entryId); moveTo('breathwork-practice'); }}
+            onOpenMeditation={(entryId) => { setMeditationFitLogId(null); setMeditationEntryId(entryId); moveTo('meditation'); setMeditationScrollTick((v) => v + 1); }}
             onDetail={setDetailItem}
+            answerReason={buildNextStepReason(diagnosisHistory[0]?.input ?? diagnosisInput)}
             intents={(diagnosisHistory[0]?.input ?? diagnosisInput).intents}
             onOpenTeacherDiagnosis={() => moveTo('teacher-diagnosis')}
           />
+        )}
+        {/* 2026-12-19: ログインと「カルテに残す」の案内は、結果と次の一歩より下に置く。 */}
+        {page === 'results' && diagnosisResult && !auth.user && isSupabaseConfigured && (
+          <div className="page-shell">
+            <DiagnosisLoginToSaveCard onLogin={startLoginToSave} />
+          </div>
+        )}
+        {page === 'results' && diagnosisResult && auth.user && saveDecisionPending && (
+          <div className="page-shell">
+            <DiagnosisSavePrompt hasHealthAnswers={toStorableDiagnosisInput(diagnosisInput, true).containsHealthData} onDecide={decideDiagnosisSave} />
+          </div>
         )}
 
         {page === 'my-page' && (

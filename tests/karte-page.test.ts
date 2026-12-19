@@ -5,9 +5,11 @@ import { readFileSync } from 'node:fs';
 const src = readFileSync(new URL('../src/components/MyPage.tsx', import.meta.url), 'utf8');
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 
-test('カルテは「いまの自分 → 次の一歩 → ヨガの活動 → 先生が覚えていること」の順で、見出しは1つ', () => {
+// 2026-12-19 (オーナーの指示): カルテはまず「自分がここまで何をやったか」。
+// ホームやAI先生から実践に入れるので、ヨガの活動を一番上にした。
+test('カルテは「ヨガの活動 → いまの自分 → 次の一歩 → 先生が覚えていること」の順で、見出しは1つ', () => {
   const main = src.slice(src.lastIndexOf('data-testid="karte"'));
-  const order = ['id="diagnosis-history"', 'id="next-step"', '<PracticeActivityCard />', '<TeacherRemembersCard'].map((m) => main.indexOf(m));
+  const order = ['<PracticeActivityCard />', 'id="diagnosis-history"', 'id="next-step"', '<TeacherRemembersCard'].map((m) => main.indexOf(m));
   assert.ok(order.every((i) => i >= 0), String(order));
   assert.deepEqual([...order].sort((a, b) => a - b), order);
   assert.equal(src.match(/<h1 className="karte-title">myYOGAカルテ<\/h1>/g)?.length, 1);

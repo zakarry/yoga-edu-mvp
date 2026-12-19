@@ -11312,3 +11312,43 @@ body:has(.today-practice-running) .site-footer { display: none; }
   border-color: var(--accent, #4a8d6c);
   font-weight: 600;
 }
+
+/* 2026-12-19: 診断結果の一番上「次の一歩」。最初に見えるのは、次に何をするか。 */
+.result-next-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.result-next-step-title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.4;
+}
+.result-next-step-reason {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.7;
+}
+.result-next-step-btn {
+  width: 100%;
+  margin-top: 4px;
+}
+@media (min-width: 720px) {
+  .result-next-step-btn { width: auto; min-width: 280px; }
+  .result-next-step-title { font-size: 28px; }
+}
+
+/* 2026-12-19: カルテの「前回の実践」。曜日を大きく、種類をその下に小さく。 */
+.karte-stat-last strong {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.karte-stat-last strong small {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
