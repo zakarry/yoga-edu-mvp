@@ -377,9 +377,14 @@ const BEGINNER_START_PATTERNS = [
   '最初に何', '最初は何',
 ];
 
+/** 初めての人の「何から始めれば」。返事で最初の一つを名指しするために使う。 */
+export function isBeginnerStartQuestion(text: string): boolean {
+  return BEGINNER_START_PATTERNS.some((pat) => text.includes(pat));
+}
+
 export function isPracticeRequest(text: string): boolean {
   if (/\d+\s*分/.test(text)) return true;
-  if (BEGINNER_START_PATTERNS.some((pat) => text.includes(pat))) return true;
+  if (isBeginnerStartQuestion(text)) return true;
   if (text.includes('今日何') || text.includes('今日やる') || text.includes('今日は何')) return true;
   if (text.includes('寝る前') || text.includes('寝るまえ')) return true;
   if (text.includes('呼吸') && wantsToPractice(text)) return true;
