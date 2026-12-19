@@ -49,7 +49,7 @@ test('呼吸ガイドのページでも、実践後の一言を聞く', () => {
 
 test('答えなくても、実践の記録は残る', () => {
   const ask = readFileSync('src/components/PracticeFitAsk.tsx', 'utf8');
-  assert.match(ask, /if \(!logId\) return null;/, '記録が無いときに聞いてはいけない');
+  assert.match(ask, /if \(targets\.length === 0\) return null;/, '記録が無いときに聞いてはいけない');
   assert.ok(!/savePracticeLog|recordPractice/.test(ask), 'この部品は記録を作らない。書き足すだけ');
 });
 
@@ -61,4 +61,34 @@ test('書き足せるのは fit だけ。本人の行だけ', () => {
   assert.ok(!/for update/i.test(sql), 'practice_logs に UPDATE ポリシーを置かない');
   assert.match(sql, /grant execute on function public\.set_practice_log_fit\(uuid, text\) to authenticated;/);
   assert.match(sql, /revoke execute on function public\.set_practice_log_fit\(uuid, text\) from anon;/, 'anon に既定でEXECUTEが付く');
+});
+
+// 2026-12-19: 呼吸ガイドで形が固まったので、残りの経路にも同じ部品を置いた。
+test('太陽礼拝・瞑想・今日の実践・単体アーサナにも、実践後の一言を置く', () => {
+  const app = readFileSync('src/App.tsx', 'utf8');
+  assert.match(app, /<PracticeFitAsk logId=\{meditationFitLogId\} \/>/, '瞑想');
+  assert.match(app, /<PracticeFitAsk logId=\{suryaFitLogId\} \/>/, '太陽礼拝');
+  const today = readFileSync('src/components/TodayPracticePage.tsx', 'utf8');
+  assert.match(today, /<PracticeFitAsk logIds=\{fitLogIds\}/, '今日の実践・電車yoga');
+  assert.match(today, /<PracticeFitAsk logId=\{fitLogId\} \/>/, '単体アーサナ');
+});
+
+// 2026-12-19: このページから太陽礼拝をやっても、記録が一件も残っていなかった。
+// onComplete を渡しておらず、どこにも保存していなかった。
+test('太陽礼拝のページでも、実践を記録する', () => {
+  const app = readFileSync('src/App.tsx', 'utf8');
+  assert.match(app, /<SuryaNamaskarExperience\s+sequenceId="surya-namaskar-ayush"\s+onComplete=/, '記録されないまま');
+  assert.match(app, /type: 'sequence',\s*\n\s*name: seq\?\.shortNameJa \?\? '太陽礼拝'/);
+});
+
+test('押し間違えたら、もう一度押して取り消せる', () => {
+  const ask = readFileSync('src/components/PracticeFitAsk.tsx', 'utf8');
+  assert.match(ask, /apply\(picked === value \? null : value\)/, '取り消せない');
+});
+
+test('今日の実践は、最後に一度だけ聞いて、その回の記録すべてに書く', () => {
+  const today = readFileSync('src/components/TodayPracticePage.tsx', 'utf8');
+  assert.match(today, /setFitLogIds\(\(prev\) => \[\.\.\.prev, logId\]\)/);
+  const ask = readFileSync('src/components/PracticeFitAsk.tsx', 'utf8');
+  assert.match(ask, /Promise\.all\(targets\.map\(\(id\) => setPracticeLogFit\(id, next\)\)\)/);
 });

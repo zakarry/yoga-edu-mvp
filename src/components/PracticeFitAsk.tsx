@@ -5,6 +5,12 @@
  * 入ったときは聞く場所が無かった。同じ実践なのに入口で記録の中身が変わる。
  * 記録はもう保存されているので、ここは答えがあったときだけ書き足す。
  * 答えなくても記録は残る。
+ *
+ * 2026-12-19 追記: 太陽礼拝・瞑想・今日の実践（電車yoga）にも置いた。
+ * 押し間違えたときに戻せるよう、同じものをもう一度押すと取り消せる
+ * （AI先生側と同じ動き）。
+ * 今日の実践は中に実践が5つ入るので、最後に一度だけ聞き、その回に
+ * 残った記録すべてに同じ答えを書く。
  */
 import { useState } from 'react';
 import { setPracticeLogFit, type PracticeFit } from '../services/practiceLogService';
@@ -15,32 +21,35 @@ const OPTIONS: ReadonlyArray<readonly [PracticeFit, string]> = [
   ['too_easy', '物足りなかった'],
 ];
 
-export function PracticeFitAsk({ logId }: { logId: string | null }) {
+export function PracticeFitAsk({ logId, logIds, label }: { logId?: string | null; logIds?: ReadonlyArray<string>; label?: string }) {
   const [picked, setPicked] = useState<PracticeFit | null>(null);
   const [failed, setFailed] = useState(false);
 
+  const targets = logIds && logIds.length > 0 ? logIds : logId ? [logId] : [];
   // 記録がクラウドに残っていないときは聞かない。書き足す先が無い。
-  if (!logId) return null;
+  if (targets.length === 0) return null;
+
+  const apply = (next: PracticeFit | null) => {
+    setPicked(next);
+    setFailed(false);
+    void Promise.all(targets.map((id) => setPracticeLogFit(id, next))).then((results) => {
+      if (results.some((r) => r.error)) setFailed(true);
+    });
+  };
 
   return (
     <div className="practice-fit-ask">
-      <span className="practice-fit-label">今日のはどうでしたか？（任意）</span>
+      <span className="practice-fit-label">{label ?? '今日のはどうでしたか？（任意）'}</span>
       <div className="practice-fit-options">
-        {OPTIONS.map(([value, label]) => (
+        {OPTIONS.map(([value, text]) => (
           <button
             key={value}
             type="button"
             className={`select-chip practice-fit-chip ${picked === value ? 'is-selected' : ''}`}
             aria-pressed={picked === value}
-            onClick={() => {
-              setPicked(value);
-              setFailed(false);
-              void setPracticeLogFit(logId, value).then(({ error }) => {
-                if (error) setFailed(true);
-              });
-            }}
+            onClick={() => apply(picked === value ? null : value)}
           >
-            {label}
+            {text}
           </button>
         ))}
       </div>

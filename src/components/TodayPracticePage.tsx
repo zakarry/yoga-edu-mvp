@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { BreathworkExperience } from './ResultPage';
+import { PracticeFitAsk } from './PracticeFitAsk';
 import { getCatalogEntry } from '../lib/poseCatalog';
 import { buildAsanaCues } from '../lib/asanaCueBuilder';
 import { createPracticeAudioRuntime, type PracticeCue, type RuntimeEvent } from '../lib/practiceAudioRuntime';
@@ -70,6 +71,9 @@ export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome,
 
   const auth = useAuth();
   const [asanaDone, setAsanaDone] = useState(false);
+  // 2026-12-19: この回に残した記録。最後に一度だけ「どうでしたか？」を聞き、
+  // 同じ答えをこの回の記録すべてに書く。実践ごとに聞くとうるさい。
+  const [fitLogIds, setFitLogIds] = useState<string[]>([]);
   // A step that ran to its end is recorded; 「とばす」 records nothing.
   const recorded = useRef(new Set<number>());
   const completeStep = (from: number) => {
@@ -81,7 +85,8 @@ export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome,
       : done.kind === 'meditation' || done.kind === 'quiet-susokukan' ? 'dhyana' : null;
     if (type) {
       const minutes = done.kind === 'asana' ? Math.max(1, Math.round(asanaActualSec(done.id) / 60)) : parseInt(done.minutesLabel.replace(/[^0-9]/g, ''), 10) || 1;
-      void recordPractice(auth, { type, name: done.kind === 'asana' ? getCatalogEntry(done.id)?.nameJa ?? done.label : done.label, durationMin: minutes });
+      void recordPractice(auth, { type, name: done.kind === 'asana' ? getCatalogEntry(done.id)?.nameJa ?? done.label : done.label, durationMin: minutes })
+        .then(({ logId }) => { if (logId) setFitLogIds((prev) => [...prev, logId]); });
     }
     if (done.kind === 'asana') setAsanaDone(true);
     goNext(from);
@@ -199,6 +204,7 @@ export function TodayPracticePage({ asanaId: asanaIdNow, focusLabel, onBackHome,
           <h1 className="top-today-title">お疲れさまでした</h1>
           <p className="today-practice-note">今日の実践が終わりました。</p>
           {asanaDone && <AsanaQuestion asanaId={asanaId} onTasteChange={onTasteChange} />}
+          <PracticeFitAsk logIds={fitLogIds} label="今日のはどうでしたか？（任意）" />
           <button type="button" className="primary-button top-today-start" onClick={onBackHome}>ホームに戻る</button>
         </section>
       </div>
@@ -361,6 +367,8 @@ function SusokukanStep({ audio, onComplete }: { audio: HTMLAudioElement | null; 
 
 /** ホーム「アーサナだけ」から選んだ一つのアーサナを、今日の実践と同じ録音の案内で行う。 */
 export function SingleAsanaPractice({ asanaId, onPickAnother, onBackHome, onTasteChange }: { asanaId: string; onPickAnother: () => void; onBackHome: () => void; onTasteChange?: (taste: AsanaTaste) => void }) {
+  // 2026-12-19: 単体のアーサナにも、実践後の一言を置く。
+  const [fitLogId, setFitLogId] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const auth = useAuth();
   const entry = getCatalogEntry(asanaId);
@@ -388,7 +396,8 @@ export function SingleAsanaPractice({ asanaId, onPickAnother, onBackHome, onTast
           <button type="button" className="ghost-button" onClick={onBackHome}>やめる</button>
         </div>
       </div>
-      <CueStep step={step} onComplete={() => { if (done) return; void recordPractice(auth, { type: 'asana', name: entry.nameJa, durationMin: Math.max(1, Math.round(asanaActualSec(entry.id) / 60)) }); setDone(true); }} />
+      <CueStep step={step} onComplete={() => { if (done) return; void recordPractice(auth, { type: 'asana', name: entry.nameJa, durationMin: Math.max(1, Math.round(asanaActualSec(entry.id) / 60)) }).then(({ logId }) => setFitLogId(logId)); setDone(true); }} />
+      <PracticeFitAsk logId={fitLogId} />
     </div>
   );
 }

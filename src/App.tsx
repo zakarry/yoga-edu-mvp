@@ -70,7 +70,7 @@ import { getActiveBreathwork } from './lib/breathworkCatalog';
 import { getActiveMeditations, getMeditationEntry } from './lib/meditationCatalog';
 const MeditationExperience = lazy(() => import('./components/MeditationExperience').then((m) => ({ default: m.MeditationExperience })));
 const SuryaNamaskarExperience = lazy(() => import('./components/SuryaNamaskarExperience').then((m) => ({ default: m.SuryaNamaskarExperience })));
-import { getActiveSequences } from './lib/sequenceCatalog';
+import { getActiveSequences, getSequenceEntry } from './lib/sequenceCatalog';
 import { saveDiagnosis, getDiagnosisHistory, type DiagnosisRecord } from './services/diagnosisService';
 import { submitListing } from './services/directoryService';
 import { toStorableDiagnosisInput } from './lib/healthData';
@@ -1177,6 +1177,8 @@ export default function App() {
   const [breathworkEntryId, setBreathworkEntryId] = useState<string | null>(null);
   // 2026-12-19: 保存した記録のID。実践後の一言を書き足す先。
   const [breathworkFitLogId, setBreathworkFitLogId] = useState<string | null>(null);
+  const [meditationFitLogId, setMeditationFitLogId] = useState<string | null>(null);
+  const [suryaFitLogId, setSuryaFitLogId] = useState<string | null>(null);
   const [sportsYogaId, setSportsYogaId] = useState<string | null>(null);
   const [meditationEntryId, setMeditationEntryId] = useState<string | null>(null);
   // Bump to bring the chosen meditation's player into view (it sits below the list on a phone).
@@ -2496,7 +2498,7 @@ export default function App() {
                       <button
                         className="meditation-select-card-btn"
                         onClick={() => {
-                          setMeditationEntryId(m.id);
+                          setMeditationFitLogId(null); setMeditationEntryId(m.id);
                           setMeditationScrollTick((v) => v + 1);
                         }}
                       >
@@ -2512,9 +2514,18 @@ export default function App() {
               if (!entry) return null;
               return (
                 <section className="panel" id="meditation-practice">
-                  <PracticeDoneWatcher key={entry.id} doneSelector=".meditation-complete-mark" onDone={() => void recordPractice(auth, { type: 'dhyana', name: entry.nameJa, durationMin: Math.max(1, Math.round(entry.durationSec / 60)) })}>
+                  <PracticeDoneWatcher
+                    key={entry.id}
+                    doneSelector=".meditation-complete-mark"
+                    onDone={() => {
+                      // 2026-12-19: 先に保存してから聞く。押さずに離れても記録は残る。
+                      void recordPractice(auth, { type: 'dhyana', name: entry.nameJa, durationMin: Math.max(1, Math.round(entry.durationSec / 60)) })
+                        .then(({ logId }) => setMeditationFitLogId(logId));
+                    }}
+                  >
                     <MeditationExperience entry={entry} />
                   </PracticeDoneWatcher>
+                  <PracticeFitAsk logId={meditationFitLogId} />
                 </section>
               );
             })()}
@@ -2562,7 +2573,21 @@ export default function App() {
             </section>
             <section className="panel" id="surya-practice">
               <h3 id="surya-practice-title" tabIndex={-1}>12ステップを練習する</h3>
-              <SuryaNamaskarExperience sequenceId="surya-namaskar-ayush" />
+              {/* 2026-12-19: このページから練習しても記録が一件も残っていなかった。
+                  onComplete を渡していないので、どこにも保存されていない。
+                  AI先生から入ったときだけ記録されていた。 */}
+              <SuryaNamaskarExperience
+                sequenceId="surya-namaskar-ayush"
+                onComplete={(_rounds, durationSec) => {
+                  const seq = getSequenceEntry('surya-namaskar-ayush');
+                  void recordPractice(auth, {
+                    type: 'sequence',
+                    name: seq?.shortNameJa ?? '太陽礼拝',
+                    durationMin: Math.max(1, Math.round(durationSec / 60)),
+                  }).then(({ logId }) => setSuryaFitLogId(logId));
+                }}
+              />
+              <PracticeFitAsk logId={suryaFitLogId} />
             </section>
             </SuryaMemberGate>
           </div>
@@ -2574,7 +2599,7 @@ export default function App() {
             onBackHome={() => moveTo('home')}
             onOpenSurya={() => moveTo('surya-namaskar')}
             onOpenBreath={(id) => { setBreathworkFitLogId(null); setBreathworkEntryId(id); moveTo('breathwork-practice'); }}
-            onOpenMeditation={(id) => { setMeditationEntryId(id); moveTo('meditation'); setMeditationScrollTick((v) => v + 1); }}
+            onOpenMeditation={(id) => { setMeditationFitLogId(null); setMeditationEntryId(id); moveTo('meditation'); setMeditationScrollTick((v) => v + 1); }}
             onOpenTeacher={() => moveToAITeacher()}
           />
         )}
