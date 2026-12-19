@@ -106,6 +106,17 @@ export async function savePracticeLog(
   return { data: data as PracticeLog, error: null, savedToCloud: true };
 }
 
+/**
+ * 2026-12-19: 実践後の一言を、あとから一行だけ書き足す。
+ * practice_logs に UPDATE のポリシーは置いていない（置くと実践名も時間も
+ * メモも書き換えられる）。fit だけを書く関数を呼ぶ。
+ */
+export async function setPracticeLogFit(logId: string, fit: PracticeFit): Promise<{ error: string | null }> {
+  if (!supabase || !isSupabaseConfigured) return { error: '現在クラウド保存を利用できません' };
+  const { error } = await supabase.rpc('set_practice_log_fit', { p_log_id: logId, p_fit: fit });
+  return { error: error ? error.message : null };
+}
+
 export async function getPracticeLogs(userId: string): Promise<{ data: PracticeLog[] | null; error: string | null }> {
   if (!supabase) return { data: null, error: '現在クラウド保存を利用できません' };
   const { data, error } = await supabase
