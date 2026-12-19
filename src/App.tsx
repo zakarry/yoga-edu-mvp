@@ -79,6 +79,7 @@ import { recordConsentEvent, hasConsentDecision } from './lib/consentService';
 import type { PrivacySettings } from './lib/auth';
 import { DiagnosisSavePrompt, DiagnosisLoginToSaveCard } from './components/DiagnosisSavePrompt';
 import { buildNextStepReason } from './lib/diagnosisNextStep';
+import { formatNextStepTitle } from './lib/nextStepTitle';
 import { formatPracticeDuration } from './lib/directPracticePick';
 const TodayPracticePage = lazy(() => import('./components/TodayPracticePage').then((m) => ({ default: m.TodayPracticePage })));
 const SingleAsanaPractice = lazy(() => import('./components/TodayPracticePage').then((m) => ({ default: m.SingleAsanaPractice })));
@@ -1924,8 +1925,6 @@ export default function App() {
                   {latestDiagnosis.result.recommendedYogaPose?.type !== 'asana' && latestDiagnosis.result.recommendedYogaPose?.title && (
                     <p className="top-today-why" data-testid="top-today-recommendation">
                       診断では「{latestDiagnosis.result.recommendedYogaPose.title}」をおすすめしました。今日の実践はアーサナから始めるので、ここでは伸ばしどころに合う「{getCatalogEntry(todayAsana.id)?.nameJa ?? 'アーサナ'}」を選んでいます。
-                      {latestDiagnosis.result.recommendedYogaPose.type === 'pranayama' && '「ほかのことをする」の「呼吸だけ」から行えます。'}
-                      {latestDiagnosis.result.recommendedYogaPose.type === 'dhyana' && '「ほかのことをする」の「瞑想だけ」から行えます。'}
                     </p>
                   )}
                   {todayAsana.why !== 'focus' && (
@@ -1934,6 +1933,25 @@ export default function App() {
                     </p>
                   )}
                   <button type="button" className="primary-button top-today-start" onClick={openTodayPractice}>今日の実践を始める</button>
+                  {/* 2026-12-19: 診断ですすめた実践に、ホームから直接戻れるようにする。
+                      一連の流れ（アーサナ→呼吸→瞑想）はそのまま。短い時間だけ使いたい人の入口。
+                      「ほかのことをする」から探し直さなくてよい。 */}
+                  {(() => {
+                    const rec = latestDiagnosis.result.recommendedYogaPose;
+                    if (!rec?.title || rec.type === 'asana') return null;
+                    const id = rec.resolution?.catalogId ?? rec.poseId;
+                    if (!id) return null;
+                    const label = formatNextStepTitle(rec.title).lead;
+                    const start = () => {
+                      if (rec.type === 'pranayama') { setBreathworkFitLogId(null); setBreathworkEntryId(id); moveTo('breathwork-practice'); return; }
+                      setMeditationFitLogId(null); setMeditationEntryId(id); moveTo('meditation'); setMeditationScrollTick((v) => v + 1);
+                    };
+                    return (
+                      <button type="button" className="secondary-button top-today-second" data-testid="top-today-diagnosis-practice" onClick={start}>
+                        診断の「{label}」をする
+                      </button>
+                    );
+                  })()}
                   <p className="top-today-meta">
                     前回の診断：{latestDiagnosis.result.typeName}（{new Date(latestDiagnosis.createdAt).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}）
                   </p>
