@@ -45,8 +45,8 @@ test('ホーム「呼吸だけ」「瞑想だけ」：呼吸法は一覧から�
 test('実践が記録され、終わったあとの答えが次のホームのおすすめに生きる', async ({ page }) => {
   test.setTimeout(300_000);
   await homeAsReturner(page);
-  const before = await page.locator('.top-today-title').innerText();
-  expect(before).not.toContain('山のポーズ');
+  // 2026-12-19: 目的・スタイルの初期選択をやめたので、何も答えない人のおすすめは
+  // 初心者向けの「山のポーズ」になる。記憶が効いたかどうかは、理由の1行で見る。
   await expect(page.getByTestId('top-today-why')).toHaveCount(0);
   await page.getByRole('button', { name: 'アーサナだけ' }).click();
   await page.getByTestId('practice-pick-asana').getByRole('button', { name: /山のポーズ/ }).click();
@@ -67,7 +67,9 @@ test('実践が記録され、終わったあとの答えが次のホームの�
   expect(await memory()).toEqual(['disliked_practice:山のポーズ']);
   await page.getByRole('button', { name: 'ホームに戻る' }).click();
   await expect(page.locator('.top-today-title')).not.toContainText('山のポーズ');
-  await expect(page.getByTestId('top-today-why')).toHaveCount(0);
+  // 2026-12-19: 何も答えない人の既定が「山のポーズ」になったので、それを「好みではない」と
+  // 答えると別のアーサナに変わる。変えた理由をその場で言う。
+  await expect(page.getByTestId('top-today-why')).toContainText('好みではない');
   // もう一度「またやりたい」に直す（アーサナだけ → 山のポーズ はもう一度行わず、記憶を直接直す代わりにカルテで確認する）
   await page.evaluate(() => localStorage.setItem('yoga-ai-teacher-memory-v1', JSON.stringify([{ id: 'm1', type: 'favorite_practice', label: '山のポーズ', detail: null, source: 'user_reported', active: true, createdAt: new Date().toISOString(), lastConfirmedAt: null }])));
   await page.locator('.mobile-bottom-nav button', { hasText: 'カルテ' }).click();
@@ -102,6 +104,6 @@ test('先生の記憶を消すと、次のアーサナ選びも元に戻る', as
   await expect(settings).not.toContainText('山のポーズ');
   await page.locator('.mobile-bottom-nav button', { hasText: 'ホーム' }).click();
   expect((await page.locator('.top-today-title').innerText()).replace(/\s+/g, '')).toBe(usual.replace(/\s+/g, ''));
-  expect(usual).not.toContain('山のポーズ');
+  // 2026-12-19: 記憶を消すと元に戻ること自体が要点。理由の1行が消えることで確かめる。
   await expect(page.getByTestId('top-today-why')).toHaveCount(0);
 });

@@ -374,9 +374,11 @@ const initialDiagnosis: StudentDiagnosisInput = {
   yogaExperience: '未経験',
   exerciseHabit: 'ほとんどない',
   onlineAvailable: 'どちらでもよい',
-  goals: ['リラックス'],
+  // 2026-12-19: 「リラックス」「ゆったり」が最初から選択済みだと、触らずに送った人の
+  // 答えとして残り、点数まで動かしていた。未選択から始める。
+  goals: [],
   bodyConditions: [],
-  preferredStyles: ['ゆったり'],
+  preferredStyles: [],
   participationModes: ['スクールに通いたい'],
   preferredLanguage: '日本語',
   japaneseAnxiety: 'ない',
