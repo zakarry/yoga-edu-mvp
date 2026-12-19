@@ -367,8 +367,19 @@ function wantsToPractice(text: string): boolean {
   return PRACTICE_WISH_MARKERS.some((marker) => text.includes(marker));
 }
 
+// 2026-12-20: 「ヨガを初めてする人は、何から始めればいいですか？」が雑談と判定され、
+// 「何か知りたいことがありますか？」と聞き返して終わっていた。すでに何から始めるかを
+// 聞かれているのに、受け止めずに返している状態だった。最初に打つ言い方を実践の相談として扱う。
+const BEGINNER_START_PATTERNS = [
+  '何から', '何を始め', '何をすれば', '何をしたら',
+  'どこから始め', 'どこからはじめ',
+  '始めればいい', 'はじめればいい', '始めたらいい', 'はじめたらいい',
+  '最初に何', '最初は何',
+];
+
 export function isPracticeRequest(text: string): boolean {
   if (/\d+\s*分/.test(text)) return true;
+  if (BEGINNER_START_PATTERNS.some((pat) => text.includes(pat))) return true;
   if (text.includes('今日何') || text.includes('今日やる') || text.includes('今日は何')) return true;
   if (text.includes('寝る前') || text.includes('寝るまえ')) return true;
   if (text.includes('呼吸') && wantsToPractice(text)) return true;

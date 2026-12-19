@@ -62,6 +62,8 @@ interface MyAITeacherPageProps {
   onOpenTodayPractice?: () => void;
   /** 電車yoga（座ったままの組み立て画面）を開く。 */
   onOpenTrainYoga?: () => void;
+  /** 2026-12-20: 未ログインのまま教材の解説を求められたときに、ログインを開く。 */
+  onOpenLogin?: () => void;
   /** Bumped each time the app asks for the conversation (bottom tab etc.), even when this page is already open. */
   chatRequest?: number;
 }
@@ -407,7 +409,7 @@ function resolvePosesFromProgram(prog: TodayProgram | null): ConcretePose[] {
   return poses;
 }
 
-export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onOpenProYoga, latestDiagnosis, initialMinutes, initialPoseId, initialKnowledgeContext, entryTarget, openChat, onOpenTodayPractice, onOpenTrainYoga, chatRequest }: MyAITeacherPageProps) {
+export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onOpenProYoga, latestDiagnosis, initialMinutes, initialPoseId, initialKnowledgeContext, entryTarget, openChat, onOpenTodayPractice, onOpenTrainYoga, onOpenLogin, chatRequest }: MyAITeacherPageProps) {
   const auth = useAuth();
   const [step, setStep] = useState<StepId>(openChat ? 'step5' : 'home');
   // Every step change (and the direct-chat entry) brings the opened step into view;
@@ -938,6 +940,8 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
 
   const handlePracticeAction = useCallback((action: TeacherResponseAction) => {
     if (action.type === 'open_train_yoga') { onOpenTrainYoga?.(); return; }
+    // 2026-12-20: 未ログインで教材の解説を求められたとき、ログインへ進めるようにした。
+    if (action.type === 'open_login') { onOpenLogin?.(); return; }
     // 2026-12-19: 録音ガイドに入らず、会話のまま一段ずつ進めたい人のための行き先。
     if (action.type === 'continue_in_chat') { handleSendChat('このまま会話で進めたい'); return; }
     // targetId を持たないので、下の targetId 必須の分岐より前に処理する。
@@ -989,7 +993,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
       setPosePhase('list');
       setStep('step6');
     }
-  }, [onOpenTrainYoga, handleSendChat]);
+  }, [onOpenTrainYoga, onOpenLogin, handleSendChat]);
 
   useEffect(() => {
     if (!timerRunning || practicePaused || simpleTimerTotalRef.current === 0) return;

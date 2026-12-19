@@ -28,7 +28,11 @@
 export // - 2026-12-19 (実機の会話で判明): 「気持ちが少し楽になりました」「終わりました」が
 //   knowledge_question になり、「※教材に該当する項目がないため…」が相槌にも付いていた。
 //   「ます」だけを見ていて過去形「〜ました」を取りこぼしていたため。Newest first.
+// - 2026-12-20 (owner: ChatGPTのレビューを受けて「やって」): 「ヨガを初めてする人は、何から
+//   始めればいいですか？」が casual_conversation になり、聞き返しで終わっていた。初めての人の
+//   言い方を isPracticeRequest で拾う。説明を求める形（「〜について教えて」）は知識質問のまま。
 const APPROVED_INTENT_EDITS: ReadonlyArray<readonly [string, string]> = [
+  ["// 2026-12-20: 「ヨガを初めてする人は、何から始めればいいですか？」が雑談と判定され、\n// 「何か知りたいことがありますか？」と聞き返して終わっていた。すでに何から始めるかを\n// 聞かれているのに、受け止めずに返している状態だった。最初に打つ言い方を実践の相談として扱う。\nconst BEGINNER_START_PATTERNS = [\n  '何から', '何を始め', '何をすれば', '何をしたら',\n  'どこから始め', 'どこからはじめ',\n  '始めればいい', 'はじめればいい', '始めたらいい', 'はじめたらいい',\n  '最初に何', '最初は何',\n];\n\nexport function isPracticeRequest(text: string): boolean {\n  if (/\\d+\\s*分/.test(text)) return true;\n  if (BEGINNER_START_PATTERNS.some((pat) => text.includes(pat))) return true;", "export function isPracticeRequest(text: string): boolean {\n  if (/\\d+\\s*分/.test(text)) return true;"],
   ["    // 2026-12-19: 「終わりました」「肩が少し楽になりました」のような報告が、\n    // 「ます」に当たらず検索語とみなされ、教材の注釈が付いていた。\n    // 「まし」「ませ」も文の形として数える。\n    const looksLikeKeyword = !normalized.includes('です') && !normalized.includes('ます')\n      && !normalized.includes('まし') && !normalized.includes('ませ')\n      && !normalized.includes('たい') && !normalized.includes('のですが');", "    const looksLikeKeyword = !normalized.includes('です') && !normalized.includes('ます')\n      && !normalized.includes('たい') && !normalized.includes('のですが');"],
   ["  'ヤ':'や','ユ':'ゆ','ヨ':'よ','ワ':'わ','ヲ':'を','ン':'ん',\n  // 2026-12-17: ラ行がまるごと抜けていた。「ストレス」が「すとレす」、\n  // 「プラーナーヤーマ」が「ぷラなやま」になり、正規化が用途を果たしていなかった。\n  'ラ':'ら','リ':'り','ル':'る','レ':'れ','ロ':'ろ','ヮ':'ゎ',\n", "  'ヤ':'や','ユ':'ゆ','ヨ':'よ','ワ':'わ','ヲ':'を','ン':'ん',\n"],
   ["  // 「休息のポーズ」はカタログ上 savasana の名前。ここに重複して書かれていたため、\n  // 先に並ぶ balasana が勝ってチャイルドポーズが返っていた。\n  ['balasana', /チャイルドポーズ|バーラーサナ|balasana|チャイルド|チャイルドのポーズ/i],\n", "  ['balasana', /チャイルドポーズ|バーラーサナ|balasana|チャイルド|休息のポーズ|チャイルドのポーズ/i],\n"],
