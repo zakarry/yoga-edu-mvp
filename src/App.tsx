@@ -390,19 +390,42 @@ const initialDiagnosis: StudentDiagnosisInput = {
   wantsForeignFriendly: 'どちらでもよい',
 };
 
+/**
+ * 地図に立てる座標。各都道府県の県庁所在地の位置（小数2桁・約1km）を使う。
+ *
+ * 2026-12-20: ここは渋谷・新宿など東京の地名12件しか持っておらず、登録フォームの
+ * 活動地域（47都道府県）とは一つも重なっていなかった。そのため既定値へ落ち、
+ * どの県の先生も地図では渋谷に立っていた。県単位にすると同時に、正確な住所では
+ * なく県庁所在地を指すので、個人の所在地を細かく出さずに済む。
+ */
 const areaCoordinates: Record<string, { lat: number; lng: number }> = {
-  渋谷: { lat: 35.6595, lng: 139.7005 },
-  新宿: { lat: 35.6896, lng: 139.692 },
-  銀座: { lat: 35.6717, lng: 139.765 },
-  青山: { lat: 35.6659, lng: 139.7123 },
-  表参道: { lat: 35.665, lng: 139.712 },
-  恵比寿: { lat: 35.6467, lng: 139.7101 },
-  世田谷: { lat: 35.6464, lng: 139.6532 },
-  吉祥寺: { lat: 35.7033, lng: 139.5796 },
-  品川: { lat: 35.6285, lng: 139.7387 },
-  浅草: { lat: 35.711, lng: 139.7965 },
-  上野: { lat: 35.7138, lng: 139.7773 },
-  オンライン: { lat: 35.6762, lng: 139.6503 },
+  // 都道府県（県庁所在地）
+  北海道: { lat: 43.06, lng: 141.35 }, 青森: { lat: 40.82, lng: 140.74 }, 岩手: { lat: 39.70, lng: 141.15 },
+  宮城: { lat: 38.27, lng: 140.87 }, 秋田: { lat: 39.72, lng: 140.10 }, 山形: { lat: 38.24, lng: 140.36 },
+  福島: { lat: 37.75, lng: 140.47 }, 茨城: { lat: 36.34, lng: 140.45 }, 栃木: { lat: 36.57, lng: 139.88 },
+  群馬: { lat: 36.39, lng: 139.06 }, 埼玉: { lat: 35.86, lng: 139.65 }, 千葉: { lat: 35.61, lng: 140.12 },
+  東京: { lat: 35.69, lng: 139.69 }, 神奈川: { lat: 35.45, lng: 139.64 }, 新潟: { lat: 37.90, lng: 139.02 },
+  富山: { lat: 36.70, lng: 137.21 }, 石川: { lat: 36.59, lng: 136.63 }, 福井: { lat: 36.07, lng: 136.22 },
+  山梨: { lat: 35.66, lng: 138.57 }, 長野: { lat: 36.65, lng: 138.18 }, 岐阜: { lat: 35.39, lng: 136.72 },
+  静岡: { lat: 34.98, lng: 138.38 }, 愛知: { lat: 35.18, lng: 136.91 }, 三重: { lat: 34.73, lng: 136.51 },
+  滋賀: { lat: 35.00, lng: 135.87 }, 京都: { lat: 35.02, lng: 135.76 }, 大阪: { lat: 34.69, lng: 135.52 },
+  兵庫: { lat: 34.69, lng: 135.18 }, 奈良: { lat: 34.69, lng: 135.83 }, 和歌山: { lat: 34.23, lng: 135.17 },
+  鳥取: { lat: 35.50, lng: 134.24 }, 島根: { lat: 35.47, lng: 133.05 }, 岡山: { lat: 34.66, lng: 133.93 },
+  広島: { lat: 34.40, lng: 132.46 }, 山口: { lat: 34.19, lng: 131.47 }, 徳島: { lat: 34.07, lng: 134.56 },
+  香川: { lat: 34.34, lng: 134.04 }, 愛媛: { lat: 33.84, lng: 132.77 }, 高知: { lat: 33.56, lng: 133.53 },
+  福岡: { lat: 33.61, lng: 130.42 }, 佐賀: { lat: 33.25, lng: 130.30 }, 長崎: { lat: 32.74, lng: 129.87 },
+  熊本: { lat: 32.79, lng: 130.74 }, 大分: { lat: 33.24, lng: 131.61 }, 宮崎: { lat: 31.91, lng: 131.42 },
+  鹿児島: { lat: 31.56, lng: 130.56 }, 沖縄: { lat: 26.21, lng: 127.68 },
+  // 場所を特定しないもの。地図の中心あたりに置く。
+  オンライン: { lat: 35.6762, lng: 139.6503 }, 全国: { lat: 36.20, lng: 138.25 },
+  海外: { lat: 35.6762, lng: 139.6503 }, 特に指定なし: { lat: 36.20, lng: 138.25 },
+  // 見本データで使っている東京の地名。実在の掲載が増えたら整理する。
+  渋谷: { lat: 35.6595, lng: 139.7005 }, 新宿: { lat: 35.6896, lng: 139.692 },
+  銀座: { lat: 35.6717, lng: 139.765 }, 青山: { lat: 35.6659, lng: 139.7123 },
+  表参道: { lat: 35.665, lng: 139.712 }, 恵比寿: { lat: 35.6467, lng: 139.7101 },
+  世田谷: { lat: 35.6464, lng: 139.6532 }, 吉祥寺: { lat: 35.7022, lng: 139.5803 },
+  品川: { lat: 35.6284, lng: 139.7387 }, 浅草: { lat: 35.7119, lng: 139.7967 },
+  上野: { lat: 35.7141, lng: 139.7774 },
 };
 
 const teacherSections: FormSectionConfig[] = [
@@ -569,13 +592,15 @@ function asString(value: string | string[] | undefined) {
   return typeof value === 'string' ? value : '';
 }
 
-function inferArea(text: string, fallback = '渋谷') {
+function inferArea(text: string, fallback = '特に指定なし') {
   const matched = AREAS.find((area) => text.includes(area));
   return matched || fallback;
 }
 
 function getCoordinates(area: string) {
-  return areaCoordinates[area] || areaCoordinates['渋谷'];
+  // 2026-12-20: 既定値を渋谷にしていたため、表に無い地域が渋谷に立っていた。
+  // 分からないときは、実在の街ではなく「場所を特定しない」位置に置く。
+  return areaCoordinates[area] || areaCoordinates['特に指定なし'];
 }
 
 function getItemTags(item: SearchItem) {
@@ -1083,7 +1108,7 @@ function ListingSubmitted({ name, onBackHome }: { name: string; onBackHome: () =
 }
 
 function buildTeacherFromForm(values: Record<string, string | string[]>): Teacher {
-  const area = asString(values.activityRegion) || '渋谷';
+  const area = asString(values.activityRegion) || '特に指定なし';
   const coords = getCoordinates(area);
   return {
     id: `t-${Date.now()}`,
@@ -1095,7 +1120,9 @@ function buildTeacherFromForm(values: Record<string, string | string[]>): Teache
     description: asString(values.profile) || `${area}エリアで活動する新規登録講師。`,
     targetLevels: asArray(values.targetLevels),
     specialties: asArray(values.specialties),
-    formats: [...asArray(values.formats), ...(asString(values.onlineSupport) === '可能' ? ['オンライン'] : [])],
+    // 2026-12-20: 実際の登録で ['オンライン','オンライン'] になっていた。レッスン形式で
+    // 「オンライン」を選び、さらに「オンライン対応＝可能」を選ぶと二重に入る。重複を取る。
+    formats: [...new Set([...asArray(values.formats), ...(asString(values.onlineSupport) === '可能' ? ['オンライン'] : [])])],
     certifications: [asString(values.certifications), asString(values.managerCourseStatus), asString(values.plannedCertification)].filter(Boolean),
     foreignSupportStatus: (asString(values.foreignSupportStatus) as Teacher['foreignSupportStatus']) || '対応不可',
     languages: ['日本語', ...asArray(values.languages)],
@@ -1118,7 +1145,7 @@ function contactFromForm(values: Record<string, string | string[]>): ListingCont
 
 function buildSchoolFromForm(values: Record<string, string | string[]>): School {
   const areas = asArray(values.areas);
-  const area = areas[0] || inferArea(asString(values.address), '渋谷');
+  const area = areas[0] || inferArea(asString(values.address), '特に指定なし');
   const coords = getCoordinates(area);
   return {
     id: `s-${Date.now()}`,
