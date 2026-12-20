@@ -11431,3 +11431,5 @@ body:has(.today-practice-running) .site-footer { display: none; }
   line-height: 1.7;
   color: var(--muted);
 }
+/* 2026-12-20: 探すページの掲載入口。件数に関係なく出す。 */
+.search-listing-entry { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }

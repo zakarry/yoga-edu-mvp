@@ -59,6 +59,10 @@ export function MyListingsSection({ profileId, onEdit, onRegister }: Props) {
           ))}
         </ul>
       )}
+      {/* 2026-12-20: 登録が0件のときしか出していなかったので、2件目を載せられなかった。 */}
+      {items.length > 0 && (
+        <button type="button" className="text-link-button" onClick={onRegister}>別の掲載を登録する</button>
+      )}
       <p className="today-practice-note">
         公開するかどうかは運営が決めます。内容を直しても、公開中の掲載が下がることはありません。
       </p>
