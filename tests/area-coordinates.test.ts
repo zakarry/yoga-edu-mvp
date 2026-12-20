@@ -49,3 +49,15 @@ test('分からない地域を、実在の街に落とさない', () => {
   assert.ok(app.includes("areaCoordinates[area] || areaCoordinates['特に指定なし']"));
   assert.ok(!app.includes("asString(values.activityRegion) || '渋谷'"));
 });
+
+// 2026-12-20（続き）: 実際の登録1件を見て分かったこと。
+
+const appSrc = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+
+test('レッスン形式に同じものを二度入れない', () => {
+  // 実データが ['オンライン','オンライン'] になっていた。
+  // 複数選択の「オンライン」と、別欄の「オンライン対応＝可能」が重なる。
+  const line = appSrc.split('\n').find((l) => l.trim().startsWith('formats: ['));
+  assert.ok(line, 'formats の組み立てが見つかる');
+  assert.ok(line!.includes('new Set('), '重複を取る');
+});

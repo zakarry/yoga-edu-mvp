@@ -1120,7 +1120,9 @@ function buildTeacherFromForm(values: Record<string, string | string[]>): Teache
     description: asString(values.profile) || `${area}エリアで活動する新規登録講師。`,
     targetLevels: asArray(values.targetLevels),
     specialties: asArray(values.specialties),
-    formats: [...asArray(values.formats), ...(asString(values.onlineSupport) === '可能' ? ['オンライン'] : [])],
+    // 2026-12-20: 実際の登録で ['オンライン','オンライン'] になっていた。レッスン形式で
+    // 「オンライン」を選び、さらに「オンライン対応＝可能」を選ぶと二重に入る。重複を取る。
+    formats: [...new Set([...asArray(values.formats), ...(asString(values.onlineSupport) === '可能' ? ['オンライン'] : [])])],
     certifications: [asString(values.certifications), asString(values.managerCourseStatus), asString(values.plannedCertification)].filter(Boolean),
     foreignSupportStatus: (asString(values.foreignSupportStatus) as Teacher['foreignSupportStatus']) || '対応不可',
     languages: ['日本語', ...asArray(values.languages)],
