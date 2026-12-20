@@ -46,6 +46,8 @@ interface MyPageProps {
   myTeacherSection?: ReactNode;
   /** 2026-12-20: 自分が登録した掲載と、その編集への入口。 */
   myListingsSection?: ReactNode;
+  /** 2026-12-20: 先生としての現在地（診断・検定・掲載の要約）。 */
+  teacherStandingSection?: ReactNode;
   /** 2026-12-20: 退会の入口。ログイン中だけ渡す。 */
   onWithdraw?: () => void;
   aiTeacherMemorySection?: ReactNode;
@@ -415,7 +417,7 @@ function TeacherRemembersCard({ onOpenSettings }: { onOpenSettings: () => void }
   );
 }
 
-export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosisSection, cloudPracticeSection, teachingJourneySection, myTeacherSection, myListingsSection, onWithdraw, aiTeacherMemorySection, onOpenTodayPractice, onStartAsana }: MyPageProps) {
+export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosisSection, cloudPracticeSection, teachingJourneySection, myTeacherSection, myListingsSection, teacherStandingSection, onWithdraw, aiTeacherMemorySection, onOpenTodayPractice, onStartAsana }: MyPageProps) {
   const includeDemo = useDirectoryDemo();
   const auth = useAuth();
   const latest = history[0];
@@ -461,6 +463,7 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
               <button type="button" className="text-link-button" onClick={onWithdraw}>退会する</button>
             </p>
           )}
+          {teacherStandingSection}
           {teachingJourneySection}
         </div>
       </div>
