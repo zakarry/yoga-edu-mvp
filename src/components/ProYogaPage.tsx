@@ -11,11 +11,14 @@ interface ProYogaPageProps {
 export function ProYogaPage({ onStartDiagnosis, onBackHome, onOpenDrill }: ProYogaPageProps) {
   const auth = useAuth();
 
-  // 「学習を始める」 opens the drill right away. A signed-in teacher's start is also recorded, without making them wait.
+  /*
+    2026-12-21: 役割の欄（role）で閉じていたため、掲載を登録した人でも学習の開始が
+    記録されず、検定の進み方がずっと「未開始」のままになっていた。role は登録のときの
+    値のまま誰も更新しない。このページ自身が「指導者を目指す方」も対象だと書いている
+    ので、ログイン済みなら記録する。開始の記録は資格ではないので、これで困らない。
+  */
   const handleStartLearning = () => {
-    if (auth.user && (auth.profile?.role === 'teacher' || auth.profile?.role === 'both')) {
-      void startProYogaLearning(auth.user.id);
-    }
+    if (auth.user) void startProYogaLearning(auth.user.id);
     onOpenDrill();
   };
   return (
