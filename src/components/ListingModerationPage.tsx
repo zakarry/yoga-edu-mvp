@@ -5,6 +5,7 @@ import {
   publishListing,
   unpublishListing,
   deleteListing,
+  setListingVerified,
   type PendingListing,
 } from '../services/directoryService';
 
@@ -59,6 +60,7 @@ export function ListingModerationPage({ onBackHome, onEdit }: Props) {
       <strong>{TYPE_LABEL[item.type]}　{item.name}</strong>
       <br />
       {item.area}　{new Date(item.createdAt).toLocaleDateString('ja-JP')}
+      　{item.verified ? '連盟会員の印あり' : '印なし'}
       <br />
       {item.description}
 
@@ -97,6 +99,25 @@ export function ListingModerationPage({ onBackHome, onEdit }: Props) {
             {working === item.id ? '公開しています…' : '公開する'}
           </button>
         )}
+
+        {/*
+          2026-12-21: 掲載は登録と同時に公開されるので、ここは「公開してよいか」の
+          判断ではなく「連盟が確かめたか」の印を付ける場所。印は検索結果に出る。
+        */}
+        <button
+          type="button"
+          className="secondary-button"
+          disabled={working === item.id}
+          onClick={() => {
+            void run(
+              item,
+              () => setListingVerified(item.type, item.id, !item.verified),
+              item.verified ? '印を外しました' : '連盟会員の印を付けました',
+            );
+          }}
+        >
+          {item.verified ? '連盟会員の印を外す' : '連盟会員の印を付ける'}
+        </button>
 
         {onEdit && (
           <button type="button" className="secondary-button" onClick={() => onEdit(item.type, item.id)}>内容を直す</button>
@@ -142,7 +163,7 @@ export function ListingModerationPage({ onBackHome, onEdit }: Props) {
       {error && <p className="form-error" role="alert">読み込みか処理でエラーが出ました：{error}</p>}
       {notice && <p className="status-card soft-green" role="status">{notice}</p>}
 
-      <h3>公開を待っています（{pending.length}件）</h3>
+      <h3>公開されていない掲載（{pending.length}件）</h3>
       {!loading && pending.length === 0 && (
         <p data-testid="listing-moderation-empty">公開を待っている申請はありません。</p>
       )}
