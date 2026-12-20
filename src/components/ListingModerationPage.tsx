@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { fetchPendingListings, publishListing, type PendingListing } from '../services/directoryService';
+import {
+  fetchPendingListings,
+  fetchPublishedListings,
+  publishListing,
+  unpublishListing,
+  deleteListing,
+  type PendingListing,
+} from '../services/directoryService';
 
 const TYPE_LABEL: Record<PendingListing['type'], string> = {
   teacher: '先生',
@@ -13,71 +20,137 @@ interface Props {
 }
 
 export function ListingModerationPage({ onBackHome }: Props) {
-  const [items, setItems] = useState<PendingListing[]>([]);
+  const [pending, setPending] = useState<PendingListing[]>([]);
+  const [published, setPublished] = useState<PendingListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState<string | null>(null);
-  const [done, setDone] = useState<string[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  // 2026-12-20: 削除は戻せないので、一度確認を挟む。
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const result = await fetchPendingListings();
-    setItems(result.items);
-    setError(result.error);
+    const [waiting, live] = await Promise.all([fetchPendingListings(), fetchPublishedListings()]);
+    setPending(waiting.items);
+    setPublished(live.items);
+    setError(waiting.error ?? live.error);
     setLoading(false);
   }, []);
 
   useEffect(() => { void load(); }, [load]);
 
-  const publish = async (item: PendingListing) => {
+  const run = async (item: PendingListing, job: () => Promise<{ error: string | null }>, done: string) => {
     setWorking(item.id);
-    const result = await publishListing(item.type, item.id);
+    setNotice(null);
+    const result = await job();
     setWorking(null);
-    if (result.error) {
-      setError(result.error);
-      return;
-    }
-    setDone((prev) => [...prev, item.id]);
-    setItems((prev) => prev.filter((entry) => entry.id !== item.id));
+    if (result.error) { setError(result.error); return; }
+    setError(null);
+    setNotice(`${item.name}：${done}`);
+    setConfirmDelete(null);
+    await load();
   };
+
+  const renderItem = (item: PendingListing, live: boolean) => (
+    <li key={item.id} className="listing-moderation-item">
+      <strong>{TYPE_LABEL[item.type]}　{item.name}</strong>
+      <br />
+      {item.area}　{new Date(item.createdAt).toLocaleDateString('ja-JP')}
+      <br />
+      {item.description}
+
+      {/* 2026-12-20: 運営だけが見る連絡先。掲載には出ない。 */}
+      {item.contact ? (
+        <div className="listing-moderation-contact">
+          <span className="listing-moderation-contact-label">連絡先（運営のみ・掲載には出ません）</span>
+          <br />
+          メール：<a href={`mailto:${item.contact.email}`}>{item.contact.email}</a>
+          {item.contact.phone && <><br />電話：{item.contact.phone}</>}
+          {item.contact.representativeName && <><br />代表者：{item.contact.representativeName}</>}
+        </div>
+      ) : (
+        <div className="listing-moderation-contact">
+          <span className="listing-moderation-contact-label">連絡先は登録されていません</span>
+        </div>
+      )}
+
+      <div className="hero-actions wrap">
+        {live ? (
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={working === item.id}
+            onClick={() => { void run(item, () => unpublishListing(item.type, item.id), '公開を下げました'); }}
+          >
+            {working === item.id ? '処理しています…' : '公開を下げる'}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={working === item.id}
+            onClick={() => { void run(item, () => publishListing(item.type, item.id), '公開しました'); }}
+          >
+            {working === item.id ? '公開しています…' : '公開する'}
+          </button>
+        )}
+
+        {confirmDelete === item.id ? (
+          <>
+            <button
+              type="button"
+              className="secondary-button danger"
+              disabled={working === item.id}
+              onClick={() => { void run(item, () => deleteListing(item.type, item.id), '削除しました'); }}
+            >
+              本当に削除する（戻せません）
+            </button>
+            <button type="button" className="text-link-button" onClick={() => setConfirmDelete(null)}>やめる</button>
+          </>
+        ) : (
+          <button type="button" className="text-link-button" onClick={() => { setConfirmDelete(item.id); setNotice(null); }}>
+            削除する
+          </button>
+        )}
+      </div>
+
+      {confirmDelete === item.id && (
+        <p className="listing-moderation-warning" role="alert">
+          掲載と、登録された連絡先（メール・電話・氏名）を消します。元に戻せません。
+          公開をやめたいだけなら「公開を下げる」を使ってください。
+        </p>
+      )}
+    </li>
+  );
 
   return (
     <div className="page-shell" data-testid="listing-moderation">
       <h2>掲載の申請</h2>
       <p className="mudra-about">
-        登録された先生・スクール・イベント・クラブのうち、まだ公開していないものです。内容を確かめてから公開してください。
-        公開するまで、一覧・地図・おすすめには出ません。
+        登録された先生・スクール・イベント・クラブを確かめて公開します。公開するまで、一覧・地図・おすすめには出ません。
+        連絡先は運営だけが見られるもので、掲載には出ません。
       </p>
 
       {loading && <p>読み込んでいます…</p>}
-      {error && <p className="form-error" role="alert">読み込みか公開でエラーが出ました：{error}</p>}
+      {error && <p className="form-error" role="alert">読み込みか処理でエラーが出ました：{error}</p>}
+      {notice && <p className="status-card soft-green" role="status">{notice}</p>}
 
-      {!loading && items.length === 0 && (
+      <h3>公開を待っています（{pending.length}件）</h3>
+      {!loading && pending.length === 0 && (
         <p data-testid="listing-moderation-empty">公開を待っている申請はありません。</p>
       )}
-
       <ul className="mudra-sources" data-testid="listing-moderation-list">
-        {items.map((item) => (
-          <li key={item.id}>
-            <strong>{TYPE_LABEL[item.type]}　{item.name}</strong>
-            <br />
-            {item.area}　{new Date(item.createdAt).toLocaleDateString('ja-JP')}
-            <br />
-            {item.description}
-            <br />
-            <button
-              type="button"
-              className="secondary-button"
-              disabled={working === item.id}
-              onClick={() => { void publish(item); }}
-            >
-              {working === item.id ? '公開しています…' : '公開する'}
-            </button>
-          </li>
-        ))}
+        {pending.map((item) => renderItem(item, false))}
       </ul>
 
-      {done.length > 0 && <p>{done.length}件を公開しました。</p>}
+      <h3>公開中（{published.length}件）</h3>
+      {!loading && published.length === 0 && (
+        <p data-testid="listing-moderation-live-empty">公開中の掲載はありません。</p>
+      )}
+      <ul className="mudra-sources" data-testid="listing-moderation-live-list">
+        {published.map((item) => renderItem(item, true))}
+      </ul>
 
       <div className="hero-actions wrap">
         <button type="button" className="secondary-button" onClick={() => { void load(); }}>読み込み直す</button>
