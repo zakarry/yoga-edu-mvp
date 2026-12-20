@@ -66,3 +66,20 @@ test('運営への連絡メールは、空のまま送れない', () => {
   assert.equal(required, 2, '先生とスクールの両方');
   assert.match(regForm, /type=\{field\.type === 'number'[\s\S]{0,200}required=\{field\.required\}/);
 });
+
+// 2026-12-20（続き）: 掲載が1件公開された途端、掲載の入口が消えた。
+
+test('掲載の入口は、件数に関係なく出す', () => {
+  const src = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const entry = src.indexOf('data-testid="search-listing-entry"');
+  const guard = src.indexOf('{allItems.length > 0 && (<>');
+  assert.ok(entry > 0, '入口がある');
+  assert.ok(entry < guard, '「掲載があるとき」の囲いの外にある');
+  // 空のときの枠にあった重複ボタンは外した
+  assert.ok(!src.includes('先生・スクールの方：掲載する'));
+});
+
+test('掲載を持っている人も、別の掲載を登録できる', () => {
+  const mine = readFileSync(new URL('../src/components/MyListingsSection.tsx', import.meta.url), 'utf8');
+  assert.ok(mine.includes('別の掲載を登録する'));
+});

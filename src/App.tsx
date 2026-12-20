@@ -2243,10 +2243,20 @@ export default function App() {
                   <button type="button" className="primary-button" onClick={moveToAITeacherChat}>AI先生と今日のヨガを始める</button>
                   <button type="button" className="secondary-button" onClick={() => moveTo('sports-yoga')}>スポーツヨガ・発声ヨガ</button>
                   <button type="button" className="secondary-button" onClick={() => moveTo('learn')}>ヨガ図鑑・呼吸図鑑・検定</button>
-                  <button type="button" className="ghost-button" onClick={() => moveTo('listing-select')}>先生・スクールの方：掲載する</button>
+
                 </div>
               </section>
             )}
+            {/*
+              2026-12-20: 掲載の入口は「準備中です」の枠の中にしか無く、掲載が1件
+              公開された途端に枠ごと消えていた。載せたい先生が入口を見失うので、
+              件数に関係なく、この位置に出す。
+            */}
+            <section className="panel search-listing-entry" data-testid="search-listing-entry">
+              <strong>先生・スクールの方へ</strong>
+              <p className="today-practice-note">ご自身の活動をこのページに掲載できます。内容を確認してから公開します。</p>
+              <button type="button" className="secondary-button" onClick={() => moveTo('listing-select')}>掲載を登録する</button>
+            </section>
             {allItems.length > 0 && (<>
             <section className="panel search-input-panel">
               <div className="search-row">
