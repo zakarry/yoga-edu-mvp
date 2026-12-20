@@ -420,7 +420,8 @@ const teacherSections: FormSectionConfig[] = [
       { name: 'websiteUrl', label: 'Webサイト（公開されます）', type: 'url' },
       { name: 'snsUrl', label: 'SNS（公開されます）', type: 'url' },
       { name: 'bookingUrl', label: '予約・問い合わせページ／公式LINE（公開されます）', type: 'url' },
-      { name: 'contactEmail', label: 'メール（必須・運営のみ／公開されません）', type: 'text' },
+      // 2026-12-20: 空のまま送ると保存されないのに「送りました」と出ていた。欄の側で止める。
+      { name: 'contactEmail', label: 'メール（必須・運営のみ／公開されません）', type: 'text', required: true },
       { name: 'contactPhone', label: '電話（任意・運営のみ／公開されません）', type: 'text' },
       { name: 'privateActivity', label: '個人活動の有無', type: 'select', options: ['あり', 'なし'] },
       { name: 'experienceYears', label: '指導歴', type: 'text', placeholder: '例: 8年' },
@@ -461,7 +462,8 @@ const schoolSections: FormSectionConfig[] = [
       { name: 'areas', label: '対応エリア', type: 'multiselect', options: AREAS.filter((area) => area !== 'オンライン') },
       // 2026-12-19: ここは入力させていたのに、どこにも保存していなかった。
       { name: 'representative', label: '代表者名（運営のみ／公開されません）', type: 'text' },
-      { name: 'contactEmail', label: 'メール（必須・運営のみ／公開されません）', type: 'text' },
+      // 2026-12-20: 空のまま送ると保存されないのに「送りました」と出ていた。欄の側で止める。
+      { name: 'contactEmail', label: 'メール（必須・運営のみ／公開されません）', type: 'text', required: true },
       { name: 'contactPhone', label: '電話（任意・運営のみ／公開されません）', type: 'text' },
       { name: 'website', label: 'Webサイト（公開されます）', type: 'url' },
       { name: 'sns', label: 'SNS（公開されます）', type: 'url' },
@@ -2371,7 +2373,7 @@ export default function App() {
             ) : (
               <>
                 {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
-                <RegisterForm title="先生登録ページ" subtitle="先生プロフィールを登録します。内容を確認してから公開します。「公開されます」と書いた欄だけが掲載に出ます。" sections={teacherSections} onSubmit={(values) => { void submitListingFromForm(buildTeacherFromForm(values), contactFromForm(values), values); }} />
+                <RegisterForm title="先生登録ページ" subtitle="先生プロフィールを登録します。内容を確認してから公開します。「公開されます」と書いた欄だけが掲載に出ます。" sections={teacherSections} errorMessage={listingSubmit.state === 'error' ? listingSubmit.message : null} submitLabel={listingSubmit.state === 'saving' ? '保存しています…' : undefined} onSubmit={(values) => { void submitListingFromForm(buildTeacherFromForm(values), contactFromForm(values), values); }} />
               </>
             )}
           </>
@@ -2383,7 +2385,7 @@ export default function App() {
             ) : (
               <>
                 {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
-                <RegisterForm title="スクール登録ページ" subtitle="スクール情報を登録します。内容を確認してから公開します。「公開されます」と書いた欄だけが掲載に出ます。" sections={schoolSections} onSubmit={(values) => { void submitListingFromForm(buildSchoolFromForm(values), contactFromForm(values), values); }} />
+                <RegisterForm title="スクール登録ページ" subtitle="スクール情報を登録します。内容を確認してから公開します。「公開されます」と書いた欄だけが掲載に出ます。" sections={schoolSections} errorMessage={listingSubmit.state === 'error' ? listingSubmit.message : null} submitLabel={listingSubmit.state === 'saving' ? '保存しています…' : undefined} onSubmit={(values) => { void submitListingFromForm(buildSchoolFromForm(values), contactFromForm(values), values); }} />
               </>
             )}
           </>
@@ -2395,7 +2397,7 @@ export default function App() {
             ) : (
               <>
                 {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
-                <RegisterForm title="イベント登録ページ" subtitle="イベント情報を登録します。内容を確認してから公開します。" sections={eventSections} onSubmit={(values) => { void submitListingFromForm(buildEventFromForm(values), undefined, values); }} />
+                <RegisterForm title="イベント登録ページ" subtitle="イベント情報を登録します。内容を確認してから公開します。" sections={eventSections} errorMessage={listingSubmit.state === 'error' ? listingSubmit.message : null} submitLabel={listingSubmit.state === 'saving' ? '保存しています…' : undefined} onSubmit={(values) => { void submitListingFromForm(buildEventFromForm(values), undefined, values); }} />
               </>
             )}
           </>
@@ -2407,7 +2409,7 @@ export default function App() {
             ) : (
               <>
                 {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
-                <RegisterForm title="ヨガクラブ登録ページ" subtitle="クラブ情報を登録します。内容を確認してから公開します。" sections={clubSections} onSubmit={(values) => { void submitListingFromForm(buildClubFromForm(values), undefined, values); }} />
+                <RegisterForm title="ヨガクラブ登録ページ" subtitle="クラブ情報を登録します。内容を確認してから公開します。" sections={clubSections} errorMessage={listingSubmit.state === 'error' ? listingSubmit.message : null} submitLabel={listingSubmit.state === 'saving' ? '保存しています…' : undefined} onSubmit={(values) => { void submitListingFromForm(buildClubFromForm(values), undefined, values); }} />
               </>
             )}
           </>
