@@ -111,10 +111,11 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
   if (auth.user) {
     const name = auth.profile?.display_name || (auth.user.email && !auth.user.email.includes('@lineauth.local') ? auth.user.email.split('@')[0] : null) || 'Yoga AIユーザー';
     return (
+      // 2026-12-20: ここに「カルテ」と「退出」を置いていたが、すぐ隣のメニューに
+      // 「myYOGAカルテ」と「ログアウト」があり、同じ行に二組並んでいた。
+      // 名前だけを出し、行き先はメニューに一本化する。
       <div className="auth-logged-in auth-logged-in-compact">
         <span className="auth-user-name">{name} さん</span>
-        <button type="button" className="auth-compact-btn" onClick={onOpenMyPage}>カルテ</button>
-        <button type="button" className="auth-compact-btn auth-compact-logout" onClick={() => auth.signOut()}>退出</button>
       </div>
     );
   }
