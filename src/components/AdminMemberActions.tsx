@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchAdminDirectory, setAdminAccess, updateAdminMember, type AdminMember, type AdminUser, type MemberPatch } from '../services/adminDashboardService';
+import { deleteAccount } from '../services/accountDeletionService';
 
 const field = { padding: '8px 10px', border:'1px solid #ccd', borderRadius:8, width:'100%', boxSizing:'border-box' as const };
 function message(e:unknown):string {
@@ -31,6 +32,54 @@ export function AdminMemberEdit({member,onSaved,onMfaRequired}:{member:AdminMemb
       <p style={{fontSize:12,color:'#667'}}>会員区分の変更では、請求や決済は行いません。</p>
       {error&&<p role="alert" style={{color:'#a33'}}>{error}</p>}
       <div style={{display:'flex',gap:8,justifyContent:'flex-end',marginTop:16}}><button type="button" disabled={busy} onClick={()=>setOpen(false)} className="ghost-button">キャンセル</button><button disabled={busy} className="primary-button">{busy?'保存中…':'変更を保存'}</button></div>
+    </form>
+  </div>}</>;
+}
+
+/**
+ * 2026-12-20: 管理者による退会。戻せないので、対象の表示名を打ってもらってから実行する。
+ * 行を押し間違えても、名前が一致しなければ進めない。
+ * 消えるものと残るものは、本人の退会ページと同じ内容を出す。
+ */
+export function AdminMemberWithdraw({member,onDone,onMfaRequired}:{member:AdminMember;onDone:()=>Promise<void>;onMfaRequired:()=>void}) {
+  const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const [typed,setTyped]=useState(''),[reason,setReason]=useState('');
+  // 表示名が空の会員もいるので、そのときは決まった言葉で確認する。
+  const phrase = member.displayName?.trim() || '退会させます';
+  const ready = typed.trim() === phrase && !busy;
+
+  async function run(e:React.FormEvent){
+    e.preventDefault(); if(!ready) return;
+    setBusy(true); setError('');
+    const result = await deleteAccount({ userId: member.id, reason: reason.trim() || undefined });
+    setBusy(false);
+    if(!result.ok){
+      if(result.error?.includes('追加認証')) { onMfaRequired(); return; }
+      setError(result.error ?? '退会させられませんでした');
+      return;
+    }
+    setOpen(false); setTyped(''); setReason('');
+    await onDone();
+  }
+
+  return <><button className="ghost-button" data-testid="admin-withdraw-open" onClick={()=>{setTyped('');setReason('');setError('');setOpen(true);}}>退会させる</button>
+  {open&&<div role="dialog" aria-modal="true" aria-label="会員を退会させる" style={{position:'fixed',inset:0,zIndex:1000,background:'#10254288',display:'grid',placeItems:'center',padding:16}} onKeyDown={e=>{if(e.key==='Escape'&&!busy)setOpen(false);}}>
+    <form onSubmit={run} style={{background:'#fff',padding:24,borderRadius:16,width:'min(460px,100%)',maxHeight:'90vh',overflowY:'auto',textAlign:'left',boxSizing:'border-box'}}>
+      <h2 style={{fontSize:20,marginTop:0}}>会員を退会させる</h2>
+      <p style={{color:'#667'}}>会員：{member.displayName || '（表示名なし）'}</p>
+      <p style={{fontSize:13,lineHeight:1.7}}>
+        ログイン・診断履歴・実践記録・AI先生の記憶・掲載と連絡先を削除します。<strong>元に戻せません。</strong>
+      </p>
+      <p style={{fontSize:13,lineHeight:1.7,color:'#667'}}>
+        検定の合格・認定の記録は残ります。診断と実践の内容は、誰のものか分からない形にして残します。
+      </p>
+      <label style={{fontSize:13}}>確認のため「{phrase}」と入力<input autoFocus value={typed} onChange={e=>setTyped(e.target.value)} style={field} data-testid="admin-withdraw-confirm"/></label>
+      <label style={{fontSize:13}}>理由（任意・運営の記録に残ります）<input maxLength={200} value={reason} onChange={e=>setReason(e.target.value)} style={{...field,marginBottom:12}}/></label>
+      {error&&<p role="alert" style={{color:'#a33'}}>{error}</p>}
+      <div style={{display:'flex',gap:8,justifyContent:'flex-end',marginTop:16}}>
+        <button type="button" disabled={busy} onClick={()=>setOpen(false)} className="ghost-button">キャンセル</button>
+        <button disabled={!ready} className="primary-button" data-testid="admin-withdraw-submit">{busy?'処理しています…':'退会させる（戻せません）'}</button>
+      </div>
     </form>
   </div>}</>;
 }
