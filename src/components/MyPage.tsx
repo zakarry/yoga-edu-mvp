@@ -46,6 +46,8 @@ interface MyPageProps {
   myTeacherSection?: ReactNode;
   /** 2026-12-20: 自分が登録した掲載と、その編集への入口。 */
   myListingsSection?: ReactNode;
+  /** 2026-12-20: 退会の入口。ログイン中だけ渡す。 */
+  onWithdraw?: () => void;
   aiTeacherMemorySection?: ReactNode;
   /** 今日の実践（ホームと同じもの）を開く。 */
   onOpenTodayPractice?: () => void;
@@ -413,7 +415,7 @@ function TeacherRemembersCard({ onOpenSettings }: { onOpenSettings: () => void }
   );
 }
 
-export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosisSection, cloudPracticeSection, teachingJourneySection, myTeacherSection, myListingsSection, aiTeacherMemorySection, onOpenTodayPractice, onStartAsana }: MyPageProps) {
+export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosisSection, cloudPracticeSection, teachingJourneySection, myTeacherSection, myListingsSection, onWithdraw, aiTeacherMemorySection, onOpenTodayPractice, onStartAsana }: MyPageProps) {
   const includeDemo = useDirectoryDemo();
   const auth = useAuth();
   const latest = history[0];
@@ -453,6 +455,12 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
           <h2 className="karte-group-title">教える方・先生とのつながり</h2>
           <div id="my-teacher">{myTeacherSection}</div>
           <div id="my-listings">{myListingsSection}</div>
+          {/* 2026-12-20: 退会の入口。目立たせないが、探して見つからない場所にも置かない。 */}
+          {onWithdraw && (
+            <p className="my-page-withdraw">
+              <button type="button" className="text-link-button" onClick={onWithdraw}>退会する</button>
+            </p>
+          )}
           {teachingJourneySection}
         </div>
       </div>

@@ -11416,3 +11416,7 @@ body:has(.today-practice-running) .site-footer { display: none; }
 .listing-moderation-contact-label { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
 .listing-moderation-warning { margin: 8px 0 0; font-size: 0.85rem; line-height: 1.6; color: #a13b2f; }
 .secondary-button.danger { border-color: #d9a69e; color: #a13b2f; }
+
+/* 2026-12-20: 退会の入口。目立たせないが、隠しもしない。 */
+.my-page-withdraw { margin: 28px 0 8px; text-align: center; }
+.my-page-withdraw .text-link-button { color: var(--muted); font-size: 0.85rem; }

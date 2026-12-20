@@ -59,6 +59,7 @@ const BM5AdminPage = lazy(() => import('./components/BM5AdminPage').then((m) => 
 const AdminDashboardPage = lazy(() => import('./components/AdminDashboardPage'));
 const ListingModerationPage = lazy(() => import('./components/ListingModerationPage').then((m) => ({ default: m.ListingModerationPage })));
 const ListingEditPage = lazy(() => import('./components/ListingEditPage').then((m) => ({ default: m.ListingEditPage })));
+const WithdrawPage = lazy(() => import('./components/WithdrawPage').then((m) => ({ default: m.WithdrawPage })));
 const MyListingsSection = lazy(() => import('./components/MyListingsSection').then((m) => ({ default: m.MyListingsSection })));
 import type { MudraUse } from './data/mudras';
 import type { SituationProgramId } from './lib/todayPractice';
@@ -99,7 +100,7 @@ function PageLoading() {
   return <div className="page-loading" role="status" aria-live="polite">読み込み中…</div>;
 }
 
-type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'listing-moderation' | 'listing-edit' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga' | 'today-practice' | 'practice-pick-asana' | 'practice-pick-breath' | 'single-asana' | 'mudra' | 'bandha' | 'toe-yoga';
+type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'listing-moderation' | 'listing-edit' | 'withdraw' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga' | 'today-practice' | 'practice-pick-asana' | 'practice-pick-breath' | 'single-asana' | 'mudra' | 'bandha' | 'toe-yoga';
 
 type FilterType = SearchItem['type'] | 'all';
 
@@ -2188,6 +2189,7 @@ export default function App() {
             teachingJourneySection={<MyTeachingJourney onStartTeacherDiagnosis={() => moveTo('teacher-diagnosis')} onOpenProYoga={() => moveTo('pro-yoga')} />}
             myTeacherSection={<MyTeacherSection refreshToken={teacherRelationshipRefresh} />}
             myListingsSection={<MyListingsSection profileId={auth.user?.id ?? null} onEdit={openListingEdit} onRegister={() => moveTo('listing-select')} />}
+            onWithdraw={auth.user ? () => moveTo('withdraw') : undefined}
             aiTeacherMemorySection={<AITeacherMemorySection />}
             onOpenTodayPractice={openTodayPractice}
             onStartAsana={(id) => { setSingleAsanaId(id); moveTo('single-asana'); }}
@@ -2882,6 +2884,11 @@ export default function App() {
           auth.profile?.is_admin || auth.profile?.is_super_admin
             ? <ListingModerationPage onBackHome={() => moveTo('home')} onEdit={openListingEdit} />
             : <div className="page-shell"><p>このページは管理者だけが開けます。</p></div>
+        )}
+        {page === 'withdraw' && (
+          !auth.user
+            ? <div className="page-shell"><p>退会の手続きにはログインが必要です。</p></div>
+            : <WithdrawPage onCancel={() => moveTo('my-page')} onDone={() => { auth.signOut(); moveTo('home'); }} />
         )}
         {page === 'listing-edit' && (
           !auth.user ? <div className="page-shell"><p>掲載を直すにはログインが必要です。</p></div>
