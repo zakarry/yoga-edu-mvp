@@ -193,8 +193,14 @@ export interface ListingContactInput {
   representativeName: string | null;
 }
 
-export async function submitListing(item: SearchItem, profileId: string, contact?: ListingContactInput): Promise<{ error: string | null }> {
-  if (!supabase) return { error: '現在クラウド保存を利用できません' };
+/**
+ * 2026-12-20: 入力された値そのものを payload に残す。
+ * 掲載の行（列）は表示用に加工されていて（languages に日本語を足す、formats に
+ * オンラインを混ぜる、certifications を3つの欄から1つにまとめる）、元の回答に
+ * 戻せない。編集画面で「書いたとおり」を開くために、回答をそのまま持っておく。
+ */
+/** 掲載の行を組み立てる。登録と編集で同じものを使う。 */
+function buildListingRow(item: SearchItem, formValues?: Record<string, string | string[]>): Record<string, unknown> {
   const base = {
     legacy_id: item.id,
     name: item.name,
@@ -204,7 +210,7 @@ export async function submitListing(item: SearchItem, profileId: string, contact
     longitude: item.lng,
     lat: item.lat,
     lng: item.lng,
-    profile_id: profileId,
+    ...(formValues ? { payload: { formValues } } : {}),
   };
   let row: Record<string, unknown>;
   if (item.type === 'teacher') {
@@ -260,6 +266,12 @@ export async function submitListing(item: SearchItem, profileId: string, contact
       international_exchange_available: item.internationalExchangeAvailable,
     };
   }
+  return row;
+}
+
+export async function submitListing(item: SearchItem, profileId: string, contact?: ListingContactInput, formValues?: Record<string, string | string[]>): Promise<{ error: string | null }> {
+  if (!supabase) return { error: '現在クラウド保存を利用できません' };
+  const row = { ...buildListingRow(item, formValues), profile_id: profileId };
   const { data: inserted, error } = await supabase.from(tableByType[item.type]).insert(row).select('id').single();
   if (error) return { error: error.message };
 
@@ -370,5 +382,72 @@ export async function deleteListing(type: SearchItem['type'], id: string): Promi
 export async function publishListing(type: SearchItem['type'], id: string): Promise<{ error: string | null }> {
   if (!supabase) return { error: '現在クラウド保存を利用できません' };
   const { error } = await supabase.from(tableByType[type]).update({ is_published: true }).eq('id', id);
+  return { error: error ? error.message : null };
+}
+
+/** 2026-12-20: 自分が登録した掲載。本人の編集画面で使う。 */
+export interface MyListing {
+  id: string;
+  type: SearchItem['type'];
+  name: string;
+  isPublished: boolean;
+  createdAt: string;
+}
+
+export async function fetchMyListings(profileId: string): Promise<{ items: MyListing[]; error: string | null }> {
+  if (!supabase) return { items: [], error: '現在クラウド保存を利用できません' };
+  const types = ['teacher', 'school', 'event', 'club'] as const;
+  const results = await Promise.all(types.map(async (type) => {
+    const { data, error } = await supabase!
+      .from(tableByType[type])
+      .select('id, name, is_published, created_at')
+      .eq('profile_id', profileId)
+      .order('created_at', { ascending: false });
+    return { type, data, error };
+  }));
+  const failed = results.find((result) => result.error);
+  const items = results.flatMap((result) => (result.data ?? []).map((row) => ({
+    id: row.id as string,
+    type: result.type,
+    name: row.name as string,
+    isPublished: row.is_published as boolean,
+    createdAt: row.created_at as string,
+  })));
+  items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return { items, error: failed?.error?.message ?? null };
+}
+
+/**
+ * 2026-12-20: 編集画面に入れる値。登録のときに保存した回答をそのまま返す。
+ * 掲載の列からは元の回答に戻せない（加工されている）ので、回答が無い古い行は
+ * null を返し、画面側で「この掲載は作り直しが必要」と伝える。
+ */
+export async function fetchListingFormValues(type: SearchItem['type'], id: string): Promise<{
+  values: Record<string, string | string[]> | null;
+  name: string | null;
+  error: string | null;
+}> {
+  if (!supabase) return { values: null, name: null, error: '現在クラウド保存を利用できません' };
+  const { data, error } = await supabase.from(tableByType[type]).select('name, payload').eq('id', id).maybeSingle();
+  if (error) return { values: null, name: null, error: error.message };
+  if (!data) return { values: null, name: null, error: '掲載が見つかりませんでした' };
+  const payload = (data.payload ?? {}) as { formValues?: Record<string, string | string[]> };
+  return { values: payload.formValues ?? null, name: (data.name as string) ?? null, error: null };
+}
+
+/**
+ * 2026-12-20: 掲載を直す。is_published はここでは触らない（DBの番人が管理者以外の
+ * 変更を戻すので、本人が編集しても公開状態は変わらない）。
+ */
+export async function updateListing(
+  type: SearchItem['type'],
+  id: string,
+  item: SearchItem,
+  formValues: Record<string, string | string[]>,
+): Promise<{ error: string | null }> {
+  if (!supabase) return { error: '現在クラウド保存を利用できません' };
+  const row = buildListingRow(item, formValues);
+  delete row.legacy_id; // 登録時のIDは変えない
+  const { error } = await supabase.from(tableByType[type]).update(row).eq('id', id);
   return { error: error ? error.message : null };
 }

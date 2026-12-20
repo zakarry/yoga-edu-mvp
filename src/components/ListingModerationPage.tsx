@@ -17,9 +17,11 @@ const TYPE_LABEL: Record<PendingListing['type'], string> = {
 
 interface Props {
   onBackHome: () => void;
+  /** 2026-12-20: 内容を直す画面を開く。 */
+  onEdit?: (type: PendingListing['type'], id: string) => void;
 }
 
-export function ListingModerationPage({ onBackHome }: Props) {
+export function ListingModerationPage({ onBackHome, onEdit }: Props) {
   const [pending, setPending] = useState<PendingListing[]>([]);
   const [published, setPublished] = useState<PendingListing[]>([]);
   const [loading, setLoading] = useState(true);
@@ -94,6 +96,10 @@ export function ListingModerationPage({ onBackHome }: Props) {
           >
             {working === item.id ? '公開しています…' : '公開する'}
           </button>
+        )}
+
+        {onEdit && (
+          <button type="button" className="secondary-button" onClick={() => onEdit(item.type, item.id)}>内容を直す</button>
         )}
 
         {confirmDelete === item.id ? (
