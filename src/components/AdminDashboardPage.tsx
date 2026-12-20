@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { fetchAdminSummary, fetchAdminMembers, type AdminSummary, type AdminMember } from '../services/adminDashboardService';
-import { AdminMemberEdit, AdminAccessPanel } from './AdminMemberActions';
+import { AdminMemberEdit, AdminMemberWithdraw, AdminAccessPanel } from './AdminMemberActions';
 import { fetchAdminPermissions } from '../services/adminDashboardService';
 import { clearMembershipCache } from '../services/membershipService';
 import AdminMfaSetup from './AdminMfaSetup';
@@ -260,7 +260,11 @@ export default function AdminDashboardPage({ onBackHome, onOpenListingModeration
                           <td style={{ padding: '8px 10px', textAlign: 'center', color: '#334' }}>{m.diagnosisCount > 0 ? m.diagnosisCount : '-'}</td>
                           <td style={{ padding: '8px 10px', textAlign: 'center', color: '#334' }}>{m.practiceCount > 0 ? m.practiceCount : '-'}</td>
                           <td style={{ padding: '8px 10px', textAlign: 'center' }}>{m.aiTeacherUsed ? <span style={{ color: '#1a7' }}>✓</span> : <span style={{ color: '#ccd' }}>-</span>}</td>
-                          <td><AdminMemberEdit member={m} onMfaRequired={requireMfa} onSaved={async()=>{clearMembershipCache();await Promise.all([loadSummary(),loadMembers(),auth.refreshProfile()]);}} /></td>
+                          <td style={{display:'flex',gap:6,justifyContent:'flex-end'}}>
+                            <AdminMemberEdit member={m} onMfaRequired={requireMfa} onSaved={async()=>{clearMembershipCache();await Promise.all([loadSummary(),loadMembers(),auth.refreshProfile()]);}} />
+                            {/* 2026-12-20: 管理者による退会。関数側の歯止め（スーパー管理者は消せない・MFA必須）は delete-account にある。 */}
+                            <AdminMemberWithdraw member={m} onMfaRequired={requireMfa} onDone={async()=>{clearMembershipCache();await Promise.all([loadSummary(),loadMembers()]);}} />
+                          </td>
                         </tr>
                       ))
                     )}

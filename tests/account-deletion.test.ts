@@ -70,3 +70,32 @@ test('画面に、消えるものと残るものを書く', () => {
 test('失敗したときは、消さずに理由を返す', () => {
   assert.ok(svc.includes('SUPER_ADMIN_PROTECTED') && svc.includes('MFA_REQUIRED') && svc.includes('CONFIRM_REQUIRED'));
 });
+
+// 2026-12-20（続き）: 管理画面の「退会させる」。
+
+const adminUi = readFileSync(new URL('../src/components/AdminMemberActions.tsx', import.meta.url), 'utf8');
+const adminPage = readFileSync(new URL('../src/components/AdminDashboardPage.tsx', import.meta.url), 'utf8');
+
+test('退会させるには、対象の名前を打つ必要がある', () => {
+  const block = adminUi.slice(adminUi.indexOf('export function AdminMemberWithdraw'));
+  assert.ok(block.includes("const phrase = member.displayName?.trim() || '退会させます'"), '表示名で確認する');
+  assert.ok(block.includes('const ready = typed.trim() === phrase'), '一致するまで押せない');
+  assert.match(block, /disabled=\{!ready\}/);
+});
+
+test('消えるものと残るものを、管理者にも出す', () => {
+  const block = adminUi.slice(adminUi.indexOf('export function AdminMemberWithdraw'));
+  assert.ok(block.includes('元に戻せません'));
+  assert.ok(block.includes('検定の合格・認定の記録は残ります'));
+});
+
+test('一覧の各行から呼べる', () => {
+  assert.ok(adminPage.includes('<AdminMemberWithdraw member={m}'));
+  assert.ok(adminPage.includes('onMfaRequired={requireMfa}'));
+});
+
+test('理由は運営の記録にだけ残す（個人情報は入れない）', () => {
+  const block = adminUi.slice(adminUi.indexOf('export function AdminMemberWithdraw'));
+  assert.ok(block.includes('reason: reason.trim() || undefined'));
+  assert.ok(!block.includes('display_name:'), '氏名を記録へ渡さない');
+});
