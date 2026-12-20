@@ -120,6 +120,13 @@ export function MudraPage({ initialMudraId, initialUse, onStartProgram, onBackHo
             {mudra.aliases.length > 0 && `　別名 ${mudra.aliases.join(' / ')}`}
           </p>
           <img className="mudra-figure" src={mudra.image} alt={`${mudra.nameJa}の手の形`} width={1200} height={800} />
+          {/*
+            2026-12-20: 採用した型の断り書きは、図のすぐ下に出す。同じ名前でも資料によって
+            手の型が違うことがあり、図を見てから手を組む人には、注意事項の中では届かない。
+          */}
+          {mudra.adoptedForm && (
+            <p className="mudra-adopted-form" data-testid="mudra-adopted-form">{mudra.adoptedForm}</p>
+          )}
           <p className="mudra-lead">{mudra.publicDescription}</p>
 
           <div className="mudra-block">
