@@ -26,6 +26,8 @@ interface RegisterFormProps {
   initialValues?: Record<string, string | string[]>;
   /** 送信ボタンの文言。編集では「保存する」にする。 */
   submitLabel?: string;
+  /** 2026-12-20: 保存できなかった理由。送信ボタンのそばに出す。 */
+  errorMessage?: string | null;
 }
 
 // 2026-12-20: 選択式の欄が、先頭の選択肢をそのまま初期値にしていた。活動地域が「北海道」、
@@ -36,7 +38,7 @@ function getDefaultValue(field: FieldConfig) {
   return '';
 }
 
-export function RegisterForm({ title, subtitle, sections, onSubmit, initialValues, submitLabel }: RegisterFormProps) {
+export function RegisterForm({ title, subtitle, sections, onSubmit, initialValues, submitLabel, errorMessage }: RegisterFormProps) {
   const initialState = useMemo(() => {
     return sections.reduce<Record<string, string | string[]>>((acc, section) => {
       section.fields.forEach((field) => {
@@ -49,12 +51,10 @@ export function RegisterForm({ title, subtitle, sections, onSubmit, initialValue
   }, [sections, initialValues]);
 
   const [values, setValues] = useState<Record<string, string | string[]>>(initialState);
-  const [submitted, setSubmitted] = useState(false);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     onSubmit(values);
-    setSubmitted(true);
   };
 
   const updateValue = (name: string, value: string | string[]) => setValues((prev) => ({ ...prev, [name]: value }));
@@ -67,12 +67,12 @@ export function RegisterForm({ title, subtitle, sections, onSubmit, initialValue
           <h2>{title}</h2>
           <p>{subtitle}</p>
         </div>
-        {submitted && (
-          <div className="status-card soft-green">
-            <strong>内容を送りました</strong>
-            <p>保存した結果は、この下か次の画面に出ます。</p>
-          </div>
-        )}
+        {/*
+          2026-12-20: ここに「内容を送りました」を出していたが、保存できたかどうかに
+          関わらず出ていた。メール欄が空で保存が止まったときも「送りました」と出て、
+          登録した人は保存されたと思ってしまう（実際にDBには1件も入っていなかった）。
+          結果は呼び出し側が出す。
+        */}
       </section>
 
       {sections.map((section) => (
@@ -87,6 +87,7 @@ export function RegisterForm({ title, subtitle, sections, onSubmit, initialValue
       ))}
 
       <div className="cta-bar">
+        {errorMessage && <p className="form-error" role="alert">{errorMessage}</p>}
         <button type="submit" className="primary-button">{submitLabel ?? '登録を申請する'}</button>
       </div>
     </form>
@@ -161,6 +162,7 @@ function FieldRenderer({
       <span>{field.label}</span>
       <input
         type={field.type === 'number' ? 'number' : field.type === 'url' ? 'url' : field.type === 'date' ? 'date' : field.type === 'time' ? 'time' : 'text'}
+        required={field.required}
         value={String(value)}
         placeholder={field.placeholder}
         onChange={(e) => onChange(e.target.value)}

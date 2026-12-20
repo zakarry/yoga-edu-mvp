@@ -43,3 +43,26 @@ test('公開中の掲載も一覧に出す', () => {
   assert.ok(svc.includes('export async function fetchPublishedListings'));
   assert.ok(page.includes('listing-moderation-live-list'));
 });
+
+// 2026-12-20（続き）: 保存できていないのにフォームが「内容を送りました」と出していた。
+// 実際、メール欄が空で保存は止まり、本番のDBには1件も入っていなかった。
+
+const regForm = readFileSync(new URL('../src/components/RegisterForm.tsx', import.meta.url), 'utf8');
+const appSrc = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+
+test('フォームは自分で「送りました」と言わない', () => {
+  assert.ok(!regForm.includes('<strong>内容を送りました</strong>'), 'フォーム自身は成否を知らない');
+  assert.ok(!regForm.includes('setSubmitted'), '送信しただけで成功扱いにしない');
+});
+
+test('保存できなかった理由を、送信ボタンのそばに出す', () => {
+  assert.match(regForm, /errorMessage \&\& <p className="form-error" role="alert">/);
+  const count = (appSrc.match(/errorMessage=\{listingSubmit\.state === 'error'/g) ?? []).length;
+  assert.equal(count, 4, '4種類の登録フォームすべてに渡す');
+});
+
+test('運営への連絡メールは、空のまま送れない', () => {
+  const required = (appSrc.match(/name: 'contactEmail'[^}]*required: true/g) ?? []).length;
+  assert.equal(required, 2, '先生とスクールの両方');
+  assert.match(regForm, /type=\{field\.type === 'number'[\s\S]{0,200}required=\{field\.required\}/);
+});
