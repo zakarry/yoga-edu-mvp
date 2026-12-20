@@ -52,7 +52,7 @@ export function MyListingsSection({ profileId, onEdit, onRegister }: Props) {
             <li key={item.id}>
               <strong>{TYPE_LABEL[item.type]}　{item.name}</strong>
               <br />
-              <span className="my-listing-state">{item.isPublished ? '公開中' : '確認待ち（まだ一覧には出ていません）'}</span>
+              <span className="my-listing-state">{item.isPublished ? '公開中' : '非公開（運営が公開を下げています）'}</span>
               <br />
               <button type="button" className="secondary-button" onClick={() => onEdit(item.type, item.id)}>内容を直す</button>
             </li>

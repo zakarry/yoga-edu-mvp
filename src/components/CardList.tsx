@@ -171,6 +171,13 @@ export function CardList({
           <span className={`type-pill ${item.type}`}>{typeLabel[item.type]}</span>
           <div className="entity-badge-group">
             {isDemoDirectoryItem(item) && <span className="directory-demo-badge">DEMO / サンプル</span>}
+            {/*
+              2026-12-21: 掲載は登録と同時に公開される。この印が言えるのは「連盟の会員である」
+              ことだけで、指導内容や資格を保証するものではない。資格は本人の申告なので、
+              連盟が中身を確かめたと読める語を使わないこと（tests/pro-yoga-teacher.test.ts が
+              禁止語を持っている）。
+            */}
+            {item.verified === true && <span className="badge-federation-verified">連盟会員</span>}
             {item.type === 'event' && isPastEvent(item) && <span className="badge-ended-event">終了</span>}
             {isPrioritySchool && index === 0 && <span className="badge-priority">まず見る</span>}
             {isAdminRecommendedSchool(item) && <span className="badge-admin-recommendation">運営おすすめ</span>}

@@ -3,6 +3,8 @@ export type EntityType = 'teacher' | 'school' | 'event' | 'club';
 export interface Teacher {
   /** true: sample; false: formally classified; absent: not yet classified. */
   isDemo?: boolean;
+  /** 2026-12-21: 連盟が確かめた掲載に付く印。公開の可否とは別。 */
+  verified?: boolean;
   id: string;
   name: string;
   type: 'teacher';
@@ -27,6 +29,8 @@ export interface Teacher {
 export interface School {
   /** true: sample; false: formally classified; absent: not yet classified. */
   isDemo?: boolean;
+  /** 2026-12-21: 連盟が確かめた掲載に付く印。公開の可否とは別。 */
+  verified?: boolean;
   id: string;
   name: string;
   type: 'school';
@@ -54,6 +58,8 @@ export interface School {
 export interface EventItem {
   /** true: sample; false: formally classified; absent: not yet classified. */
   isDemo?: boolean;
+  /** 2026-12-21: 連盟が確かめた掲載に付く印。公開の可否とは別。 */
+  verified?: boolean;
   id: string;
   name: string;
   type: 'event';
@@ -74,6 +80,8 @@ export interface EventItem {
 export interface Club {
   /** true: sample; false: formally classified; absent: not yet classified. */
   isDemo?: boolean;
+  /** 2026-12-21: 連盟が確かめた掲載に付く印。公開の可否とは別。 */
+  verified?: boolean;
   id: string;
   name: string;
   type: 'club';

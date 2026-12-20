@@ -785,6 +785,21 @@ p { color: var(--muted); line-height: 1.75; }
   font-weight: 800;
   letter-spacing: .02em;
 }
+/* 2026-12-21: 連盟が確かめた掲載に付く印。掲載は登録と同時に公開されるので、
+   この印は「公開してよいか」ではなく「連盟が確かめたか」を表す。 */
+.badge-federation-verified {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 7px 10px;
+  border-radius: 999px;
+  background: rgba(37,109,72,.10);
+  border: 1px solid rgba(37,109,72,.28);
+  color: #1d5134;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .02em;
+}
 .badge-ended-event {
   display: inline-flex;
   align-items: center;

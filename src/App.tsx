@@ -1098,8 +1098,9 @@ function ListingSubmitted({ name, onBackHome }: { name: string; onBackHome: () =
       <h2>登録を受け付けました</h2>
       <p>「{name}」の内容を保存しました。</p>
       <p>
-        内容を確認してから公開します。公開されるまでは、一覧・地図・おすすめには出ません。
-        公開前でも、ご自身の登録は残っています。
+        登録と同時に公開しました。一覧・地図・おすすめから見つけてもらえます。
+        内容は、myYOGAカルテの「登録した掲載」からいつでも直せます。
+        全日本ヨガ連盟の会員であることを連盟が確認できた掲載には、あとから「連盟会員」の印が付きます。
       </p>
       <div className="hero-actions wrap">
         <button type="button" className="primary-button" onClick={onBackHome}>ホームに戻る</button>
@@ -2256,7 +2257,7 @@ export default function App() {
             */}
             <section className="panel search-listing-entry" data-testid="search-listing-entry">
               <strong>先生・スクールの方へ</strong>
-              <p className="today-practice-note">ご自身の活動をこのページに掲載できます。内容を確認してから公開します。</p>
+              <p className="today-practice-note">ご自身の活動をこのページに掲載できます。登録するとすぐに公開されます。</p>
               <button type="button" className="secondary-button" onClick={() => moveTo('listing-select')}>掲載を登録する</button>
             </section>
             {allItems.length > 0 && (<>
@@ -2277,6 +2278,7 @@ export default function App() {
                 <strong className="search-pro-entry-title">プロYogaの先生から探す</strong>
                 <p className="search-pro-entry-copy">
                   プロフェッショナルYoga検定を取得した先生だけを表示します。取得状況は先生ご本人の申告です。
+                  「連盟会員」の印は、全日本ヨガ連盟の会員であることを連盟が確認した印で、指導内容や資格を保証するものではありません。
                 </p>
               </div>
               <button
@@ -2414,7 +2416,7 @@ export default function App() {
             ) : (
               <>
                 {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
-                <RegisterForm title="先生登録ページ" subtitle="先生プロフィールを登録します。内容を確認してから公開します。「公開されます」と書いた欄だけが掲載に出ます。" sections={teacherSections} errorMessage={listingSubmit.state === 'error' ? listingSubmit.message : null} submitLabel={listingSubmit.state === 'saving' ? '保存しています…' : undefined} onSubmit={(values) => { void submitListingFromForm(buildTeacherFromForm(values), contactFromForm(values), values); }} />
+                <RegisterForm title="先生登録ページ" subtitle="先生プロフィールを登録します。登録するとすぐに公開されます。「公開されます」と書いた欄だけが掲載に出ます。" sections={teacherSections} errorMessage={listingSubmit.state === 'error' ? listingSubmit.message : null} submitLabel={listingSubmit.state === 'saving' ? '保存しています…' : undefined} onSubmit={(values) => { void submitListingFromForm(buildTeacherFromForm(values), contactFromForm(values), values); }} />
               </>
             )}
           </>
@@ -2426,7 +2428,7 @@ export default function App() {
             ) : (
               <>
                 {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
-                <RegisterForm title="スクール登録ページ" subtitle="スクール情報を登録します。内容を確認してから公開します。「公開されます」と書いた欄だけが掲載に出ます。" sections={schoolSections} errorMessage={listingSubmit.state === 'error' ? listingSubmit.message : null} submitLabel={listingSubmit.state === 'saving' ? '保存しています…' : undefined} onSubmit={(values) => { void submitListingFromForm(buildSchoolFromForm(values), contactFromForm(values), values); }} />
+                <RegisterForm title="スクール登録ページ" subtitle="スクール情報を登録します。登録するとすぐに公開されます。「公開されます」と書いた欄だけが掲載に出ます。" sections={schoolSections} errorMessage={listingSubmit.state === 'error' ? listingSubmit.message : null} submitLabel={listingSubmit.state === 'saving' ? '保存しています…' : undefined} onSubmit={(values) => { void submitListingFromForm(buildSchoolFromForm(values), contactFromForm(values), values); }} />
               </>
             )}
           </>
@@ -2438,7 +2440,7 @@ export default function App() {
             ) : (
               <>
                 {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
-                <RegisterForm title="イベント登録ページ" subtitle="イベント情報を登録します。内容を確認してから公開します。" sections={eventSections} errorMessage={listingSubmit.state === 'error' ? listingSubmit.message : null} submitLabel={listingSubmit.state === 'saving' ? '保存しています…' : undefined} onSubmit={(values) => { void submitListingFromForm(buildEventFromForm(values), undefined, values); }} />
+                <RegisterForm title="イベント登録ページ" subtitle="イベント情報を登録します。登録するとすぐに公開されます。" sections={eventSections} errorMessage={listingSubmit.state === 'error' ? listingSubmit.message : null} submitLabel={listingSubmit.state === 'saving' ? '保存しています…' : undefined} onSubmit={(values) => { void submitListingFromForm(buildEventFromForm(values), undefined, values); }} />
               </>
             )}
           </>
@@ -2450,7 +2452,7 @@ export default function App() {
             ) : (
               <>
                 {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
-                <RegisterForm title="ヨガクラブ登録ページ" subtitle="クラブ情報を登録します。内容を確認してから公開します。" sections={clubSections} errorMessage={listingSubmit.state === 'error' ? listingSubmit.message : null} submitLabel={listingSubmit.state === 'saving' ? '保存しています…' : undefined} onSubmit={(values) => { void submitListingFromForm(buildClubFromForm(values), undefined, values); }} />
+                <RegisterForm title="ヨガクラブ登録ページ" subtitle="クラブ情報を登録します。登録するとすぐに公開されます。" sections={clubSections} errorMessage={listingSubmit.state === 'error' ? listingSubmit.message : null} submitLabel={listingSubmit.state === 'saving' ? '保存しています…' : undefined} onSubmit={(values) => { void submitListingFromForm(buildClubFromForm(values), undefined, values); }} />
               </>
             )}
           </>

@@ -11,6 +11,7 @@ interface DirectoryRow {
   longitude: number;
   description: string;
   is_published: boolean;
+  verified: boolean;
   target_levels?: string[];
   specialties?: string[];
   formats?: string[];
@@ -55,13 +56,13 @@ const tableByType = {
 } as const;
 
 const fieldsByType = {
-  teacher: 'id, legacy_id, name, area, latitude, longitude, description, target_levels, specialties, formats, certifications, foreign_support_status, languages, language_level, pro_yoga_status, beginner_friendly, website_url, sns_url, booking_url, is_published',
-  school: 'id, legacy_id, name, area, latitude, longitude, description, school_types, programs, strengths, foreign_support_status, languages, international_support_level, pro_yoga_supported, featured, priority_rank, admin_recommended, google_place_id, website_url, sns_url, booking_url, address, is_published',
-  event: 'id, legacy_id, name, area, latitude, longitude, event_date, description, organizer_type, event_types, content_tags, foreign_participant_status, languages, has_interpreter, is_international_event, is_published',
-  club: 'id, legacy_id, name, area, latitude, longitude, description, club_types, activities, foreign_participant_status, languages, international_exchange_available, is_published',
+  teacher: 'id, legacy_id, name, area, latitude, longitude, description, target_levels, specialties, formats, certifications, foreign_support_status, languages, language_level, pro_yoga_status, beginner_friendly, website_url, sns_url, booking_url, is_published, verified',
+  school: 'id, legacy_id, name, area, latitude, longitude, description, school_types, programs, strengths, foreign_support_status, languages, international_support_level, pro_yoga_supported, featured, priority_rank, admin_recommended, google_place_id, website_url, sns_url, booking_url, address, is_published, verified',
+  event: 'id, legacy_id, name, area, latitude, longitude, event_date, description, organizer_type, event_types, content_tags, foreign_participant_status, languages, has_interpreter, is_international_event, is_published, verified',
+  club: 'id, legacy_id, name, area, latitude, longitude, description, club_types, activities, foreign_participant_status, languages, international_exchange_available, is_published, verified',
 } as const;
 
-function baseRow(row: DirectoryRow): Pick<SearchItem, 'id' | 'name' | 'area' | 'lat' | 'lng' | 'description'> {
+function baseRow(row: DirectoryRow): Pick<SearchItem, 'id' | 'name' | 'area' | 'lat' | 'lng' | 'description' | 'verified'> {
   return {
     id: row.legacy_id,
     name: row.name,
@@ -69,6 +70,7 @@ function baseRow(row: DirectoryRow): Pick<SearchItem, 'id' | 'name' | 'area' | '
     lat: row.latitude,
     lng: row.longitude,
     description: row.description,
+    verified: row.verified ?? false,
   };
 }
 
@@ -304,6 +306,8 @@ export interface PendingListing {
   area: string;
   description: string;
   createdAt: string;
+  /** 2026-12-21: 連盟確認済みの印。公開の可否とは別。 */
+  verified: boolean;
   /** 公開されない連絡先。登録のときに入っていれば付く。 */
   contact?: ListingContact;
 }
@@ -332,7 +336,7 @@ async function fetchListingsByPublished(published: boolean): Promise<{ items: Pe
   const results = await Promise.all(types.map(async (type) => {
     const { data, error } = await supabase!
       .from(tableByType[type])
-      .select('id, name, area, description, created_at')
+      .select('id, name, area, description, created_at, verified')
       .eq('is_published', published)
       .order('created_at', { ascending: false });
     return { type, data, error };
@@ -345,6 +349,7 @@ async function fetchListingsByPublished(published: boolean): Promise<{ items: Pe
     area: row.area as string,
     description: row.description as string,
     createdAt: row.created_at as string,
+    verified: (row.verified as boolean | null) ?? false,
   })));
   items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const contacts = await fetchContactsFor(items);
@@ -385,6 +390,21 @@ export async function publishListing(type: SearchItem['type'], id: string): Prom
   return { error: error ? error.message : null };
 }
 
+/**
+ * 2026-12-21: 連盟確認済みの印を付け外しする。掲載は登録と同時に公開されるので、
+ * この印は公開の可否ではなく「連盟が確かめたか」を表す。許可とトリガーにより、
+ * 管理者以外が呼んでも印は変わらない。
+ */
+export async function setListingVerified(
+  type: SearchItem['type'],
+  id: string,
+  verified: boolean,
+): Promise<{ error: string | null }> {
+  if (!supabase) return { error: '現在クラウド保存を利用できません' };
+  const { error } = await supabase.from(tableByType[type]).update({ verified }).eq('id', id);
+  return { error: error ? error.message : null };
+}
+
 /** 2026-12-20: 自分が登録した掲載。本人の編集画面で使う。 */
 export interface MyListing {
   id: string;
@@ -400,7 +420,7 @@ export async function fetchMyListings(profileId: string): Promise<{ items: MyLis
   const results = await Promise.all(types.map(async (type) => {
     const { data, error } = await supabase!
       .from(tableByType[type])
-      .select('id, name, is_published, created_at')
+      .select('id, name, is_published, verified, created_at')
       .eq('profile_id', profileId)
       .order('created_at', { ascending: false });
     return { type, data, error };
