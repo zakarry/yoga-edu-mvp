@@ -11420,3 +11420,14 @@ body:has(.today-practice-running) .site-footer { display: none; }
 /* 2026-12-20: 退会の入口。目立たせないが、隠しもしない。 */
 .my-page-withdraw { margin: 28px 0 8px; text-align: center; }
 .my-page-withdraw .text-link-button { color: var(--muted); font-size: 0.85rem; }
+
+/* 2026-12-20: ムドラの採用型。図のすぐ下に置いて、図と一緒に読めるようにする。 */
+.mudra-adopted-form {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--border);
+  background: var(--surface-soft, rgba(255, 255, 255, 0.04));
+  font-size: 0.88rem;
+  line-height: 1.7;
+  color: var(--muted);
+}
