@@ -60,6 +60,7 @@ const AdminDashboardPage = lazy(() => import('./components/AdminDashboardPage'))
 const ListingModerationPage = lazy(() => import('./components/ListingModerationPage').then((m) => ({ default: m.ListingModerationPage })));
 const ListingEditPage = lazy(() => import('./components/ListingEditPage').then((m) => ({ default: m.ListingEditPage })));
 const WithdrawPage = lazy(() => import('./components/WithdrawPage').then((m) => ({ default: m.WithdrawPage })));
+const TeacherStandingCard = lazy(() => import('./components/TeacherStandingCard').then((m) => ({ default: m.TeacherStandingCard })));
 const MyListingsSection = lazy(() => import('./components/MyListingsSection').then((m) => ({ default: m.MyListingsSection })));
 import type { MudraUse } from './data/mudras';
 import type { SituationProgramId } from './lib/todayPractice';
@@ -2213,6 +2214,7 @@ export default function App() {
             onBackHome={() => moveTo('home')}
             cloudDiagnosisSection={<><CloudDiagnosisSection onStartDiagnosis={startDiagnosisRetake} /><SavedRecordsManager onDeleted={forgetDeletedDiagnoses} /></>}
             cloudPracticeSection={<CloudPracticeSection onStartAITeacher={moveToAITeacherChat} />}
+            teacherStandingSection={<TeacherStandingCard onStartTeacherDiagnosis={() => moveTo('teacher-diagnosis')} onOpenProYoga={() => moveTo('pro-yoga')} onRegisterListing={() => moveTo('listing-select')} />}
             teachingJourneySection={<MyTeachingJourney onStartTeacherDiagnosis={() => moveTo('teacher-diagnosis')} onOpenProYoga={() => moveTo('pro-yoga')} />}
             myTeacherSection={<MyTeacherSection refreshToken={teacherRelationshipRefresh} />}
             myListingsSection={<MyListingsSection profileId={auth.user?.id ?? null} onEdit={openListingEdit} onRegister={() => moveTo('listing-select')} />}

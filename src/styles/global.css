@@ -11433,3 +11433,16 @@ body:has(.today-practice-running) .site-footer { display: none; }
 }
 /* 2026-12-20: 探すページの掲載入口。件数に関係なく出す。 */
 .search-listing-entry { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+/* 2026-12-20: 先生としての現在地。診断・検定・掲載を一枚にまとめる。 */
+.teacher-standing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+.teacher-standing-grid dt { font-size: 0.75rem; color: var(--muted); }
+.teacher-standing-grid dd { margin: 2px 0 0; font-size: 0.95rem; font-weight: 700; }
+.teacher-standing-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; padding: 0; list-style: none; counter-reset: none; }
+.teacher-standing-steps li { font-size: 0.75rem; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+.teacher-standing-steps li.done { background: var(--accent-soft, rgba(122, 162, 132, 0.18)); color: inherit; border-color: transparent; }
+.teacher-standing-steps li[aria-current='step'] { font-weight: 700; }
+.teacher-standing-scores { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+.teacher-standing-scores span { display: flex; flex-direction: column; align-items: center; min-width: 56px; }
+.teacher-standing-scores small { font-size: 0.7rem; color: var(--muted); }
+.teacher-standing-next { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.teacher-standing-next p { margin: 0 0 8px; font-size: 0.9rem; }
