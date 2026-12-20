@@ -25,8 +25,8 @@ test('15リンガは、実践者本人の左親指だと分かる', () => {
   const l = byNo(15);
   assert.ok(l.shape.includes('実践者本人の左親指'));
   assert.ok(l.practice.includes('自分の左手'));
-  // 図だけでは左右が分からないことを、図の近くで断る
-  assert.match(l.adoptedForm ?? '', /図だけでは分かりません/);
+  // 2026-12-20: 図を自分の手を見下ろす構図に差し替えたので、図の読み方を案内する
+  assert.match(l.adoptedForm ?? '', /見下ろしたときの見え方/);
 });
 
 test('21スラビは、4組の対応を文で確認できる', () => {
