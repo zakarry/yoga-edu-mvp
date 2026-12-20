@@ -91,13 +91,22 @@ Deno.serve(async (req: Request) => {
 
     const anonKey = crypto.randomUUID();
 
+    /*
+      2026-12-21: 本人の設定を見る。プライバシーポリシーは「統計・サービス改善への
+      利用」をONにした場合だけ使うと約束している。退会のときだけ例外にはしない。
+      OFFの人のデータは、匿名にしても残さない。
+    */
+    const { data: privacy } = await admin
+      .from("privacy_settings").select("allow_analytics").eq("user_id", targetId).maybeSingle();
+    const keepForAnalytics = privacy?.allow_analytics === true;
+
     // 1) 診断を匿名で残す。体調の記録は持ってこない。健康情報を含む診断は回答ごと落とす。
     const { data: diagnoses, error: diagErr } = await admin
       .from("diagnoses")
       .select("diagnosis_type,schema_version,result_type,safety_state,answers_json,contains_health_data,created_at")
       .eq("user_id", targetId);
     if (diagErr) return json({ error: `診断を読めませんでした: ${diagErr.message}` }, 500);
-    if (diagnoses && diagnoses.length > 0) {
+    if (keepForAnalytics && diagnoses && diagnoses.length > 0) {
       const rows = diagnoses.map((d) => ({
         anon_key: anonKey,
         diagnosis_type: d.diagnosis_type,
@@ -117,7 +126,7 @@ Deno.serve(async (req: Request) => {
       .select("practice_type,practice_name,duration_min,mood_before,mood_after,fit,ai_teacher_used,created_at")
       .eq("user_id", targetId);
     if (logErr) return json({ error: `実践記録を読めませんでした: ${logErr.message}` }, 500);
-    if (logs && logs.length > 0) {
+    if (keepForAnalytics && logs && logs.length > 0) {
       const rows = logs.map((l) => ({ anon_key: anonKey, ...l }));
       const { error } = await admin.from("practice_logs_anon").insert(rows);
       if (error) return json({ error: `実践記録を移せませんでした: ${error.message}` }, 500);
@@ -156,7 +165,13 @@ Deno.serve(async (req: Request) => {
     const { error: deleteErr } = await admin.auth.admin.deleteUser(targetId);
     if (deleteErr) return json({ error: `退会できませんでした: ${deleteErr.message}` }, 500);
 
-    return json({ ok: true, listingsRemoved, diagnosesKept: diagnoses?.length ?? 0, practiceLogsKept: logs?.length ?? 0 });
+    return json({
+      ok: true,
+      listingsRemoved,
+      keptForAnalytics: keepForAnalytics,
+      diagnosesKept: keepForAnalytics ? (diagnoses?.length ?? 0) : 0,
+      practiceLogsKept: keepForAnalytics ? (logs?.length ?? 0) : 0,
+    });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Unknown error" }, 500);
   }
