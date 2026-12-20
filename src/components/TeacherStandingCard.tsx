@@ -61,10 +61,17 @@ export function TeacherStandingCard({ onStartTeacherDiagnosis, onOpenProYoga, on
     return () => { alive = false; };
   }, [userId]);
 
-  // 生徒だけの人には出さない。
-  if (auth.profile?.role === 'student') return null;
   if (!userId) return null;
   if (loading) return <section className="karte-card"><h3>先生としての現在地</h3><p>読み込んでいます…</p></section>;
+
+  /*
+    2026-12-20: 役割の欄（role）だけで判定すると、掲載を登録した人にも出なかった。
+    role は登録のときの値のまま誰も更新しないので、先生として活動していても
+    'student' のことがある。実際にやったこと（掲載・先生診断・検定）があれば出す。
+  */
+  const actsAsTeacher = auth.profile?.role !== 'student'
+    || listings.length > 0 || latest !== null || proYoga !== null;
+  if (!actsAsTeacher) return null;
 
   const published = listings.filter((l) => l.isPublished);
   const waiting = listings.filter((l) => !l.isPublished);

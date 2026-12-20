@@ -30,9 +30,30 @@ test('次の一歩は一つだけ出す', () => {
   assert.equal((card.match(/teacher-standing-next/g) ?? []).length, 1);
 });
 
-test('生徒だけの人には出さない', () => {
-  assert.ok(card.includes("auth.profile?.role === 'student'"));
+test('掲載や診断があれば、役割の欄が生徒でも出す', () => {
+  // 2026-12-20: role は登録時のまま更新されないので、掲載を持つ先生にも出なかった。
+  assert.ok(card.includes('const actsAsTeacher'));
+  assert.ok(card.includes("auth.profile?.role !== 'student'"));
+  assert.ok(card.includes('listings.length > 0'), '掲載があれば出す');
+  assert.ok(card.includes('latest !== null'), '先生診断があれば出す');
+  assert.ok(card.includes('proYoga !== null'), '検定の記録があれば出す');
   assert.ok(card.includes('if (!userId) return null;'), 'ログインしていなければ出さない');
+});
+
+test('何もしていない生徒には出さない', () => {
+  assert.ok(card.includes('if (!actsAsTeacher) return null;'));
+});
+
+test('同じ判定を、下の詳しい欄にもそろえる', () => {
+  const journey = readFileSync(new URL('../src/components/MyTeachingJourney.tsx', import.meta.url), 'utf8');
+  assert.match(journey, /role === 'student' && !proYoga && \(diagnoses\?\.length \?\? 0\) === 0/);
+});
+
+test('カルテへの入口を二つ並べない', () => {
+  const panel = readFileSync(new URL('../src/components/AuthPanel.tsx', import.meta.url), 'utf8');
+  // 「カルテ」と「退出」は、すぐ隣のメニューの「myYOGAカルテ」「ログアウト」と重なっていた。
+  assert.ok(!panel.includes('>カルテ</button>'));
+  assert.ok(!panel.includes('>退出</button>'));
 });
 
 test('検定の取得状況を、確認済みと書かない', () => {

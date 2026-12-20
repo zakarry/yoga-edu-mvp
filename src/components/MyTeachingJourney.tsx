@@ -72,7 +72,12 @@ export function MyTeachingJourney({ onStartTeacherDiagnosis, onOpenProYoga }: My
     })();
   }, [auth.user]);
 
-  if (auth.profile?.role === 'student') {
+  /*
+    2026-12-20: 役割の欄（role）は登録のときの値のまま誰も更新しないので、
+    先生として活動していても 'student' のことがある。先生診断や検定の記録が
+    あれば、役割の欄に関わらず出す。
+  */
+  if (auth.profile?.role === 'student' && !proYoga && (diagnoses?.length ?? 0) === 0) {
     return null;
   }
 
