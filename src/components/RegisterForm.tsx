@@ -22,6 +22,10 @@ interface RegisterFormProps {
   subtitle: string;
   sections: FormSectionConfig[];
   onSubmit: (values: Record<string, string | string[]>) => void;
+  /** 2026-12-20: 登録済みの掲載を直すとき、保存されている値を入れて開く。 */
+  initialValues?: Record<string, string | string[]>;
+  /** 送信ボタンの文言。編集では「保存する」にする。 */
+  submitLabel?: string;
 }
 
 // 2026-12-20: 選択式の欄が、先頭の選択肢をそのまま初期値にしていた。活動地域が「北海道」、
@@ -32,15 +36,17 @@ function getDefaultValue(field: FieldConfig) {
   return '';
 }
 
-export function RegisterForm({ title, subtitle, sections, onSubmit }: RegisterFormProps) {
+export function RegisterForm({ title, subtitle, sections, onSubmit, initialValues, submitLabel }: RegisterFormProps) {
   const initialState = useMemo(() => {
     return sections.reduce<Record<string, string | string[]>>((acc, section) => {
       section.fields.forEach((field) => {
-        acc[field.name] = getDefaultValue(field);
+        const saved = initialValues?.[field.name];
+        // 保存されている値だけを入れる。無い欄は空のまま（初期選択は作らない）。
+        acc[field.name] = saved === undefined ? getDefaultValue(field) : saved;
       });
       return acc;
     }, {});
-  }, [sections]);
+  }, [sections, initialValues]);
 
   const [values, setValues] = useState<Record<string, string | string[]>>(initialState);
   const [submitted, setSubmitted] = useState(false);
@@ -81,7 +87,7 @@ export function RegisterForm({ title, subtitle, sections, onSubmit }: RegisterFo
       ))}
 
       <div className="cta-bar">
-        <button type="submit" className="primary-button">登録を申請する</button>
+        <button type="submit" className="primary-button">{submitLabel ?? '登録を申請する'}</button>
       </div>
     </form>
   );

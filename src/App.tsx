@@ -58,6 +58,8 @@ import { SPORTS_YOGA_PAGES } from './data/sportsYoga';
 const BM5AdminPage = lazy(() => import('./components/BM5AdminPage').then((m) => ({ default: m.BM5AdminPage })));
 const AdminDashboardPage = lazy(() => import('./components/AdminDashboardPage'));
 const ListingModerationPage = lazy(() => import('./components/ListingModerationPage').then((m) => ({ default: m.ListingModerationPage })));
+const ListingEditPage = lazy(() => import('./components/ListingEditPage').then((m) => ({ default: m.ListingEditPage })));
+const MyListingsSection = lazy(() => import('./components/MyListingsSection').then((m) => ({ default: m.MyListingsSection })));
 import type { MudraUse } from './data/mudras';
 import type { SituationProgramId } from './lib/todayPractice';
 import { useAuth, getLastAuthEvent } from './lib/auth';
@@ -97,7 +99,7 @@ function PageLoading() {
   return <div className="page-loading" role="status" aria-live="polite">読み込み中…</div>;
 }
 
-type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'listing-moderation' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga' | 'today-practice' | 'practice-pick-asana' | 'practice-pick-breath' | 'single-asana' | 'mudra' | 'bandha' | 'toe-yoga';
+type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'listing-moderation' | 'listing-edit' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga' | 'today-practice' | 'practice-pick-asana' | 'practice-pick-breath' | 'single-asana' | 'mudra' | 'bandha' | 'toe-yoga';
 
 type FilterType = SearchItem['type'] | 'all';
 
@@ -1616,9 +1618,13 @@ export default function App() {
   const openSituationProgram = (p: SituationProgramId) => { setTodayProgram(p); setTodaySeated(false); moveTo('today-practice'); };
   const openMudraFor = (u: MudraUse | null) => { setMudraInitialUse(u); moveTo('mudra'); };
 
+  // 2026-12-20: 掲載を直す画面。管理者は全件、本人は自分の分（許可はDB側で決まる）。
+  const [editingListing, setEditingListing] = useState<{ type: SearchItem['type']; id: string } | null>(null);
+  const openListingEdit = (type: SearchItem['type'], id: string) => { setEditingListing({ type, id }); moveTo('listing-edit'); };
+
   // 掲載の登録。保存できたら「審査中」を出す。公開は管理者が切り替える。
   const [listingSubmit, setListingSubmit] = useState<{ state: 'idle' | 'saving' | 'done' | 'error'; message: string }>({ state: 'idle', message: '' });
-  const submitListingFromForm = async (item: SearchItem, contact?: ListingContactInput) => {
+  const submitListingFromForm = async (item: SearchItem, contact?: ListingContactInput, formValues?: Record<string, string | string[]>) => {
     if (!auth.user) {
       setListingSubmit({ state: 'error', message: '掲載の登録にはログインが必要です。ログインしてから、もう一度お試しください。' });
       return;
@@ -1628,7 +1634,7 @@ export default function App() {
       setListingSubmit({ state: 'error', message: '掲載の確認にメールが必要です。メール欄を入力してください。公開はされません。' });
       return;
     }
-    const result = await submitListing(item, auth.user.id, contact);
+    const result = await submitListing(item, auth.user.id, contact, formValues);
     if (result.error) {
       setListingSubmit({ state: 'error', message: `保存できませんでした：${result.error}` });
       return;
@@ -2179,6 +2185,7 @@ export default function App() {
             cloudPracticeSection={<CloudPracticeSection onStartAITeacher={moveToAITeacherChat} />}
             teachingJourneySection={<MyTeachingJourney onStartTeacherDiagnosis={() => moveTo('teacher-diagnosis')} onOpenProYoga={() => moveTo('pro-yoga')} />}
             myTeacherSection={<MyTeacherSection refreshToken={teacherRelationshipRefresh} />}
+            myListingsSection={<MyListingsSection profileId={auth.user?.id ?? null} onEdit={openListingEdit} onRegister={() => moveTo('listing-select')} />}
             aiTeacherMemorySection={<AITeacherMemorySection />}
             onOpenTodayPractice={openTodayPractice}
             onStartAsana={(id) => { setSingleAsanaId(id); moveTo('single-asana'); }}
@@ -2364,7 +2371,7 @@ export default function App() {
             ) : (
               <>
                 {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
-                <RegisterForm title="先生登録ページ" subtitle="先生プロフィールを登録します。内容を確認してから公開します。「公開されます」と書いた欄だけが掲載に出ます。" sections={teacherSections} onSubmit={(values) => { void submitListingFromForm(buildTeacherFromForm(values), contactFromForm(values)); }} />
+                <RegisterForm title="先生登録ページ" subtitle="先生プロフィールを登録します。内容を確認してから公開します。「公開されます」と書いた欄だけが掲載に出ます。" sections={teacherSections} onSubmit={(values) => { void submitListingFromForm(buildTeacherFromForm(values), contactFromForm(values), values); }} />
               </>
             )}
           </>
@@ -2376,7 +2383,7 @@ export default function App() {
             ) : (
               <>
                 {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
-                <RegisterForm title="スクール登録ページ" subtitle="スクール情報を登録します。内容を確認してから公開します。「公開されます」と書いた欄だけが掲載に出ます。" sections={schoolSections} onSubmit={(values) => { void submitListingFromForm(buildSchoolFromForm(values), contactFromForm(values)); }} />
+                <RegisterForm title="スクール登録ページ" subtitle="スクール情報を登録します。内容を確認してから公開します。「公開されます」と書いた欄だけが掲載に出ます。" sections={schoolSections} onSubmit={(values) => { void submitListingFromForm(buildSchoolFromForm(values), contactFromForm(values), values); }} />
               </>
             )}
           </>
@@ -2388,7 +2395,7 @@ export default function App() {
             ) : (
               <>
                 {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
-                <RegisterForm title="イベント登録ページ" subtitle="イベント情報を登録します。内容を確認してから公開します。" sections={eventSections} onSubmit={(values) => { void submitListingFromForm(buildEventFromForm(values)); }} />
+                <RegisterForm title="イベント登録ページ" subtitle="イベント情報を登録します。内容を確認してから公開します。" sections={eventSections} onSubmit={(values) => { void submitListingFromForm(buildEventFromForm(values), undefined, values); }} />
               </>
             )}
           </>
@@ -2400,7 +2407,7 @@ export default function App() {
             ) : (
               <>
                 {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
-                <RegisterForm title="ヨガクラブ登録ページ" subtitle="クラブ情報を登録します。内容を確認してから公開します。" sections={clubSections} onSubmit={(values) => { void submitListingFromForm(buildClubFromForm(values)); }} />
+                <RegisterForm title="ヨガクラブ登録ページ" subtitle="クラブ情報を登録します。内容を確認してから公開します。" sections={clubSections} onSubmit={(values) => { void submitListingFromForm(buildClubFromForm(values), undefined, values); }} />
               </>
             )}
           </>
@@ -2871,8 +2878,31 @@ export default function App() {
         )}
         {page === 'listing-moderation' && (
           auth.profile?.is_admin || auth.profile?.is_super_admin
-            ? <ListingModerationPage onBackHome={() => moveTo('home')} />
+            ? <ListingModerationPage onBackHome={() => moveTo('home')} onEdit={openListingEdit} />
             : <div className="page-shell"><p>このページは管理者だけが開けます。</p></div>
+        )}
+        {page === 'listing-edit' && (
+          !auth.user ? <div className="page-shell"><p>掲載を直すにはログインが必要です。</p></div>
+          : !editingListing ? <div className="page-shell"><p>直す掲載が選ばれていません。</p></div>
+          : (() => {
+            // 種類ごとに、登録のときと同じ欄と組み立てを渡す。
+            const config = {
+              teacher: { sections: teacherSections, build: buildTeacherFromForm },
+              school: { sections: schoolSections, build: buildSchoolFromForm },
+              event: { sections: eventSections, build: buildEventFromForm },
+              club: { sections: clubSections, build: buildClubFromForm },
+            }[editingListing.type];
+            return (
+              <ListingEditPage
+                type={editingListing.type}
+                id={editingListing.id}
+                sections={config.sections}
+                build={config.build}
+                onDone={() => { setEditingListing(null); moveTo(auth.profile?.is_admin || auth.profile?.is_super_admin ? 'listing-moderation' : 'my-page'); }}
+                onBack={() => { setEditingListing(null); moveTo(auth.profile?.is_admin || auth.profile?.is_super_admin ? 'listing-moderation' : 'my-page'); }}
+              />
+            );
+          })()
         )}
         </Suspense>
       </main>

@@ -44,6 +44,8 @@ interface MyPageProps {
   cloudPracticeSection?: ReactNode;
   teachingJourneySection?: ReactNode;
   myTeacherSection?: ReactNode;
+  /** 2026-12-20: 自分が登録した掲載と、その編集への入口。 */
+  myListingsSection?: ReactNode;
   aiTeacherMemorySection?: ReactNode;
   /** 今日の実践（ホームと同じもの）を開く。 */
   onOpenTodayPractice?: () => void;
@@ -411,7 +413,7 @@ function TeacherRemembersCard({ onOpenSettings }: { onOpenSettings: () => void }
   );
 }
 
-export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosisSection, cloudPracticeSection, teachingJourneySection, myTeacherSection, aiTeacherMemorySection, onOpenTodayPractice, onStartAsana }: MyPageProps) {
+export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosisSection, cloudPracticeSection, teachingJourneySection, myTeacherSection, myListingsSection, aiTeacherMemorySection, onOpenTodayPractice, onStartAsana }: MyPageProps) {
   const includeDemo = useDirectoryDemo();
   const auth = useAuth();
   const latest = history[0];
@@ -450,6 +452,7 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
         <div className="mypage-group">
           <h2 className="karte-group-title">教える方・先生とのつながり</h2>
           <div id="my-teacher">{myTeacherSection}</div>
+          <div id="my-listings">{myListingsSection}</div>
           {teachingJourneySection}
         </div>
       </div>
