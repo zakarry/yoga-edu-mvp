@@ -6,6 +6,7 @@ import {
   unpublishListing,
   deleteListing,
   setListingVerified,
+  fetchOwnerEmails,
   type PendingListing,
 } from '../services/directoryService';
 
@@ -35,8 +36,19 @@ export function ListingModerationPage({ onBackHome, onEdit }: Props) {
   const load = useCallback(async () => {
     setLoading(true);
     const [waiting, live] = await Promise.all([fetchPendingListings(), fetchPublishedListings()]);
-    setPending(waiting.items);
-    setPublished(live.items);
+    /*
+      2026-12-21: 連盟の名簿（STORES・メルマガ応援団）はメールで引く。掲載フォームの
+      連絡先メールとログイン用メールは別のことがあるので、両方見られるようにする。
+    */
+    const emails = await fetchOwnerEmails([...waiting.items, ...live.items]
+      .map((item) => item.profileId)
+      .filter((id): id is string => id !== null));
+    const withEmail = (items: PendingListing[]) => items.map((item) => ({
+      ...item,
+      ownerEmail: item.profileId ? emails.get(item.profileId) ?? null : null,
+    }));
+    setPending(withEmail(waiting.items));
+    setPublished(withEmail(live.items));
     setError(waiting.error ?? live.error);
     setLoading(false);
   }, []);
@@ -55,6 +67,16 @@ export function ListingModerationPage({ onBackHome, onEdit }: Props) {
     await load();
   };
 
+  /*
+    ログイン用メール。LINE で入った会員には本物のメールが無いので、その旨を出す。
+    無記名の種データには持ち主がいない。
+  */
+  const renderOwnerEmail = (item: PendingListing) => {
+    if (!item.profileId) return <>ログイン用メール：（持ち主なし）</>;
+    if (item.ownerEmail) return <>ログイン用メール：<a href={`mailto:${item.ownerEmail}`}>{item.ownerEmail}</a></>;
+    return <>ログイン用メール：LINE登録のため無し</>;
+  };
+
   const renderItem = (item: PendingListing, live: boolean) => (
     <li key={item.id} className="listing-moderation-item">
       <strong>{TYPE_LABEL[item.type]}　{item.name}</strong>
@@ -69,13 +91,15 @@ export function ListingModerationPage({ onBackHome, onEdit }: Props) {
         <div className="listing-moderation-contact">
           <span className="listing-moderation-contact-label">連絡先（運営のみ・掲載には出ません）</span>
           <br />
-          メール：<a href={`mailto:${item.contact.email}`}>{item.contact.email}</a>
+          掲載フォームのメール：<a href={`mailto:${item.contact.email}`}>{item.contact.email}</a>
           {item.contact.phone && <><br />電話：{item.contact.phone}</>}
           {item.contact.representativeName && <><br />代表者：{item.contact.representativeName}</>}
+          <br />{renderOwnerEmail(item)}
         </div>
       ) : (
         <div className="listing-moderation-contact">
           <span className="listing-moderation-contact-label">連絡先は登録されていません</span>
+          <br />{renderOwnerEmail(item)}
         </div>
       )}
 

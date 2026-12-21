@@ -306,8 +306,12 @@ export interface PendingListing {
   area: string;
   description: string;
   createdAt: string;
-  /** 2026-12-21: 連盟確認済みの印。公開の可否とは別。 */
+  /** 2026-12-21: 連盟会員の印。公開の可否とは別。 */
   verified: boolean;
+  /** 掲載の持ち主。ログイン用メールを引くために使う。無記名の種データでは null。 */
+  profileId: string | null;
+  /** 2026-12-21: 持ち主のログイン用メール。運営だけが見る。LINE登録では null。 */
+  ownerEmail?: string | null;
   /** 公開されない連絡先。登録のときに入っていれば付く。 */
   contact?: ListingContact;
 }
@@ -336,7 +340,7 @@ async function fetchListingsByPublished(published: boolean): Promise<{ items: Pe
   const results = await Promise.all(types.map(async (type) => {
     const { data, error } = await supabase!
       .from(tableByType[type])
-      .select('id, name, area, description, created_at, verified')
+      .select('id, name, area, description, created_at, verified, profile_id')
       .eq('is_published', published)
       .order('created_at', { ascending: false });
     return { type, data, error };
@@ -350,6 +354,7 @@ async function fetchListingsByPublished(published: boolean): Promise<{ items: Pe
     description: row.description as string,
     createdAt: row.created_at as string,
     verified: (row.verified as boolean | null) ?? false,
+    profileId: (row.profile_id as string | null) ?? null,
   })));
   items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const contacts = await fetchContactsFor(items);
@@ -391,8 +396,25 @@ export async function publishListing(type: SearchItem['type'], id: string): Prom
 }
 
 /**
- * 2026-12-21: 連盟確認済みの印を付け外しする。掲載は登録と同時に公開されるので、
- * この印は公開の可否ではなく「連盟が確かめたか」を表す。許可とトリガーにより、
+ * 2026-12-21: 掲載の持ち主のログイン用メール。連盟の名簿（STORES・メルマガ応援団）と
+ * 突き合わせるために使う。掲載フォームの連絡先メールとは別のことがあるので両方見る。
+ * 運営以外が呼ぶとDB側で拒否される。LINE登録の会員は本物のメールが無いので null。
+ */
+export async function fetchOwnerEmails(profileIds: string[]): Promise<Map<string, string | null>> {
+  const map = new Map<string, string | null>();
+  const ids = Array.from(new Set(profileIds.filter(Boolean)));
+  if (!supabase || ids.length === 0) return map;
+  const { data, error } = await supabase.rpc('listing_owner_emails', { p_profile_ids: ids });
+  if (error || !Array.isArray(data)) return map;
+  for (const row of data as { profile_id: string; email: string | null }[]) {
+    map.set(row.profile_id, row.email);
+  }
+  return map;
+}
+
+/**
+ * 2026-12-21: 連盟会員の印を付け外しする。掲載は登録と同時に公開されるので、
+ * この印は公開の可否ではなく「連盟の会員か」を表す。許可とトリガーにより、
  * 管理者以外が呼んでも印は変わらない。
  */
 export async function setListingVerified(
