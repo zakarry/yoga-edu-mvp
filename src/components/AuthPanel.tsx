@@ -312,6 +312,14 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
               )}
               {mode === 'signup' && (
                 <>
+                  {/*
+                    2026-12-22: 条件を先に出す。出していなかったため、弾かれた人は
+                    何を直せばよいか分からず、同じ壁に何度も当たっていた。
+                  */}
+                  <p className="auth-password-hint">
+                    パスワードは8文字以上。英大文字・英小文字・数字・記号を混ぜてください。
+                    よく使われる言葉や、流出したことのあるパスワードは使えません。
+                  </p>
                   <p className="auth-membership-notice">
                     YOGAI.netに無料登録すると、一般社団法人 全日本ヨガ連盟「Yoga AI会員」として登録されます。
                   </p>

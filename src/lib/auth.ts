@@ -175,6 +175,8 @@ const signIn = async (email: string, password: string) => {
 const SIGNUP_ERROR_MESSAGES: Record<string, string> = {
   weak_password:
     'このパスワードは使えません。過去に流出したパスワードとして知られているか、簡単すぎます。別のパスワードをご入力ください。',
+  // 上は理由が分からないときの控え。weak_password は weakPasswordMessage() で
+  // 具体的な理由に置き換える。
   email_address_invalid: 'メールアドレスの形式をご確認ください。',
   validation_failed: '入力内容をご確認のうえ、もう一度お試しください。',
   over_email_send_rate_limit:
@@ -187,6 +189,30 @@ const SIGNUP_ERROR_MESSAGES: Record<string, string> = {
 /** 既存アドレスであることを示す符号。成功と同じ扱いにして、会員かどうかを漏らさない。 */
 const EXISTING_ACCOUNT_CODES = new Set(['user_already_exists', 'email_exists']);
 
+/**
+ * 2026-12-22: パスワードが弱いと言われたとき、何が足りないかを本人に伝える。
+ *
+ * Supabase は理由を reasons（length / characters / pwned）で返す。これまでは
+ * それを捨てて固定文だけを出していたので、利用者は何を直せばよいか分からず、
+ * 同じ壁に何度も当たっていた。実際にオーナー自身が2回続けて弾かれ、
+ * 登録できなかった。登録の入口でこれは致命的になる。
+ *
+ * 流出リスト（pwned）は、長さや文字種を満たしていても起こる。他と混ぜずに
+ * 「別のものに変える」と伝える。
+ */
+const weakPasswordMessage = (error: unknown): string => {
+  const reasons = (error as { reasons?: unknown })?.reasons;
+  const list = Array.isArray(reasons) ? reasons.map(String) : [];
+  const parts: string[] = [];
+  if (list.includes('length')) parts.push('文字数が足りません');
+  if (list.includes('characters')) parts.push('英大文字・英小文字・数字・記号のうち、足りない種類があります');
+  if (list.includes('pwned')) parts.push('過去に流出したパスワードとして知られています');
+  if (parts.length > 0) {
+    return `このパスワードは使えません。${parts.join('。')}。別のパスワードをご入力ください。`;
+  }
+  return SIGNUP_ERROR_MESSAGES.weak_password;
+};
+
 const signUp = async (email: string, password: string) => {
   if (!supabase) return { error: '現在クラウド保存を利用できません' };
   const { error } = await supabase.auth.signUp({ email, password });
@@ -195,6 +221,8 @@ const signUp = async (email: string, password: string) => {
   const code = error.code ?? '';
   // 既存アドレスは成功と同じ扱い（呼び出し側が「受け付けました」を出す）。
   if (EXISTING_ACCOUNT_CODES.has(code)) return { error: null };
+
+  if (code === 'weak_password') return { error: weakPasswordMessage(error) };
 
   const known = SIGNUP_ERROR_MESSAGES[code];
   if (known) return { error: known };
@@ -316,12 +344,8 @@ const setNewPassword = async (password: string) => {
   const { error } = await supabase.auth.updateUser({ password });
   if (!error) return { error: null };
   const code = error.code ?? '';
-  if (code === 'weak_password') {
-    return {
-      error:
-        'このパスワードは使えません。過去に流出したパスワードとして知られているか、簡単すぎます。別のパスワードをご入力ください。',
-    };
-  }
+  // 登録と同じく、何が足りないかを伝える。固定文だと直しようがない。
+  if (code === 'weak_password') return { error: weakPasswordMessage(error) };
   if (code === 'same_password') {
     return { error: 'いまと同じパスワードです。別のパスワードをご入力ください。' };
   }

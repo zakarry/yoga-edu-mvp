@@ -4832,6 +4832,13 @@ h1 {
   padding: 10px 14px;
   margin: 0;
 }
+/* 2026-12-22: 登録時のパスワード条件。弾かれてから知るのでは遅い。 */
+.auth-password-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted, #5b6b63);
+}
 .auth-membership-notice {
   font-size: 12px;
   line-height: 1.5;
