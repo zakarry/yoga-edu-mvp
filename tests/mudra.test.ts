@@ -19,8 +19,15 @@ test('ムドラは22種で、それぞれに図・手の形・注意点・研究
 });
 
 test('ムドラの出典はhttpsで、公開しない「編集注」と効果の断定を含まない', () => {
-  assert.equal(MUDRA_SOURCES.length, 18);
-  for (const s of MUDRA_SOURCES) assert.match(s.url, /^https:\/\//, s.id);
+  assert.equal(MUDRA_SOURCES.length, 20);
+  /*
+    2026-12-21: 印刷書籍だけで確認した出典（S19 QCI、S20 ムドラ全書）が入った。
+    URLを持たないものは、代わりにISBNで示す。URLがあるなら https であること。
+  */
+  for (const s of MUDRA_SOURCES) {
+    if (s.url) assert.match(s.url, /^https:\/\//, s.id);
+    else assert.ok(s.isbn, `${s.id}: URLもISBNも無い`);
+  }
   const all = JSON.stringify(MUDRAS);
   assert.doesNotMatch(all, /編集注/);
   // 公開用説明と効用の文は、治る・効くと言い切らない。
