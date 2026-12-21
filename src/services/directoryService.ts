@@ -400,16 +400,24 @@ export async function publishListing(type: SearchItem['type'], id: string): Prom
  * 突き合わせるために使う。掲載フォームの連絡先メールとは別のことがあるので両方見る。
  * 運営以外が呼ぶとDB側で拒否される。LINE登録の会員は本物のメールが無いので null。
  */
-export async function fetchOwnerEmails(profileIds: string[]): Promise<Map<string, string | null>> {
-  const map = new Map<string, string | null>();
+export async function fetchOwnerEmails(
+  profileIds: string[],
+): Promise<{ emails: Map<string, string | null>; error: string | null }> {
+  const emails = new Map<string, string | null>();
   const ids = Array.from(new Set(profileIds.filter(Boolean)));
-  if (!supabase || ids.length === 0) return map;
+  if (!supabase) return { emails, error: '現在クラウド保存を利用できません' };
+  if (ids.length === 0) return { emails, error: null };
   const { data, error } = await supabase.rpc('listing_owner_emails', { p_profile_ids: ids });
-  if (error || !Array.isArray(data)) return map;
+  /*
+    2026-12-21: 取得に失敗したときに空の表を返すと、画面が「メールが無い」と
+    区別できず、LINE登録だと誤って表示してしまう。失敗は失敗として返す。
+  */
+  if (error) return { emails, error: error.message };
+  if (!Array.isArray(data)) return { emails, error: '読み取れない応答が返りました' };
   for (const row of data as { profile_id: string; email: string | null }[]) {
-    map.set(row.profile_id, row.email);
+    emails.set(row.profile_id, row.email);
   }
-  return map;
+  return { emails, error: null };
 }
 
 /**

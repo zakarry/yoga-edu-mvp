@@ -40,12 +40,16 @@ export function ListingModerationPage({ onBackHome, onEdit }: Props) {
       2026-12-21: 連盟の名簿（STORES・メルマガ応援団）はメールで引く。掲載フォームの
       連絡先メールとログイン用メールは別のことがあるので、両方見られるようにする。
     */
-    const emails = await fetchOwnerEmails([...waiting.items, ...live.items]
+    const owner = await fetchOwnerEmails([...waiting.items, ...live.items]
       .map((item) => item.profileId)
       .filter((id): id is string => id !== null));
+    /*
+      取得できなかったときは ownerEmail を undefined のままにする。null は
+      「メールが無い（LINE登録）」の意味なので、取り違えると画面が嘘をつく。
+    */
     const withEmail = (items: PendingListing[]) => items.map((item) => ({
       ...item,
-      ownerEmail: item.profileId ? emails.get(item.profileId) ?? null : null,
+      ownerEmail: owner.error || !item.profileId ? undefined : owner.emails.get(item.profileId) ?? null,
     }));
     setPending(withEmail(waiting.items));
     setPublished(withEmail(live.items));
@@ -73,6 +77,7 @@ export function ListingModerationPage({ onBackHome, onEdit }: Props) {
   */
   const renderOwnerEmail = (item: PendingListing) => {
     if (!item.profileId) return <>ログイン用メール：（持ち主なし）</>;
+    if (item.ownerEmail === undefined) return <>ログイン用メール：取得できませんでした</>;
     if (item.ownerEmail) return <>ログイン用メール：<a href={`mailto:${item.ownerEmail}`}>{item.ownerEmail}</a></>;
     return <>ログイン用メール：LINE登録のため無し</>;
   };

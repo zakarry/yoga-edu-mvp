@@ -34,6 +34,14 @@ test('LINE登録の偽メールは返さない', () => {
   assert.ok(page.includes('LINE登録のため無し'), '画面が理由を出していない');
 });
 
+test('取得に失敗したときは、メール無しと取り違えない', () => {
+  // null は「メールが無い（LINE登録）」。失敗を null にすると画面が嘘をつく。
+  assert.ok(service.includes('if (error) return { emails, error: error.message };'), '失敗を失敗として返していない');
+  assert.ok(page.includes("item.ownerEmail === undefined"), '取得できなかった場合を分けていない');
+  assert.ok(page.includes('取得できませんでした'), '取得失敗の表示が無い');
+  assert.ok(page.includes('owner.error || !item.profileId ? undefined'), '失敗時にundefinedにしていない');
+});
+
 test('画面は、両方のメールを並べて出す', () => {
   assert.ok(page.includes('掲載フォームのメール：'));
   assert.ok(page.includes('ログイン用メール：'));
