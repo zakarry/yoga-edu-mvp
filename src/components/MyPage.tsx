@@ -453,16 +453,29 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
           <div id="practice-history">{cloudPracticeSection}</div>
           {aiTeacherMemorySection}
         </div>
+        {/*
+          2026-12-22: 退会の入口。もとは「教える方・先生とのつながり」の中にあり、
+          探した人が見つけられなかった。退会はアカウントの操作で、先生の話ではない。
+          データを消す節の直後に、見出しを付けた独立の節として置く。
+        */}
+        {onWithdraw && (
+          <div id="withdraw" className="mypage-group">
+            <h2 className="karte-group-title">退会</h2>
+            <section className="panel karte-card">
+              <p className="karte-note">
+                退会すると、ログイン・診断履歴・実践記録・AI先生の記憶・掲載と連絡先を削除します。
+                元に戻せません。残るものは、次の画面で確かめられます。
+              </p>
+              <p className="my-page-withdraw">
+                <button type="button" className="text-link-button" onClick={onWithdraw}>退会する</button>
+              </p>
+            </section>
+          </div>
+        )}
         <div className="mypage-group">
           <h2 className="karte-group-title">教える方・先生とのつながり</h2>
           <div id="my-teacher">{myTeacherSection}</div>
           <div id="my-listings">{myListingsSection}</div>
-          {/* 2026-12-20: 退会の入口。目立たせないが、探して見つからない場所にも置かない。 */}
-          {onWithdraw && (
-            <p className="my-page-withdraw">
-              <button type="button" className="text-link-button" onClick={onWithdraw}>退会する</button>
-            </p>
-          )}
           {teacherStandingSection}
           {teachingJourneySection}
         </div>
