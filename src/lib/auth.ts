@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, type ReactNode } from 'react';
 import { supabase, isSupabaseConfigured } from './supabase';
 import type { User, Provider } from '@supabase/supabase-js';
 import { hasCurrentConsent } from './consentService';
+import { claimDeviceRecords, releaseDeviceRecords } from './deviceRecords';
 
 export interface Profile {
   id: string;
@@ -126,6 +127,14 @@ if (supabase && isSupabaseConfigured) {
     (async () => {
       if (session?.user) {
         setAuthState({ loading: true });
+        /*
+          2026-12-22: 端末に残る記録を、いまログインした人のものに合わせる。
+          前に別の人が使っていたら、その記録を先に消す。消さないと、新しく
+          登録した人が、診断していないのに前の人の診断結果を見ることになる。
+          未ログインのうちに作った記録は、その人のものとして引き継ぐ。
+        */
+        const replacedAnotherPerson = claimDeviceRecords(session.user.id);
+        if (replacedAnotherPerson) notify();
         const { profile, privacy } = await fetchProfileAndPrivacy(session.user.id);
         const verified = await hasCurrentConsent(session.user.id);
         setAuthState({
@@ -265,6 +274,12 @@ const signInWithOAuth = async (provider: OAuthProvider) => {
 const signOut = async () => {
   if (!supabase) return;
   await supabase.auth.signOut();
+  /*
+    2026-12-22: 端末に残る個人の記録を消す。消さないと、同じブラウザを使う
+    次の人に、前の人の診断結果やAI先生の記憶が「自分のもの」として見える。
+    記録はアカウント側にあるので、端末に残す理由がない。
+  */
+  releaseDeviceRecords();
   setAuthState({ user: null, profile: null, privacy: null, consentVerified: false });
 };
 

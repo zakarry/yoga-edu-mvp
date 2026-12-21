@@ -1563,6 +1563,17 @@ export default function App() {
   // クラウドの記録を読み終えたか。読み終える前に白紙の設問を出すと、
   // 記録がある人にも初回の画面が一瞬見えてしまう。
   const [cloudHistoryLoaded, setCloudHistoryLoaded] = useState(false);
+  /*
+    2026-12-22: ログインしている人が変わったら、端末の記録を読み直す。
+    別の人の記録は auth 側（claimDeviceRecords）で既に消えている。ここで読み
+    直さないと、画面に前の人の診断が残るだけでなく、下のクラウド読み込みが
+    それと混ぜて保存し、前の人の記録が新しい人のものになってしまう。
+    この useEffect は、下のクラウド読み込みより先に置くこと。
+  */
+  useEffect(() => {
+    setDiagnosisHistory(loadDiagnosisHistory());
+    setCloudHistoryLoaded(false);
+  }, [auth.user?.id]);
   // Read the member's saved diagnoses so カルテ and ホーム show the same 「今のあなた」 on every device.
   useEffect(() => {
     const userId = auth.user?.id;
