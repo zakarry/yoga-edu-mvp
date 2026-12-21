@@ -110,3 +110,26 @@ test('印刷書籍の出典は、URLを持たずISBNで示す', () => {
   const book = MUDRA_SOURCES.find((s) => s.id === 'S20')!;
   assert.equal(book.isbn, '978-4-86654-015-3');
 });
+
+/*
+  2026-12-21: 01と02の根拠を、こちらで原典にあたって確かめた。
+  - AYUSHのCYP Brochure p.20（瞑想の節）：親指と人差し指の先で輪を作り、残り3本は
+    そろえて伸ばし、掌を上に向けて太ももに置く。同文書にChinという語は出てこない。
+  - QCIのLevel I公式ガイド：同じ手形を掌を下にして行うとチンと呼ぶ。
+  確かめていないページ番号を本文に書かないよう、ここで固定する。
+*/
+
+test('01は、確かめたページだけを根拠として書く', () => {
+  const j = byNo(1);
+  assert.ok(j.practice.includes('S01 p.20'), '確認したページを示していない');
+  assert.ok(!j.practice.includes('S03 p.47'), '確認できていないページを書いている');
+  assert.ok(!j.time.includes('S03 p.47'), '確認できていないページを書いている');
+  assert.ok(j.practice.includes('そろえて'), '3本をそろえる、が落ちている');
+});
+
+test('01は、図と手順の差を隠さない', () => {
+  const gap = byNo(1).cautions.find((c) => c.nature === '図と手順の差');
+  assert.ok(gap, '図と手順の差の注記が無い');
+  assert.ok(gap!.text.includes('離れて'), '指が離れている点に触れていない');
+  assert.ok(gap!.text.includes('読み取れない'), '掌の向きが図から読めない点に触れていない');
+});
