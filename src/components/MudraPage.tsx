@@ -22,7 +22,8 @@ function SourceLinks({ ids, note }: { ids: string[]; note?: string }) {
         return (
           <span key={id}>
             {i > 0 && '・'}
-            {src ? <a href={src.url} target="_blank" rel="noopener noreferrer">{id}</a> : id}
+            {/* 2026-12-21: 印刷書籍だけで確認した出典にはURLが無い。リンクにせず記号のまま出す。 */}
+            {src?.url ? <a href={src.url} target="_blank" rel="noopener noreferrer">{id}</a> : id}
           </span>
         );
       })}
@@ -178,7 +179,12 @@ export function MudraPage({ initialMudraId, initialUse, onStartProgram, onBackHo
                 if (!src) return null;
                 return (
                   <li key={id}>
-                    {id}　<a href={src.url} target="_blank" rel="noopener noreferrer">{src.title}</a>（{src.publisher}）
+                    {id}　
+                    {src.url
+                      ? <a href={src.url} target="_blank" rel="noopener noreferrer">{src.title}</a>
+                      : src.title}
+                    （{src.publisher}）
+                    {src.isbn && <>　ISBN {src.isbn}</>}
                   </li>
                 );
               })}

@@ -2,7 +2,12 @@
 // 文面は資料のまま。「編集注」は公開しない欄なので取り込んでいない。
 // 効用は「資料に記載された伝統的な説明」であり、研究で確かめられた効果ではない（各項目の research を必ず一緒に表示する）。
 
-export interface MudraSource { id: string; publisher: string; title: string; url: string }
+/**
+ * 2026-12-21: url を任意にした。印刷書籍だけで確認した出典（QCIのLevel I公式ガイド、
+ * 『ムドラ全書』）を、URLを作らずにISBNと印刷ページで示すため。url が無いものは
+ * リンクにせず、書名とISBNを文字で出す。
+ */
+export interface MudraSource { id: string; publisher: string; title: string; url?: string; isbn?: string }
 export interface MudraBenefit { text: string; nature: string; sourceIds: string[]; ref: string }
 export interface MudraCaution { text: string; nature: string; sourceIds: string[] }
 export type MudraUse = 'breath' | 'meditation' | 'asana' | 'stage' | 'quiet' | 'stage-traditional' | 'alone';
@@ -126,6 +131,19 @@ export const MUDRA_SOURCES: MudraSource[] = [
     "url": "https://www.heart.org/en/health-topics/heart-attack/warning-signs-of-a-heart-attack"
   },
   {
+    "id": "S19",
+    "publisher": "Quality Council of India（QCI）認証スキーム向け公式ガイドブック",
+    "title": "Certification of Yoga Professionals — Official Guidebook, For Level I (Instructor)",
+    "isbn": "978-81-8323-183-1"
+  },
+  {
+    "id": "S20",
+    "publisher": "ガイアブックス",
+    "title": "ムドラ全書（ジョゼフ・ルペイジ／リリアン・ルペイジ著、小浜杳訳）",
+    "url": "https://www.gaiajapan.co.jp/books/bodywork/yoga_pilates/4556/",
+    "isbn": "978-4-86654-015-3"
+  },
+  {
     "id": "S18",
     "publisher": "National Institute on Deafness and Other Communication Disorders（NIDCD）, NIH",
     "title": "Sudden Deafness",
@@ -143,7 +161,7 @@ export const MUDRAS: Mudra[] = [
       "Gyan Mudra",
       "Gyana Mudra"
     ],
-    "shape": "親指と人差し指の先を合わせ、残りの3指を伸ばし、掌を上に向けて太ももに置く。",
+    "shape": "親指と人差し指の先を軽く合わせて輪を作り、残り3本の指を力まず伸ばしてそろえる。手の甲を太ももに置き、掌を上に向ける。",
     "practice": "楽な座位で親指と人差し指の先を軽く合わせ、残り3指を伸ばす。採用したCYP Brochureでは掌を上にして太ももに置き、腕と肩を緩める。自然な呼吸を観察しながら瞑想に用いる。［S01 p.20、S03 p.47］",
     "benefits": [
       {
@@ -180,7 +198,8 @@ export const MUDRAS: Mudra[] = [
       }
     ],
     "time": "ムドラ単独の分数指定はない。CYPの瞑想では、無理なく続けられる範囲で座ると説明している。［S03 p.47］",
-    "publicDescription": "親指と人差し指を軽く合わせ、呼吸や瞑想へ注意を向ける手の形です。MDNIYの資料では、心の落ち着きと集中を助けるものとして紹介されています。",
+    "publicDescription": "親指と人差し指の先を軽く合わせて輪を作り、残り3本の指を力まず伸ばします。手の甲を太ももに置き、掌を上に向けます。本図鑑では、AYUSHのCommon Yoga Protocolに沿った型を紹介します。",
+    "adoptedForm": "流派・教材によって、名称と掌の向き、指の接触位置が異なる場合があります。",
     "sourceIds": [
       "S01",
       "S02",
@@ -195,37 +214,53 @@ export const MUDRAS: Mudra[] = [
     "nameJa": "チン・ムドラ",
     "nameEn": "Chin Mudra",
     "aliases": [],
-    "shape": "人差し指を曲げて親指の根元に添え、中指・薬指・小指を開く。",
-    "practice": "人差し指を曲げて親指の根元に添え、残り3指を開く。呼吸法や瞑想で用いる。掌の上下や手の置き場所は、採用したMDNIYの用語集では指定されていない。［S02 pp.62・148］",
+    "shape": "親指と人差し指の先を軽く合わせて輪を作り、中指・薬指・小指を力まず伸ばしてそろえる。掌を下に向けて膝や太ももに置く。",
+    "practice": "楽な座位で、親指と人差し指の先を軽く合わせて輪を作る。中指・薬指・小指は力まず伸ばす。掌を下に向けて膝や太ももに置き、指先を強く押し合わせない。採用したQCIのガイドは、ジュニャーナの手形を説明したうえで、同じ手形を掌下にするとチンと呼ぶと記している。［S19 印刷p.177］",
     "benefits": [
       {
-        "text": "座って行う呼吸法・集中・瞑想・マントラに用いる手印。MDNIYは『意識』に関わる手印と定義する。採用箇所には、チン固有の健康効果の記載はない。",
-        "nature": "実践上の役割・伝統的意味",
+        "text": "MDNIYの用語集は、チンを『意識』に関わる手印と定義している。ただしそこでの手の形は人差し指を親指の根元に添える別の型で、本図鑑が採用した図の根拠ではない。採用箇所に、チン固有の健康効果の記載はない。",
+        "nature": "別の資料での定義・採用型とは手の形が異なる",
         "sourceIds": [
           "S02"
         ],
         "ref": "印刷pp.62・148／PDF pp.73・159"
       }
     ],
-    "research": "採用したMDNIYの定義・名称掲載から、手形単独の治療効果は評価できない。別資料のChinと指先の形が異なるため、名称だけで効用を移し替えない。",
+    "research": "今回の変更は、採用する型を資料に合わせてそろえた編集である。QCIの該当ページからも、手形単独の治療効果は評価できない。名称が同じでも資料によって手の形と掌の向きが異なるため、名称だけで効用を移し替えない。",
     "cautions": [
       {
-        "text": "人差し指を無理に曲げず、親指の根元へ軽く添える。",
+        "text": "指先を強く押し合わせず、指や手首を無理のない位置に保つ。",
         "nature": "編集上の実践補足",
         "sourceIds": []
       },
       {
-        "text": "この図鑑は人差し指を親指の根元に添えるMDNIYの型。掌の上下は同定義では指定されていない。",
-        "nature": "原典の定義・採用型の確認",
+        "text": "QCIガイドの該当本文は公開転載で確認し、書名・ISBN・出版の関係を出版社公式カタログで照合した。QCI公式サイトから該当ページを取得したものではない。",
+        "nature": "出典の確認方法",
+        "sourceIds": [
+          "S19"
+        ]
+      },
+      {
+        "text": "図は『ムドラ全書』項目83の図を作画の参考にしている。採用した手形と掌を下に向ける型の根拠はQCIのガイドで、役割が異なる。83は項目番号で、ページ番号ではない。",
+        "nature": "図の作画参考",
+        "sourceIds": [
+          "S20"
+        ]
+      },
+      {
+        "text": "同じ名前で、人差し指を親指の根元に添える型もある（MDNIYの用語集）。MDNIY公式サイト掲載のPOISE誌には、チンを掌上とする用例もある。資料によって手の形と掌の向きが異なる。",
+        "nature": "別型・別用例の確認",
         "sourceIds": [
           "S02"
         ]
       }
     ],
-    "adoptedForm": "このページでは、MDNIYの用語集にある、人差し指を親指の根元へ添える型を紹介しています。指先同士を合わせるチンの型を載せている資料もあり、同じ名前でも手の形が異なります。",
-    "time": "採用したMDNIYの項目には分数・呼吸比率・回数の指定がない。［S02 pp.62・148］",
-    "publicDescription": "人差し指を親指の根元に添える、意識の手印です。MDNIYでは、呼吸法・集中・瞑想などに使う手のムドラとして紹介されています。",
+    "adoptedForm": "本図鑑では、QCIのLevel I公式ガイドに記載された、親指と人差し指の先を合わせて掌を下に向ける型を紹介しています。流派・教材によって、名称と掌の向き、指の接触位置が異なる場合があります。",
+    "time": "採用したQCIの該当ページに、分数・呼吸比率・回数の指定は確認していない。［S19 印刷p.177］",
+    "publicDescription": "親指と人差し指の先を軽く合わせて輪を作り、残り3本の指を力まず伸ばします。掌を下に向けて膝や太ももに置きます。本図鑑では、QCIのLevel I公式ガイドに記載された、掌を下に向ける型を紹介します。",
     "sourceIds": [
+      "S19",
+      "S20",
       "S02"
     ],
     "image": "/mudra/mudra-chin.webp",
