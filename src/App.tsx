@@ -439,6 +439,8 @@ const teacherSections: FormSectionConfig[] = [
       { name: 'profile', label: 'プロフィール', type: 'textarea' },
       // 2026-12-20: 空のまま送られると地図に出す場所が決められず、既定で渋谷に置いていた。必須にする。
       { name: 'activityRegion', label: '活動地域（必須）', type: 'select', options: AREAS, required: true },
+      // 2026-12-22: 都道府県だけでは場所が伝わらない。任意で市区町村を受ける。
+      { name: 'activityCity', label: '市区町村（任意・公開されます）', type: 'text' },
       { name: 'onlineSupport', label: 'オンライン対応', type: 'select', options: ['可能', '不可'] },
       { name: 'schoolAffiliation', label: '所属スクール', type: 'text' },
       // 2026-12-19: 公開するのは「次にどう申し込むか」。個人の電話とメールは公開しない。
@@ -1117,6 +1119,8 @@ function buildTeacherFromForm(values: Record<string, string | string[]>): Teache
     name: asString(values.activityName) || asString(values.name) || '新規先生',
     type: 'teacher',
     area,
+    // 2026-12-22: 任意。入っていれば一覧と詳細に出す。地図の座標は都道府県のまま。
+    city: asString(values.activityCity) || undefined,
     lat: coords.lat,
     lng: coords.lng,
     description: asString(values.profile) || `${area}エリアで活動する新規登録講師。`,

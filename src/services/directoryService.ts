@@ -12,6 +12,7 @@ interface DirectoryRow {
   description: string;
   is_published: boolean;
   verified: boolean;
+  city: string | null;
   target_levels?: string[];
   specialties?: string[];
   formats?: string[];
@@ -56,13 +57,13 @@ const tableByType = {
 } as const;
 
 const fieldsByType = {
-  teacher: 'id, legacy_id, name, area, latitude, longitude, description, target_levels, specialties, formats, certifications, foreign_support_status, languages, language_level, pro_yoga_status, beginner_friendly, website_url, sns_url, booking_url, is_published, verified',
-  school: 'id, legacy_id, name, area, latitude, longitude, description, school_types, programs, strengths, foreign_support_status, languages, international_support_level, pro_yoga_supported, featured, priority_rank, admin_recommended, google_place_id, website_url, sns_url, booking_url, address, is_published, verified',
-  event: 'id, legacy_id, name, area, latitude, longitude, event_date, description, organizer_type, event_types, content_tags, foreign_participant_status, languages, has_interpreter, is_international_event, is_published, verified',
-  club: 'id, legacy_id, name, area, latitude, longitude, description, club_types, activities, foreign_participant_status, languages, international_exchange_available, is_published, verified',
+  teacher: 'id, legacy_id, name, area, latitude, longitude, description, target_levels, specialties, formats, certifications, foreign_support_status, languages, language_level, pro_yoga_status, beginner_friendly, website_url, sns_url, booking_url, is_published, verified, city',
+  school: 'id, legacy_id, name, area, latitude, longitude, description, school_types, programs, strengths, foreign_support_status, languages, international_support_level, pro_yoga_supported, featured, priority_rank, admin_recommended, google_place_id, website_url, sns_url, booking_url, address, is_published, verified, city',
+  event: 'id, legacy_id, name, area, latitude, longitude, event_date, description, organizer_type, event_types, content_tags, foreign_participant_status, languages, has_interpreter, is_international_event, is_published, verified, city',
+  club: 'id, legacy_id, name, area, latitude, longitude, description, club_types, activities, foreign_participant_status, languages, international_exchange_available, is_published, verified, city',
 } as const;
 
-function baseRow(row: DirectoryRow): Pick<SearchItem, 'id' | 'name' | 'area' | 'lat' | 'lng' | 'description' | 'verified'> {
+function baseRow(row: DirectoryRow): Pick<SearchItem, 'id' | 'name' | 'area' | 'lat' | 'lng' | 'description' | 'verified' | 'city'> {
   return {
     id: row.legacy_id,
     name: row.name,
@@ -71,6 +72,7 @@ function baseRow(row: DirectoryRow): Pick<SearchItem, 'id' | 'name' | 'area' | '
     lng: row.longitude,
     description: row.description,
     verified: row.verified ?? false,
+    city: row.city ?? undefined,
   };
 }
 
@@ -207,6 +209,8 @@ function buildListingRow(item: SearchItem, formValues?: Record<string, string | 
     legacy_id: item.id,
     name: item.name,
     area: item.area,
+    // 2026-12-22: 市区町村。任意。都道府県だけでは場所が伝わらない。
+    city: item.city ?? null,
     description: item.description,
     latitude: item.lat,
     longitude: item.lng,
@@ -450,7 +454,7 @@ export async function fetchMyListings(profileId: string): Promise<{ items: MyLis
   const results = await Promise.all(types.map(async (type) => {
     const { data, error } = await supabase!
       .from(tableByType[type])
-      .select('id, name, is_published, verified, created_at')
+      .select('id, name, is_published, verified, city, created_at')
       .eq('profile_id', profileId)
       .order('created_at', { ascending: false });
     return { type, data, error };
