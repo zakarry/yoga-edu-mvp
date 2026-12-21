@@ -136,3 +136,18 @@ test('01は、図と手順が一致した前提で書く', () => {
   const gap = byNo(1).cautions.find((c) => c.nature === '図と手順の差');
   assert.equal(gap, undefined, '図を直したのに差の注記が残っている');
 });
+
+/*
+  2026-12-21: 09ブラフマ。原典（NIT Warangal p.37）は「掌を上に向ける」と明記して
+  いる。掌を上に向ければ前腕が回外し、親指側は必ず外を向く。現行の図は親指側が
+  内（身体側）に見え、本文と矛盾する。図を差し替えるまで、向きを文章で補う。
+  図を直したら、この補足は残したままでよい（読み手の役に立つため）。
+*/
+test('09ブラフマは、掌を上に向けたときの親指側を明記する', () => {
+  const b = byNo(9);
+  assert.ok(b.publicDescription.includes('親指側はそれぞれ外側'), '短い紹介に向きが無い');
+  const note = b.cautions.find((c) => c.text.includes('回外'));
+  assert.ok(note, '向きの補足が無い');
+  assert.ok(note!.text.includes('小指側'), 'どちらが内側で接するかが無い');
+  assert.ok(note!.nature.includes('編集上の補足'), '原典の記述として出してはいけない');
+});
