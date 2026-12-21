@@ -11,9 +11,17 @@
  *
  * 決め方
  *   未ログインの人の記録は、そのまま端末に残す（持ち主なし）。
- *   持ち主なしの記録は、ログインした人のものとして引き継ぐ。
- *   別の人がログインしたら、前の人の記録を消してから始める。
+ *   ログインした人の記録（持ち主が一致）は、そのまま使う。
+ *   それ以外は消してから始める。持ち主の印が無い記録は、本人のものか
+ *   前に使った人のものか区別できないため。
+ *   ただし「ログインして保存」を押した直後だけは引き継ぐ。本人が自分の診断を
+ *   残そうとして押した印（PENDING_SAVE_KEY）があり、24時間以内のときに限る。
  *   ログアウトしたら消す。記録はアカウント側にあるため、端末に残す理由がない。
+ *
+ * 2026-12-22 追記：最初は「持ち主の印が無ければ引き継ぐ」にしていたが、
+ * それでは共有端末で前の人が未ログインのまま残した記録を、次にログインした
+ * 人が引き継いでしまう。実際、修正前からあった記録を新しい利用者が引き継いだ。
+ * 引き継ぐ条件は、本人が押したと分かる印があるときだけに狭める。
  */
 
 /** 端末に置く個人の記録。消すときは全部まとめて消す。 */
@@ -34,6 +42,22 @@ const DEVICE_RECORD_KEYS = [
 
 /** いまの記録が誰のものかを覚えておく鍵。未ログインの人の記録には入れない。 */
 const OWNER_KEY = 'yogai-device-records-owner-v1';
+
+/** 「ログインして保存」を押したときに付く印。App.tsx が書き、ここでは読むだけ。 */
+const HANDOFF_KEY = 'yogai-pending-diagnosis-save-v1';
+
+/** 引き継いでよい印があるか。本人が押してから24時間以内のものだけ認める。 */
+function hasFreshHandoff(store: Storage): boolean {
+  try {
+    const raw = store.getItem(HANDOFF_KEY);
+    if (!raw) return false;
+    const pending = JSON.parse(raw) as { at?: number } | null;
+    if (!pending || typeof pending.at !== 'number') return false;
+    return Date.now() - pending.at <= 24 * 60 * 60 * 1000;
+  } catch {
+    return false;
+  }
+}
 
 const storage = (): Storage | null => {
   try {
@@ -69,10 +93,16 @@ export function claimDeviceRecords(userId: string): boolean {
   if (!store) return false;
   const owner = deviceRecordsOwner();
   if (owner === userId) return false;
-  // 持ち主なし＝その人が未ログインのうちに作った記録。引き継ぐ。
-  if (owner !== null) clearDeviceRecords();
+  /*
+    本人が「ログインして保存」を押した直後だけ、未ログイン中の記録を引き継ぐ。
+    それ以外は消す。持ち主の印が無いだけでは、本人のものか前に使った人のものか
+    区別できない。区別できないものを引き継ぐと、前の人の記録が新しい人の
+    ものになる。
+  */
+  const keep = owner === null && hasFreshHandoff(store);
+  if (!keep) clearDeviceRecords();
   try { store.setItem(OWNER_KEY, userId); } catch { /* 覚えられなくても続ける */ }
-  return owner !== null;
+  return !keep;
 }
 
 /** ログアウト・退会のとき。記録はアカウント側にあるので端末からは消す。 */

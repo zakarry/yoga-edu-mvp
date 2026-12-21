@@ -46,18 +46,32 @@ test('ログアウトで、端末の記録を消す', () => {
   assert.ok(fn.includes('releaseDeviceRecords()'), 'ログアウトで消していない');
 });
 
-test('別の人がログインしたら、前の人の記録を消してから始める', () => {
+test('持ち主が一致しない記録は、消してから始める', () => {
   assert.ok(auth.includes('claimDeviceRecords(session.user.id)'), 'ログイン時に持ち主を確かめていない');
   const claim = mod.slice(mod.indexOf('export function claimDeviceRecords'));
   assert.ok(claim.includes('if (owner === userId) return false;'), '同じ人なら消さない、になっていない');
-  assert.ok(claim.includes('if (owner !== null) clearDeviceRecords();'), '別の人の記録を消していない');
+  assert.ok(claim.includes('if (!keep) clearDeviceRecords();'), '引き継がない場合に消していない');
+  assert.ok(claim.includes('setItem(OWNER_KEY, userId)'), '持ち主を覚えていない');
 });
 
-test('未ログインのうちに作った記録は、引き継ぐ', () => {
-  // 持ち主なし（null）は、その人が未ログインで作ったもの。消さずに引き継ぐ。
+/*
+  2026-12-22: 最初は「持ち主の印が無ければ引き継ぐ」にしていた。それでは共有端末で
+  前の人が未ログインのまま残した記録を、次にログインした人が引き継いでしまう。
+  実際、修正前からあった記録を新しい利用者が引き継いだ。引き継ぐのは、本人が
+  「ログインして保存」を押したと分かる印があるときだけ。
+*/
+test('持ち主の印が無いだけでは、引き継がない', () => {
   const claim = mod.slice(mod.indexOf('export function claimDeviceRecords'));
-  assert.ok(/owner !== null/.test(claim), '持ち主なしを別扱いしていない');
-  assert.ok(claim.includes('setItem(OWNER_KEY, userId)'), '持ち主を覚えていない');
+  assert.ok(claim.includes('hasFreshHandoff(store)'), '押した印を見ていない');
+  assert.ok(!/owner !== null\) clearDeviceRecords/.test(claim), '印が無いだけで引き継ぐ古い規則が残っている');
+});
+
+test('引き継ぎの印は、本人が押したもので、24時間以内に限る', () => {
+  const fn = mod.slice(mod.indexOf('function hasFreshHandoff'), mod.indexOf('export function clearDeviceRecords'));
+  assert.ok(fn.includes("'yogai-pending-diagnosis-save-v1'") || mod.includes("HANDOFF_KEY = 'yogai-pending-diagnosis-save-v1'"),
+    '「ログインして保存」の印を見ていない');
+  assert.ok(fn.includes('24 * 60 * 60 * 1000'), '古い印を認めてしまう');
+  assert.ok(fn.includes("typeof pending.at !== 'number'"), '壊れた印を弾いていない');
 });
 
 test('人が変わったら、画面も読み直す', () => {
