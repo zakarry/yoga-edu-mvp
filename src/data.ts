@@ -81,6 +81,20 @@ export interface EventItem {
   languages: string[];
   hasInterpreter: boolean;
   isInternationalEvent: boolean;
+  /**
+   * 2026-12-23: 入力されていたのに画面に出ていなかった項目。
+   * 詳細画面が「詳細情報は掲載準備中」を固定で出していたので、
+   * 主催者が時刻も会場も参加費も申込URLも入れたのに、誰も申し込めなかった。
+   * 列はまだ無いので、payload の入力値から読む（第4段階Bで列にする）。
+   */
+  startTime?: string;
+  endTime?: string;
+  place?: string;
+  price?: string;
+  capacity?: string;
+  applyUrl?: string;
+  organizer?: string;
+  speakers?: string;
 }
 
 export interface Club {
@@ -156,7 +170,7 @@ export const schools: School[] = [
 ];
 
 export const events: EventItem[] = [
-  { isDemo: true, id: 'e1', name: '初心者のための朝ヨガ体験会', type: 'event', area: '渋谷', lat: 35.6612, lng: 139.6993, date: '2026-06-12', description: '週末の朝に気軽に参加しやすい、初心者歓迎の1DAY体験会です。初めてでも安心のやさしい流れで、呼吸を整えながら気持ちよく一日をスタートできます。', organizerType: 'スクール', eventTypes: ['体験会', '通常レッスン'], contentTags: ['リラックス', '睡眠', '呼吸法'], foreignParticipantStatus: '可能', languages: ['日本語', '英語'], hasInterpreter: false, isInternationalEvent: false },
+  { isDemo: true, id: 'e1', name: '初心者のための朝ヨガ体験会', type: 'event', area: '渋谷', lat: 35.6612, lng: 139.6993, date: '2026-06-12', description: '週末の朝に気軽に参加しやすい、初心者歓迎の1DAY体験会です。初めてでも安心のやさしい流れで、呼吸を整えながら気持ちよく一日をスタートできます。', organizerType: 'スクール', eventTypes: ['体験会', '通常レッスン'], contentTags: ['リラックス', '睡眠', '呼吸法'], foreignParticipantStatus: '可能', languages: ['日本語', '英語'], hasInterpreter: false, isInternationalEvent: false , startTime: '09:30', endTime: '11:00', place: '渋谷区文化総合センター 3階 スタジオA', price: '2,000円（当日払い）', capacity: '20', applyUrl: 'https://example.com/apply', organizer: 'Yoga AI 事務局', speakers: '大橋 一陽' },
   { isDemo: true, id: 'e2', name: 'プロYoga検定説明会', type: 'event', area: '銀座', lat: 35.672, lng: 139.7648, date: '2026-06-18', description: 'これから資格取得やプロYoga対応に興味がある方にぴったりの説明イベントです。初めてでも安心して参加でき、学びの流れをその場でイメージしやすい内容です。', organizerType: '連盟', eventTypes: ['講座', 'プロYoga説明会'], contentTags: ['資格対策', 'プロYoga', 'ヨガ哲学'], foreignParticipantStatus: '一部可能', languages: ['日本語', '英語'], hasInterpreter: true, isInternationalEvent: true },
   { isDemo: true, id: 'e3', name: '英語対応リラックスヨガワークショップ', type: 'event', area: '表参道', lat: 35.6658, lng: 139.7107, date: '2026-06-20', description: '英語対応・外国人対応ありで、国際交流も楽しめる明るいワークショップです。1DAY参加で気軽に体験でき、初めてでも安心してリラックスヨガに触れられます。', organizerType: '国際連携団体', eventTypes: ['ワークショップ', '国際イベント'], contentTags: ['呼吸法', '瞑想', '国際交流'], foreignParticipantStatus: '可能', languages: ['日本語', '英語', 'イタリア語'], hasInterpreter: true, isInternationalEvent: true },
   { isDemo: true, id: 'e4', name: '姿勢改善フローヨガ1DAY体験', type: 'event', area: '新宿', lat: 35.6892, lng: 139.6997, date: '2026-06-22', description: '体をしっかり動かしたい方におすすめの1DAY体験イベントです。初心者歓迎で、姿勢改善をテーマにしながらも楽しく参加しやすい空気感を大切にしています。', organizerType: '先生', eventTypes: ['体験会', '通常レッスン'], contentTags: ['運動系', 'ダイエット', '姿勢改善'], foreignParticipantStatus: '一部可能', languages: ['日本語', '英語'], hasInterpreter: false, isInternationalEvent: false },

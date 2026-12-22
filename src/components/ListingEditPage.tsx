@@ -97,6 +97,7 @@ export function ListingEditPage({ type, id, sections, build, onDone, onBack }: P
         title={`${TYPE_LABEL[type]}の掲載を直す`}
         subtitle="登録したときの内容が入っています。直したいところだけ書き換えて保存してください。公開するかどうかは、ここでは変わりません。"
         sections={sections}
+        listingType={type}
         initialValues={values ?? undefined}
         submitLabel={state === 'saving' ? '保存しています…' : '保存する'}
         onSubmit={(next) => { void save(next); }}

@@ -62,8 +62,10 @@ test('保存できなかった理由を、送信ボタンのそばに出す', ()
 });
 
 test('運営への連絡メールは、空のまま送れない', () => {
+  // 2026-12-23: イベントとクラブにも足した。それまで運営用の連絡先欄が無く、
+  //   クラブの「連絡先」は送信した時点で消えていた（どこにも保存していなかった）。
   const required = (appSrc.match(/name: 'contactEmail'[^}]*required: true/g) ?? []).length;
-  assert.equal(required, 2, '先生とスクールの両方');
+  assert.equal(required, 4, '先生・スクール・イベント・クラブ');
   assert.match(regForm, /type=\{field\.type === 'number'[\s\S]{0,200}required=\{field\.required\}/);
 });
 

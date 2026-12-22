@@ -48,6 +48,15 @@ interface DirectoryRow {
   club_types?: string[];
   activities?: string[];
   international_exchange_available?: boolean;
+  /** 2026-12-23: イベントの入力値から名前を付けて読む分（列ではない）。 */
+  start_time?: string | null;
+  end_time?: string | null;
+  place?: string | null;
+  price?: string | null;
+  capacity?: string | null;
+  apply_url?: string | null;
+  organizer?: string | null;
+  speakers?: string | null;
 }
 
 const tableByType = {
@@ -60,7 +69,9 @@ const tableByType = {
 const fieldsByType = {
   teacher: 'id, legacy_id, name, area, latitude, longitude, description, target_levels, specialties, formats, certifications, foreign_support_status, languages, language_level, pro_yoga_status, beginner_friendly, website_url, sns_url, booking_url, is_published, verified, city',
   school: 'id, legacy_id, name, area, latitude, longitude, description, school_types, programs, strengths, foreign_support_status, languages, international_support_level, pro_yoga_supported, featured, priority_rank, admin_recommended, google_place_id, website_url, sns_url, booking_url, address, is_published, verified, city',
-  event: 'id, legacy_id, name, area, latitude, longitude, event_date, description, organizer_type, event_types, content_tags, foreign_participant_status, languages, has_interpreter, is_international_event, is_published, verified, city',
+  // 2026-12-23: 入力値のうち、詳細画面に出す分だけ名前を付けて読む。
+  //   payload をまるごと配ると、将来入った値まで公開されてしまう。
+  event: 'id, legacy_id, name, area, latitude, longitude, event_date, description, organizer_type, event_types, content_tags, foreign_participant_status, languages, has_interpreter, is_international_event, is_published, verified, city, start_time:payload->formValues->>startTime, end_time:payload->formValues->>endTime, place:payload->formValues->>place, price:payload->formValues->>price, capacity:payload->formValues->>capacity, apply_url:payload->formValues->>applyUrl, organizer:payload->formValues->>organizer, speakers:payload->formValues->>speakers',
   club: 'id, legacy_id, name, area, latitude, longitude, description, club_types, activities, foreign_participant_status, languages, international_exchange_available, is_published, verified, city',
 } as const;
 
@@ -128,6 +139,14 @@ function adaptEvent(row: DirectoryRow): EventItem {
     languages: row.languages ?? [],
     hasInterpreter: row.has_interpreter ?? false,
     isInternationalEvent: row.is_international_event ?? false,
+    startTime: row.start_time ?? undefined,
+    endTime: row.end_time ?? undefined,
+    place: row.place ?? undefined,
+    price: row.price ?? undefined,
+    capacity: row.capacity ?? undefined,
+    applyUrl: row.apply_url ?? undefined,
+    organizer: row.organizer ?? undefined,
+    speakers: row.speakers ?? undefined,
   };
 }
 

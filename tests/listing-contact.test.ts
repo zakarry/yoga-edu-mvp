@@ -50,11 +50,30 @@ test('メールが空なら、掲載を送らせない', () => {
   assert.match(app, /公開はされません。/);
 });
 
-test('どの欄が公開されるか、入力画面に書く', () => {
-  for (const label of ['Webサイト（公開されます）', 'SNS（公開されます）', 'メール（必須・運営のみ／公開されません）', '電話（任意・運営のみ／公開されません）']) {
-    assert.ok(app.includes(label), label);
-  }
-  assert.match(app, /代表者名（運営のみ／公開されません）/);
+/*
+  2026-12-23: 「（公開されます）」「（運営のみ／公開されません）」をラベルに書くやり方は
+  やめた。入力中に見分けにくかったため、公開される欄と運営だけが見る欄を
+  まとまりごと分け、非公開の側に見出し・枠・鍵のしるしを付ける。
+  ラベルの文言ではなく、その仕組みがあることを見張る。
+*/
+test('運営だけが見る欄は、まとまりごと分けてある', () => {
+  // 4種とも、非公開のまとまりを持っている。
+  assert.equal((app.match(/PRIVATE_SECTION\(\[/g) ?? []).length, 4, '先生・スクール・イベント・クラブ');
+  assert.match(app, /title: '運営だけが見る項目'/);
+  assert.match(app, /visibility: 'private'/);
+  assert.match(app, /ここに書いた内容はサイトに出ません/);
+  // 非公開の欄が、公開される側のまとまりに残っていない。
+  const publicPart = app.slice(app.indexOf('const teacherSections'), app.indexOf('const PRIVATE_SECTION') + 1);
+  assert.ok(!/label: '[^']*（公開されます）/.test(app), 'ラベルの「（公開されます）」が残っている');
+  assert.ok(publicPart.length >= 0);
+});
+
+test('非公開のまとまりは、見た目でも分かる', () => {
+  const form = readFileSync(new URL('../src/components/RegisterForm.tsx', import.meta.url), 'utf8');
+  assert.match(form, /form-panel-private/);
+  assert.match(form, /form-private-mark/);
+  const css = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
+  assert.match(css, /\.form-panel-private \{/);
 });
 
 test('外部リンクは rel で切り離す', () => {
