@@ -481,6 +481,8 @@ const teacherSections: FormSectionConfig[] = [
       { name: 'privateActivity', label: '個人活動の有無', type: 'select', options: ['あり', 'なし'] },
       { name: 'experienceYears', label: '指導歴', type: 'text', placeholder: '例: 8年' },
       { name: 'monthlyLessons', label: '月間レッスン数', type: 'number' },
+      // 2026-12-23: 受付状況。既定は空（選ばなければ保存側で「要相談」になる）。
+      { name: 'acceptingStatus', label: '新しい生徒の受付状況', type: 'select', options: ['受付中', '要相談', '募集していない'] },
     ],
   },
   {
@@ -523,6 +525,8 @@ const schoolSections: FormSectionConfig[] = [
       { name: 'website', label: 'Webサイト', type: 'url' },
       { name: 'sns', label: 'SNS', type: 'url' },
       { name: 'bookingUrl', label: '予約・問い合わせページ／公式LINE', type: 'url' },
+      // 2026-12-23: 受付状況。既定は空（選ばなければ保存側で「要相談」になる）。
+      { name: 'acceptingStatus', label: '新しい生徒の受付状況', type: 'select', options: ['受付中', '要相談', '募集していない'] },
       { name: 'description', label: '紹介文', type: 'textarea' },
     ],
   },
@@ -600,6 +604,12 @@ const clubSections: FormSectionConfig[] = [
     fields: [
       { name: 'name', label: 'クラブ名', type: 'text' },
       { name: 'area', label: '活動地域', type: 'select', options: AREAS.filter((area) => area !== 'オンライン') },
+      // 2026-12-23: クラブには公開の連絡の入口が無く、見た人が連絡できなかった。
+      { name: 'websiteUrl', label: 'Webサイト', type: 'url' },
+      { name: 'snsUrl', label: 'SNS', type: 'url' },
+      { name: 'bookingUrl', label: '参加申込・問い合わせページ／公式LINE', type: 'url' },
+      // 2026-12-23: 受付状況。既定は空（選ばなければ保存側で「要相談」になる）。
+      { name: 'acceptingStatus', label: '新しい参加者の受付状況', type: 'select', options: ['受付中', '要相談', '募集していない'] },
       { name: 'description', label: '紹介文', type: 'textarea' },
     ],
   },
@@ -1176,6 +1186,7 @@ function buildTeacherFromForm(values: Record<string, string | string[]>): Teache
     languageLevel: asString(values.languageLevel) || '日常会話レベル',
     proYogaStatus: asString(values.proYogaStatus) || '未取得',
     websiteUrl: asString(values.websiteUrl) || undefined,
+    acceptingStatus: (asString(values.acceptingStatus) as '受付中' | '要相談' | '募集していない') || undefined,
     snsUrl: asString(values.snsUrl) || undefined,
     bookingUrl: asString(values.bookingUrl) || undefined,
   };
@@ -1211,6 +1222,7 @@ function buildSchoolFromForm(values: Record<string, string | string[]>): School 
     proYogaSupported: asArray(values.programs).includes('プロYoga対策') || asArray(values.strengths).includes('インド政府公認プロYoga対応'),
     address: asString(values.address) || undefined,
     websiteUrl: asString(values.website) || undefined,
+    acceptingStatus: (asString(values.acceptingStatus) as '受付中' | '要相談' | '募集していない') || undefined,
     snsUrl: asString(values.sns) || undefined,
     bookingUrl: asString(values.bookingUrl) || undefined,
     featured: false,
@@ -1257,6 +1269,10 @@ function buildClubFromForm(values: Record<string, string | string[]>): Club {
     foreignParticipantStatus: (asString(values.foreignParticipantStatus) as Club['foreignParticipantStatus']) || '不可',
     languages: ['日本語', ...asArray(values.languages)],
     internationalExchangeAvailable: asString(values.internationalExchange) === '可能',
+    websiteUrl: asString(values.websiteUrl) || undefined,
+    snsUrl: asString(values.snsUrl) || undefined,
+    bookingUrl: asString(values.bookingUrl) || undefined,
+    acceptingStatus: (asString(values.acceptingStatus) as '受付中' | '要相談' | '募集していない') || undefined,
   };
 }
 
@@ -3178,7 +3194,7 @@ export default function App() {
           <p>{detailItem.description}</p>
           {/* 2026-12-19: 公開する連絡の入口。無い掲載には出さない。rel で外部サイトを切り離す。 */}
           {(() => {
-            const links = detailItem.type === 'teacher' || detailItem.type === 'school'
+            const links = detailItem.type === 'teacher' || detailItem.type === 'school' || detailItem.type === 'club'
               ? [
                   { label: '予約・問い合わせ', url: detailItem.bookingUrl },
                   { label: 'Webサイト', url: detailItem.websiteUrl },
@@ -3205,6 +3221,10 @@ export default function App() {
           })()}
           <div className="detail-grid">
             <div><strong>地域</strong><span>{detailItem.area}</span></div>
+            {/* 2026-12-23: 連絡してよいのか分かるように。イベントは開催日で決まるので出さない。 */}
+            {detailItem.type !== 'event' && (
+              <div><strong>受付状況</strong><span>{detailItem.acceptingStatus ?? '要相談'}</span></div>
+            )}
             {detailItem.type === 'school' && detailItem.address && <div><strong>所在地</strong><span>{detailItem.address}</span></div>}
             <div><strong>対応言語</strong><span>{detailItem.languages.length > 0 ? detailItem.languages.join(' / ') : '未登録'}</span></div>
             <div><strong>タグ</strong><span>{(() => { const tags = getItemTags(detailItem).slice(0, 8); return tags.length > 0 ? tags.join(' / ') : '未登録'; })()}</span></div>
