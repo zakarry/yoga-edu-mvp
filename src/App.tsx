@@ -30,6 +30,7 @@ const ProYogaPage = lazy(() => import('./components/ProYogaPage').then((m) => ({
 const ProDrillPage = lazy(() => import('./ProDrillPage').then((m) => ({ default: m.ProDrillPage })));
 const DiagnosisV2Page = lazy(() => import('./DiagnosisV2Page'));
 const SacredSitesPage = lazy(() => import('./components/SacredSitesPage').then((m) => ({ default: m.SacredSitesPage })));
+const SacredArticlePage = lazy(() => import('./components/SacredArticlePage').then((m) => ({ default: m.SacredArticlePage })));
 const LearnHubPage = lazy(() => import('./components/LearnHubPage').then((m) => ({ default: m.LearnHubPage })));
 const BreathworkDictionaryPage = lazy(() => import('./components/BreathworkDictionaryPage').then((m) => ({ default: m.BreathworkDictionaryPage })));
 const DictionaryGate = lazy(() => import('./components/DictionaryGate').then((m) => ({ default: m.DictionaryGate })));
@@ -101,7 +102,19 @@ function PageLoading() {
   return <div className="page-loading" role="status" aria-live="polite">読み込み中…</div>;
 }
 
-type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'listing-moderation' | 'listing-edit' | 'withdraw' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga' | 'today-practice' | 'practice-pick-asana' | 'practice-pick-breath' | 'single-asana' | 'mudra' | 'bandha' | 'toe-yoga';
+type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'listing-moderation' | 'listing-edit' | 'withdraw' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'sacred-nishinoomote' | 'sacred-skytree' | 'sacred-kudaka' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga' | 'today-practice' | 'practice-pick-asana' | 'practice-pick-breath' | 'single-asana' | 'mudra' | 'bandha' | 'toe-yoga';
+
+// 日本の聖地3か所。原稿のid ↔ 画面。URLは /sacred/<id>（pageMeta と ENTRY_PAGE_MAP が対応）。
+const SACRED_PLACE_PAGE: Record<string, PageKey> = {
+  nishinoomote: 'sacred-nishinoomote',
+  'tokyo-skytree': 'sacred-skytree',
+  'kudaka-island': 'sacred-kudaka',
+};
+const SACRED_ARTICLE_PAGES: Partial<Record<PageKey, string>> = {
+  'sacred-nishinoomote': 'nishinoomote',
+  'sacred-skytree': 'tokyo-skytree',
+  'sacred-kudaka': 'kudaka-island',
+};
 
 type FilterType = SearchItem['type'] | 'all';
 
@@ -1368,6 +1381,10 @@ export default function App() {
     learn: 'learn',
     diagnosis: 'diagnosis',
     sacred: 'sacred-sites',
+    // 日本の聖地3か所の詳細記事。/sacred/<id> のパス型URLで直接開ける。
+    'sacred/nishinoomote': 'sacred-nishinoomote',
+    'sacred/tokyo-skytree': 'sacred-skytree',
+    'sacred/kudaka-island': 'sacred-kudaka',
     'surya-namaskar': 'surya-namaskar',
     sports: 'sports-yoga',
     mudra: 'mudra',
@@ -2519,7 +2536,19 @@ export default function App() {
             onBack={() => moveTo('learn')}
           />
         )}
-        {page === 'sacred-sites' && <SacredSitesPage onBackHome={() => moveTo('home')} />}
+        {page === 'sacred-sites' && (
+          <SacredSitesPage
+            onBackHome={() => moveTo('home')}
+            onOpenPlace={(placeId) => moveTo(SACRED_PLACE_PAGE[placeId] ?? 'sacred-sites')}
+          />
+        )}
+        {SACRED_ARTICLE_PAGES[page] && (
+          <SacredArticlePage
+            placeId={SACRED_ARTICLE_PAGES[page] as string}
+            onBackToList={() => moveTo('sacred-sites')}
+            onBackHome={() => moveTo('home')}
+          />
+        )}
         {page === 'ai-teacher' && (
           <MyAITeacherPage
             onBackHome={() => moveTo('home')}

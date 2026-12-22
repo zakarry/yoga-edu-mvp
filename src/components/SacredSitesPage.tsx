@@ -1,4 +1,6 @@
 import { TopBackLink } from './TopBackLink';
+import { SACRED_PAGE_COPY, SACRED_PLACES, type SacredPlace } from '../data/sacredPlaces';
+import { SACRED_IMAGES } from '../data/sacredImages';
 
 type SiteData = {
   name: string;
@@ -9,43 +11,6 @@ type SiteData = {
   credit: string;
   creditUrl: string;
 };
-
-const japanSites: SiteData[] = [
-  {
-    name: '西之表市',
-    region: '鹿児島・種子島',
-    description:
-      '鉄砲伝来の地として知られる歴史性を持ち、日本が外の文化や技術と出会った象徴的な土地です。海と風を感じる環境の中で、歴史と新しい学びの交差点としてヨガ文化の文脈を重ねやすい場所として紹介しています。',
-    image:
-      'https://commons.wikimedia.org/wiki/Special:FilePath/%E6%B5%A6%E7%94%B0%E6%B5%B7%E6%B0%B4%E6%B5%B4%E5%A0%B4_(9739915363).jpg?width=960',
-    imageAlt: '鹿児島県西之表市の浦田海水浴場の風景',
-    credit: '浦田海水浴場 / over hilowsee / CC BY-SA 2.0',
-    creditUrl:
-      'https://commons.wikimedia.org/wiki/File:%E6%B5%A6%E7%94%B0%E6%B5%B7%E6%B0%B4%E6%B5%B4%E5%A0%B4_(9739915363).jpg',
-  },
-  {
-    name: '東京スカイツリー',
-    region: '東京都',
-    description:
-      '高さ634mを誇る世界最大級の電波塔で、東京のシンボルとして親しまれています。展望デッキからは街並みが一望でき、現代的なランドマークとして都市型ヨガやウェルネスの発信拠点としても親しみやすい存在です。',
-    image:
-      'https://images.pexels.com/photos/20378132/pexels-photo-20378132.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
-    imageAlt: '青空を背景にそびえ立つ東京スカイツリーの空撮',
-    credit: 'Photo: Rin Gakusho / Pexels',
-    creditUrl: 'https://www.pexels.com/photo/20378132/',
-  },
-  {
-    name: '久高島',
-    region: '沖縄県南城市',
-    description:
-      '久高島は、琉球の創世神アマミキヨが最初に降り立ったと伝わる「神の島」。琉球王国時代から祈りの場とされ、現在も島の祭祀や年中行事が受け継がれています。クボー御嶽など立ち入りのできない聖域もあり、訪れる際は島の暮らしと信仰を尊重することが大切です。',
-    image:
-      'https://commons.wikimedia.org/wiki/Special:FilePath/Kudakajimacoast-dec2012.jpg?width=960',
-    imageAlt: '沖縄県久高島の海岸線の風景',
-    credit: 'Kudakajimacoast-dec2012 / Nesnad / CC BY-SA 3.0',
-    creditUrl: 'https://commons.wikimedia.org/wiki/File:Kudakajimacoast-dec2012.jpg',
-  },
-];
 
 const worldSites: SiteData[] = [
   {
@@ -94,16 +59,21 @@ const worldSites: SiteData[] = [
   },
 ];
 
-function SacredSiteCard({
-  name,
-  region,
-  description,
+function SacredSiteFrame({
   image,
   imageAlt,
   credit,
   creditUrl,
-  featured = false,
-}: SiteData & { featured?: boolean }) {
+  featured,
+  children,
+}: {
+  image: string;
+  imageAlt: string;
+  credit: string;
+  creditUrl: string;
+  featured: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <article className={featured ? 'sacred-site-card featured-japan-site' : 'sacred-site-card'}>
       <div className="sacred-site-image">
@@ -117,37 +87,73 @@ function SacredSiteCard({
           {credit}
         </a>
       </div>
-      <div className="sacred-site-copy">
-        {featured && <span className="sacred-site-badge">注目の日本の聖地</span>}
-        <h3>{name}</h3>
-        <p className="sacred-site-region">{region}</p>
-        <p>{description}</p>
-        <div className="sacred-site-actions">
-          <button type="button" className="secondary-button sacred-site-link" disabled>
-            詳しく見る
-          </button>
-          <span className="sacred-site-future-note">詳細ページ準備中</span>
-        </div>
-      </div>
+      <div className="sacred-site-copy">{children}</div>
     </article>
   );
 }
 
-export function SacredSitesPage({ onBackHome }: { onBackHome: () => void }) {
+/** 日本3件。原稿のカード文を出し、「詳しく見る」で詳細記事へ進む。 */
+function JapanSiteCard({ place, onOpen }: { place: SacredPlace; onOpen: () => void }) {
+  const image = SACRED_IMAGES[place.id];
+  return (
+    <SacredSiteFrame
+      image={image.src}
+      imageAlt={image.alt}
+      credit={image.credit}
+      creditUrl={image.creditUrl}
+      featured
+    >
+      <span className="sacred-site-badge">{place.card.badge}</span>
+      <h3>{place.card.name}</h3>
+      <p className="sacred-site-region">{place.card.region}</p>
+      <p>{place.card.summary}</p>
+      <div className="sacred-site-actions">
+        <button type="button" className="secondary-button sacred-site-link" onClick={onOpen}>
+          {place.card.actionLabel}
+        </button>
+      </div>
+    </SacredSiteFrame>
+  );
+}
+
+/** 海外4件。詳細記事はまだ用意していないので、これまでどおり準備中のまま。 */
+function WorldSiteCard(site: SiteData) {
+  return (
+    <SacredSiteFrame
+      image={site.image}
+      imageAlt={site.imageAlt}
+      credit={site.credit}
+      creditUrl={site.creditUrl}
+      featured={false}
+    >
+      <h3>{site.name}</h3>
+      <p className="sacred-site-region">{site.region}</p>
+      <p>{site.description}</p>
+      <div className="sacred-site-actions">
+        <button type="button" className="secondary-button sacred-site-link" disabled>
+          詳しく見る
+        </button>
+        <span className="sacred-site-future-note">詳細ページ準備中</span>
+      </div>
+    </SacredSiteFrame>
+  );
+}
+
+export function SacredSitesPage({
+  onBackHome,
+  onOpenPlace,
+}: {
+  onBackHome: () => void;
+  onOpenPlace: (placeId: string) => void;
+}) {
   return (
     <div className="page-shell sacred-sites-page">
       <section className="hero-panel sacred-sites-hero">
         <div>
           <TopBackLink onBackHome={onBackHome} />
           <span className="eyebrow">Yoga Culture</span>
-          <h2>ヨガの聖地と文化</h2>
-          <p>
-            日本の中でヨガ文化の文脈を感じられる場所と、世界で広く知られるヨガ・瞑想・ウェルネス文化の拠点を、文化的な文脈とともに一覧で紹介するページです。
-          </p>
-        </div>
-        <div className="status-card gold-accent sacred-sites-summary">
-          <strong>将来拡張を見据えた紹介ページ</strong>
-          <p>各カードは今後、詳細記事や特集ページへ遷移できる構成を想定しています。現時点では一覧UIのみの実装です。</p>
+          <h2>{SACRED_PAGE_COPY.title}</h2>
+          <p>{SACRED_PAGE_COPY.intro}</p>
         </div>
       </section>
 
@@ -155,13 +161,13 @@ export function SacredSitesPage({ onBackHome }: { onBackHome: () => void }) {
         <div className="section-inline-header tight sacred-section-header">
           <div>
             <span className="result-step-badge gold">SECTION 1</span>
-            <h3>日本のヨガの聖地</h3>
-            <p className="result-section-copy">日本ならではの自然・都市・歴史・精神文化の文脈を感じられる場所を、少し強調したトーンで紹介します。</p>
+            <h3>{SACRED_PAGE_COPY.japanHeading}</h3>
+            <p className="result-section-copy">{SACRED_PAGE_COPY.japanIntro}</p>
           </div>
         </div>
         <div className="sacred-site-grid featured-grid">
-          {japanSites.map((site) => (
-            <SacredSiteCard key={site.name} {...site} featured />
+          {SACRED_PLACES.map((place) => (
+            <JapanSiteCard key={place.id} place={place} onOpen={() => onOpenPlace(place.id)} />
           ))}
         </div>
       </section>
@@ -176,7 +182,7 @@ export function SacredSitesPage({ onBackHome }: { onBackHome: () => void }) {
         </div>
         <div className="sacred-site-grid">
           {worldSites.map((site) => (
-            <SacredSiteCard key={site.name} {...site} />
+            <WorldSiteCard key={site.name} {...site} />
           ))}
         </div>
       </section>

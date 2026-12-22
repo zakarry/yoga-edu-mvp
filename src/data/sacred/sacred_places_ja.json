@@ -1,0 +1,662 @@
+{
+  "schemaVersion": "1.0.0",
+  "language": "ja",
+  "checkedAt": "2026-12-22",
+  "pageCopy": {
+    "title": "ヨガの聖地と文化",
+    "intro": "日本のヨガの聖地と、世界のヨガ・瞑想文化の拠点を紹介します。その土地の自然や歴史、人々の活動を知り、ヨガが暮らしや文化とどのように結びついてきたのかをたどります。",
+    "japanHeading": "日本のヨガの聖地",
+    "japanIntro": "全日本ヨガ連盟が「ヨガの聖地」に認定した3か所。認定の経緯や各地で紹介されてきた取り組みを、詳細記事でお伝えします。",
+    "sourceIds": [
+      "NS_CITY_CERT",
+      "ST_OFFICIAL_CURRENT",
+      "KD_FED_CERT"
+    ]
+  },
+  "places": [
+    {
+      "id": "nishinoomote",
+      "name": "種子島・西之表市",
+      "subtitle": "自然と暮らしをヨガでつなぐまち",
+      "summary": "鹿児島県・種子島の西之表市は、2020年、全日本ヨガ連盟から全国の自治体で初めて「ヨガの聖地」に認定されました。海、朝日、夕日、森という異なる風景に、市民が日常的にヨガに親しむ活動が重なっています。地域ヨガ、滞在型観光づくり、海岸清掃を伴う催しを通じ、暮らす人と訪れる人をつなぐ取り組みが続いています。",
+      "recognition": {
+        "date": "2020-06-01",
+        "authority": "一般社団法人全日本ヨガ連盟",
+        "scope": "西之表市（全国の自治体として初めての認定）",
+        "sourceIds": [
+          "NS_CITY_CERT"
+        ]
+      },
+      "sections": [
+        {
+          "id": "recognition-background",
+          "heading": "自然・文化・歴史と、人々の実践が認められたまち",
+          "paragraphs": [
+            {
+              "text": "西之表市が「ヨガの聖地」に認定されたのは、2020年6月1日です。市の発表では、種子島に受け継がれてきた自然・文化・歴史と、地域おこし協力隊を中心にヨガを広めてきた活動が、総合的に評価されたと説明されています。",
+              "sourceIds": [
+                "NS_CITY_CERT"
+              ]
+            },
+            {
+              "text": "認定当時のニッポン放送の取材では、静かに過ごせる環境や地域文化の価値に加え、人々がヨガを暮らしに取り入れていることも判断の背景として紹介されました。西之表市の歩みは、その土地の風景と、人々の実践を結びつけた地域づくりとして読むことができます。",
+              "sourceIds": [
+                "NS_RADIO_2020"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "community-origins",
+          "heading": "住民の声から広がったヨガ",
+          "paragraphs": [
+            {
+              "text": "普及活動を担った一人が、当時の地域おこし協力隊員・川越れい子氏です。2020年7月20日のニッポン放送のインタビューでは、インド政府公認プロフェッショナルヨガ検定レベル1の資格を持つ指導者として紹介されています。",
+              "sourceIds": [
+                "NS_RADIO_2020"
+              ]
+            },
+            {
+              "text": "川越氏は、協力隊として宇宙食の開発などに取り組む中で、地域からヨガを求める声が多く寄せられたと語っています。その声に応え、市民が自分の心身に目を向け、日々のセルフケアを考えるきっかけをつくってきました。地域にヨガを伝える人と、参加を望む住民との関わりが、認定に至る活動を支えていたことが分かります。",
+              "sourceIds": [
+                "NS_RADIO_2020"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "four-landscapes",
+          "heading": "海・朝日・夕日・森に向き合う4か所",
+          "paragraphs": [
+            {
+              "text": "最初の認定スポットは、浦田海水浴場、天女ヶ倉、サンセットラインの3か所でした。2025年には国上太田地区のヘゴ自生群落が加わり、4か所になりました。海辺から高台、森へと異なる景観に触れられることが、西之表市の聖地の特徴です。",
+              "sourceIds": [
+                "NS_CITY_2024",
+                "NS_CITY_2025"
+              ]
+            },
+            {
+              "text": "追加認定の年には、認定5周年を記念する講演とヨガレッスンも市民会館で行われました。場所の魅力を伝えることと、市民がヨガについて学ぶ機会をつくることが、同じ節目に組み合わされています。",
+              "sourceIds": [
+                "NS_CITY_2025"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "city-partnership",
+          "heading": "市と連盟の協定で、暮らしと地域づくりへ",
+          "paragraphs": [
+            {
+              "text": "2021年3月22日、西之表市と全日本ヨガ連盟は、聖地を生かした地域活性化の連携協定を締結しました。住民へのヨガの普及、地域資源の活用、ウェルネスツーリズム、ほかのヨガの聖地との連携を進める枠組みです。",
+              "sourceIds": [
+                "NS_CITY_AGREEMENT_2021"
+              ]
+            },
+            {
+              "text": "当時の市広報には、自宅で取り組める体操や呼吸法、椅子に座って行うヨガを収録したDVDの無料配布も掲載されています。島の外へ魅力を発信するとともに、市民が身近な場所でヨガに触れられる機会も整えられていました。",
+              "sourceIds": [
+                "NS_CITY_AGREEMENT_2021"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "wellness-tourism",
+          "heading": "ヨガをきっかけに、島で過ごす旅をつくる",
+          "paragraphs": [
+            {
+              "text": "市経済観光課は2021年3月、文化・風習・自然・食・温泉などをウェルネスの視点で整理し、10の滞在型プログラムを造成したと発表しました。少人数や屋外での体験を取り入れ、モニターツアーで検証する事業で、観光庁の「あたらしいツーリズム」の一環とされています。",
+              "sourceIds": [
+                "NS_ATPRESS_2021"
+              ]
+            },
+            {
+              "text": "この動きは同月の旅行新聞とトラベルボイスでも紹介されました。ヨガの聖地という特徴を、地域の文化や食に触れながら滞在する旅へとつなげようとした、2021年当時の取り組みです。",
+              "sourceIds": [
+                "NS_RYOKO_2021",
+                "NS_TRAVELVOICE_2021"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ongoing-practice",
+          "heading": "地域ヨガと、海辺で集うヨガフェス",
+          "paragraphs": [
+            {
+              "text": "2026年3月の市広報では、榕城・下西・伊関・現和・古田・住吉の6校区で地域ヨガが実施されていると案内されています。子ども連れの「ママヨガ」や高齢者向けレッスンもあり、市が希望する地域や時間に合わせてグループを紹介しています。",
+              "sourceIds": [
+                "NS_CITY_2026_MAR"
+              ]
+            },
+            {
+              "text": "浦田海水浴場のヨガフェスでは、ヨガの前に海岸をきれいにする活動も組み合わされています。市広報によると、2024年6月1日は約60人がレッスンを受講し、2025年6月1日は健康に関するブースを含めた会場に約110人が来訪しました。",
+              "sourceIds": [
+                "NS_CITY_2024",
+                "NS_CITY_2025"
+              ]
+            },
+            {
+              "text": "2026年6月6日にも浦田海水浴場でヨガが行われ、市広報は市長自身の参加を紹介しました。日常の地域ヨガと、自然の中で人々が集う催し。その両方が続いていることに、西之表市の聖地づくりの広がりを見ることができます。",
+              "sourceIds": [
+                "NS_CITY_2026_JUL",
+                "NS_CITY_2026_MAR"
+              ]
+            }
+          ]
+        }
+      ],
+      "spots": [
+        {
+          "name": "浦田海水浴場",
+          "description": "国上地区に広がる白い砂浜と透明度の高い海。ヨガフェスの会場としても活用されています。",
+          "sourceIds": [
+            "NS_CITY_CERT",
+            "NS_CITY_2024"
+          ]
+        },
+        {
+          "name": "天女ヶ倉",
+          "description": "安納地区にある高台。水平線から昇る朝日を望む場所として紹介されています。",
+          "sourceIds": [
+            "NS_RADIO_2020",
+            "NS_CITY_2025"
+          ]
+        },
+        {
+          "name": "サンセットライン",
+          "description": "下西から住吉にかけての西海岸。海と空の色が変わる夕景を楽しめる場所です。",
+          "sourceIds": [
+            "NS_CITY_2024",
+            "NS_CITY_CERT"
+          ]
+        },
+        {
+          "name": "ヘゴ自生群落",
+          "description": "国上太田地区にある市指定の天然記念物。小川に沿って約1kmにわたりヘゴが群生し、2025年に加わりました。",
+          "sourceIds": [
+            "NS_CITY_CERT",
+            "NS_FED_PAGE"
+          ]
+        }
+      ],
+      "timeline": [
+        {
+          "date": "2020-06-01",
+          "dateLabel": "2020年6月1日",
+          "status": "recognition",
+          "title": "全国自治体初の認定",
+          "description": "全日本ヨガ連盟から「ヨガの聖地」に認定。市内の3か所が紹介されました。",
+          "sourceIds": [
+            "NS_CITY_CERT"
+          ],
+          "datePrecision": "day",
+          "dateMeaning": "event_or_activity"
+        },
+        {
+          "date": "2021-03-15",
+          "dateLabel": "2021年3月15日発表",
+          "status": "announcement",
+          "title": "滞在型プログラムの造成を発表",
+          "description": "市経済観光課が、ウェルネスをテーマに10のプログラムを造成したと発表。",
+          "sourceIds": [
+            "NS_ATPRESS_2021"
+          ],
+          "datePrecision": "day",
+          "dateMeaning": "publication"
+        },
+        {
+          "date": "2021-03-22",
+          "dateLabel": "2021年3月22日",
+          "status": "confirmed_held",
+          "title": "市と連盟が連携協定を締結",
+          "description": "住民への普及、地域資源の活用、観光などで連携する協定を締結。",
+          "sourceIds": [
+            "NS_CITY_AGREEMENT_2021"
+          ],
+          "datePrecision": "day",
+          "dateMeaning": "event_or_activity"
+        },
+        {
+          "date": "2024-06-01",
+          "dateLabel": "2024年6月1日",
+          "status": "confirmed_held",
+          "title": "浦田海水浴場でヨガフェス",
+          "description": "海岸清掃とヨガレッスンを実施。市広報が当日の様子を紹介。",
+          "sourceIds": [
+            "NS_CITY_2024"
+          ],
+          "datePrecision": "day",
+          "dateMeaning": "event_or_activity"
+        },
+        {
+          "date": "2025-05-31",
+          "dateLabel": "2025年5月31日",
+          "status": "recognition",
+          "title": "ヘゴ自生群落が追加認定",
+          "description": "4か所目の聖地として認定され、授与式と認定5周年の講演が行われました。",
+          "sourceIds": [
+            "NS_CITY_CERT",
+            "NS_CITY_2025"
+          ],
+          "datePrecision": "day",
+          "dateMeaning": "event_or_activity"
+        },
+        {
+          "date": "2026-06-06",
+          "dateLabel": "2026年6月6日",
+          "status": "confirmed_held",
+          "title": "認定7年目の海辺のヨガ",
+          "description": "浦田海水浴場での実践を、市広報2026年7月号が報告。",
+          "sourceIds": [
+            "NS_CITY_2026_JUL"
+          ],
+          "datePrecision": "day",
+          "dateMeaning": "event_or_activity"
+        }
+      ],
+      "sourceIds": [
+        "NS_CITY_CERT",
+        "NS_RADIO_2020",
+        "NS_CITY_AGREEMENT_2021",
+        "NS_ATPRESS_2021",
+        "NS_RYOKO_2021",
+        "NS_TRAVELVOICE_2021",
+        "NS_CITY_2024",
+        "NS_CITY_2025",
+        "NS_CITY_2026_MAR",
+        "NS_CITY_2026_JUL",
+        "NS_FED_PAGE"
+      ],
+      "card": {
+        "name": "西之表市",
+        "region": "鹿児島・種子島",
+        "summary": "2020年、全日本ヨガ連盟から全国の自治体で初めて「ヨガの聖地」に認定。海・朝日・夕日・森の4か所と、住民の暮らしに根づく地域ヨガ、滞在型観光づくりの歩みを紹介します。",
+        "badge": "全日本ヨガ連盟認定",
+        "actionLabel": "詳しく見る"
+      },
+      "officialLink": {
+        "label": "西之表市の公式紹介を見る",
+        "sourceId": "NS_CITY_CERT"
+      },
+      "checkedAt": "2026-12-22"
+    },
+    {
+      "id": "tokyo-skytree",
+      "name": "東京スカイツリー",
+      "subtitle": "東京の空に近づき、呼吸に向き合う",
+      "summary": "東京スカイツリーは、2021年6月21日に全日本ヨガ連盟から「ヨガの聖地」に認定されました。2016年から続くヨガイベントを背景に、地上450メートルの天望回廊で特別レッスン「SKYTREE YOGA」を展開。都市を見渡す眺望の中で、自分の身体や呼吸に意識を向ける時間を届けています。",
+      "recognition": {
+        "date": "2021-06-21",
+        "authority": "一般社団法人全日本ヨガ連盟",
+        "scope": "東京スカイツリー",
+        "sourceIds": [
+          "ST_OFFICIAL_CURRENT",
+          "ST_OFFICIAL_2021"
+        ]
+      },
+      "sections": [
+        {
+          "id": "recognition-background",
+          "heading": "2016年からの活動を経て、ヨガの聖地へ",
+          "paragraphs": [
+            {
+              "text": "東京スカイツリータウンでは、2016年6月21日の国際ヨガの日から、展望台をはじめとする各所でヨガイベントを実施してきました。運営会社は、こうした取り組みが2021年の聖地認定につながったと説明しています。",
+              "sourceIds": [
+                "ST_OFFICIAL_2021"
+              ]
+            },
+            {
+              "text": "認定日は2021年6月21日。ヨガを体験する機会を重ねてきた場所が、全日本ヨガ連盟の認定を受け、一般の来場者にも参加の機会を広げていきました。公式サイトでは、同年9月から始めた特別レッスンを継続して案内しています。",
+              "sourceIds": [
+                "ST_OFFICIAL_CURRENT"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "observation-gallery",
+          "heading": "地上450メートルで、景観とヨガを味わう",
+          "paragraphs": [
+            {
+              "text": "「SKYTREE YOGA」の舞台は、地上450メートルの天望回廊です。全日本ヨガ連盟と協力し、基本的なポーズを中心に、初心者も経験者も参加できる特別レッスンとして紹介されています。大きな窓の向こうに広がる都市の景観が、この場所ならではの体験をつくります。",
+              "sourceIds": [
+                "ST_OFFICIAL_CURRENT"
+              ]
+            },
+            {
+              "text": "開始時の発表では、営業時間外の展望台を参加者のために開放し、レッスンの前後に眺望や写真撮影を楽しむ時間も設けていました。展望台で過ごすことと、身体を動かし呼吸に意識を向けることを、一つのプログラムに組み合わせています。",
+              "sourceIds": [
+                "ST_WATCH_2021"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ceremony-and-pose",
+          "heading": "認定式と、木をイメージしたSKYTREEポーズ",
+          "paragraphs": [
+            {
+              "text": "2021年の認定式では、全日本ヨガ連盟の大橋一陽理事長が認定証を授与し、当時の駐日インド大使が祝辞を述べました。式後には天望回廊で早朝のヨガを実施。運営会社は35人の参加を報告しています。",
+              "sourceIds": [
+                "ST_OFFICIAL_2021"
+              ]
+            },
+            {
+              "text": "この機会に「木のポーズ」をもとにした「SKYTREEポーズ」も披露されました。運営会社は、ツリーを人々が集い、心を寄せ合うコミュニティの象徴と説明しています。地域のランドマークに込めた思いを、ヨガの実践にもつなげた工夫です。",
+              "sourceIds": [
+                "ST_OFFICIAL_2021"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "lesson-launch",
+          "heading": "認定を、参加できる体験につなげる",
+          "paragraphs": [
+            {
+              "text": "2021年8月5日のトラベル Watchは、認定をきっかけに定期レッスンを始め、第1回を9月21日に予定していると報じました。公式サイトも、2021年9月から「SKYTREE YOGA」を実施していると説明しています。",
+              "sourceIds": [
+                "ST_WATCH_2021",
+                "ST_OFFICIAL_CURRENT"
+              ]
+            },
+            {
+              "text": "翌日のトラベルボイスは、初回を中秋の名月の夜に設定し、最後に東京の夜景を眺めながら瞑想する構成を紹介しました。時間帯によって変わる景観も生かし、ポーズや呼吸、瞑想を楽しむ体験として発信されてきました。",
+              "sourceIds": [
+                "ST_TRAVELVOICE_2021"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "continuing-practice",
+          "heading": "都市のランドマークで続くヨガの発信",
+          "paragraphs": [
+            {
+              "text": "東京報道新聞が2024年6月20日に公開した全日本ヨガ連盟・小林七絵氏へのインタビューでは、東京スカイツリーが国際ヨガの日の会場として使われていることを紹介しています。記事には、2023年2月のスカイツリーヨガの写真も掲載されました。",
+              "sourceIds": [
+                "ST_TOKYONEWS_2024"
+              ]
+            },
+            {
+              "text": "特別レッスンの内容や開催情報は、東京スカイツリーの公式ページで案内されています。参加を考えるときは、その都度の開催日や条件を確認できます。都市を見渡す場所に、ヨガを実践する時間をつくる取り組みです。",
+              "sourceIds": [
+                "ST_OFFICIAL_CURRENT"
+              ]
+            }
+          ]
+        }
+      ],
+      "timeline": [
+        {
+          "date": "2016-06-21",
+          "dateLabel": "2016年6月21日から",
+          "status": "confirmed_held",
+          "title": "ヨガイベントの実施",
+          "description": "運営会社が、展望台やタウン内各所での活動の始まりとして記録。",
+          "sourceIds": [
+            "ST_OFFICIAL_2021"
+          ],
+          "datePrecision": "day",
+          "dateMeaning": "event_or_activity"
+        },
+        {
+          "date": "2021-06-21",
+          "dateLabel": "2021年6月21日",
+          "status": "recognition",
+          "title": "ヨガの聖地に認定",
+          "description": "全日本ヨガ連盟から認定証を授与。",
+          "sourceIds": [
+            "ST_OFFICIAL_CURRENT",
+            "ST_OFFICIAL_2021"
+          ],
+          "datePrecision": "day",
+          "dateMeaning": "event_or_activity"
+        },
+        {
+          "date": "2021-09",
+          "dateLabel": "2021年9月",
+          "status": "confirmed_held",
+          "title": "SKYTREE YOGA開始",
+          "description": "公式サイトが特別レッスンの開始時期として明記。",
+          "sourceIds": [
+            "ST_OFFICIAL_CURRENT"
+          ],
+          "datePrecision": "month",
+          "dateMeaning": "event_or_activity"
+        }
+      ],
+      "sourceIds": [
+        "ST_OFFICIAL_CURRENT",
+        "ST_OFFICIAL_2021",
+        "ST_WATCH_2021",
+        "ST_TRAVELVOICE_2021",
+        "ST_TOKYONEWS_2024"
+      ],
+      "card": {
+        "name": "東京スカイツリー",
+        "region": "東京都",
+        "summary": "2021年に全日本ヨガ連盟が「ヨガの聖地」に認定。2016年からの活動を経て、地上450mの天望回廊で「SKYTREE YOGA」を展開。都市の眺望とヨガを組み合わせた取り組みを紹介します。",
+        "badge": "全日本ヨガ連盟認定",
+        "actionLabel": "詳しく見る"
+      },
+      "officialLink": {
+        "label": "SKYTREE YOGAの開催情報を見る",
+        "sourceId": "ST_OFFICIAL_CURRENT"
+      },
+      "checkedAt": "2026-12-22",
+      "spots": []
+    },
+    {
+      "id": "kudaka-island",
+      "name": "南城市・久高島",
+      "subtitle": "祈りと自然が息づく島で、呼吸に耳を澄ます",
+      "summary": "沖縄県南城市の久高島は、2022年6月1日に全日本ヨガ連盟から「ヨガの聖地」に認定されました。琉球の神話や祈りの文化を受け継ぐ島で、海や空の景観とともにヨガを紹介しています。島の歴史と暮らしを尊重し、自然に向き合いながら身体や呼吸に意識を向ける時間を大切にしたい場所です。",
+      "recognition": {
+        "date": "2022-06-01",
+        "authority": "一般社団法人全日本ヨガ連盟",
+        "scope": "久高島（沖縄県南城市知念久高）",
+        "operator": "NPO世界硬式空手道連盟",
+        "sourceIds": [
+          "KD_FED_CERT"
+        ]
+      },
+      "sections": [
+        {
+          "id": "recognition-background",
+          "heading": "2022年、久高島がヨガの聖地に",
+          "paragraphs": [
+            {
+              "text": "久高島は2022年6月1日、全日本ヨガ連盟から「ヨガの聖地」に認定されました。連盟の公式紹介に記載された運営主体は、NPO世界硬式空手道連盟です。島の自然や文化を、ヨガの実践とともに伝える取り組みが紹介されています。",
+              "sourceIds": [
+                "KD_FED_CERT"
+              ]
+            },
+            {
+              "text": "連盟は、島の海岸線や自然景観に加え、琉球の歴史と結びつく文化や精神性を紹介しています。そこでは、自然への敬意、祈りや感謝を大切にしてきた人々の暮らしにも光を当てています。",
+              "sourceIds": [
+                "KD_FED_CERT"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "island-culture",
+          "heading": "島に受け継がれる神話と祈りの文化",
+          "paragraphs": [
+            {
+              "text": "南城市の公式紹介によると、久高島は琉球神話の創世神アマミキヨが最初に降り立ったと伝えられています。祈りの場が点在し、琉球王国の神話や伝統を受け継ぐ「神の島」として大切にされてきました。島には、長い年月をかけて育まれた祈りの文化が息づいています。",
+              "sourceIds": [
+                "KD_CITY_ABOUT"
+              ]
+            },
+            {
+              "text": "久高島振興会は、自然や祖先への感謝とともに祭祀や年中行事が受け継がれていると説明しています。久高島を知ることには、その景観を眺めることに加え、そこで暮らす人々の考え方や文化に触れる意味があります。",
+              "sourceIds": [
+                "KD_NPO_ABOUT"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "yoga-travel-before-recognition",
+          "heading": "認定前から紹介されていた島ヨガ",
+          "paragraphs": [
+            {
+              "text": "ヨガジャーナルオンラインは2021年12月24日、久高島でのサンライズヨガを紹介しました。集落に近い浜辺で、朝日や風、波の音を感じながら過ごす体験を伝えています。認定前から、島の自然とヨガを組み合わせた滞在が紹介されていました。",
+              "sourceIds": [
+                "KD_YOGAJOURNAL_2021"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "morning-yoga-2022",
+          "heading": "清掃とヨガ、瞑想をつなぐ企画",
+          "paragraphs": [
+            {
+              "text": "2022年6月21日の国際ヨガの日に向け、「久高島モーニングヨガ」が案内されました。港で開会式を行い、ビーチクリーンをしながらピサ浜へ移動して、ヨガと瞑想に取り組むプログラムです。",
+              "sourceIds": [
+                "KD_FED_EVENT_2022"
+              ]
+            },
+            {
+              "text": "主催は世界硬式空手道連盟、後援は駐日インド大使館と全日本ヨガ連盟。南城市商工観光課と南城市久高区などが協力として記載されています。指導者には市川あまみ氏を案内し、自然の中で実践する機会と、その環境を大切にする行動を組み合わせた企画です。",
+              "sourceIds": [
+                "KD_FED_EVENT_2022"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "nanjo-yoga-network",
+          "heading": "南城市内に広がるヨガの機会",
+          "paragraphs": [
+            {
+              "text": "2023年には、久高島の認定一周年を記念する催しが、南城市の沖縄本島側で案内されました。南城市の観光ポータルには、6月17日の開催日と、駐日インド大使館・南城市・全日本ヨガ連盟・世界硬式空手道連盟の後援が記されています。",
+              "sourceIds": [
+                "KD_CITY_EVENT_2023",
+                "KD_FED_EVENT_2023"
+              ]
+            },
+            {
+              "text": "2024年と2025年にも、南城市のグスクロード公園で国際ヨガDAYのチャリティーイベントが告知されました。2025年の案内では、全日本ヨガ連盟沖縄支部が主催し、地域の団体が共催、南城市や駐日インド大使館などが後援しています。久高島での企画と、市内の本島側での普及活動が、それぞれ発信されています。",
+              "sourceIds": [
+                "KD_OCVB_EVENT_2024",
+                "KD_CITY_EVENT_2025"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "respect-for-island-life",
+          "heading": "土地の文化と暮らしを尊重して過ごす",
+          "paragraphs": [
+            {
+              "text": "久高島振興会は、島民の福祉、文化や環境の保全と、来島者を迎えることを活動の目的に掲げています。訪れる人にも、島民が暮らす生活の場として、地域の決まりやマナーを尊重して過ごすよう呼びかけています。",
+              "sourceIds": [
+                "KD_NPO_ABOUT"
+              ]
+            },
+            {
+              "text": "島の神話や祈りは、この土地で受け継がれてきた文化です。その背景を学び、暮らしへの敬意を持って、自分の身体や呼吸に向き合う。そうした姿勢とともに、久高島のヨガを紹介していきます。",
+              "sourceIds": [
+                "KD_CITY_ABOUT",
+                "KD_NPO_ABOUT"
+              ]
+            }
+          ]
+        }
+      ],
+      "timeline": [
+        {
+          "date": "2022-06-01",
+          "dateLabel": "2022年6月1日",
+          "status": "recognition",
+          "title": "久高島がヨガの聖地に認定",
+          "description": "認定団体の公式ページが認定日と対象を明記。",
+          "sourceIds": [
+            "KD_FED_CERT"
+          ],
+          "datePrecision": "day",
+          "dateMeaning": "event_or_activity"
+        },
+        {
+          "date": "2022-06-21",
+          "dateLabel": "2022年6月21日開催分の案内",
+          "status": "announcement",
+          "title": "久高島モーニングヨガを企画",
+          "description": "ピサ浜で清掃・ヨガ・瞑想を組み合わせる催しを告知。",
+          "sourceIds": [
+            "KD_FED_EVENT_2022"
+          ],
+          "datePrecision": "day",
+          "dateMeaning": "event_or_activity"
+        },
+        {
+          "date": "2023-06-17",
+          "dateLabel": "2023年6月17日開催分の案内",
+          "status": "announcement",
+          "title": "認定一周年記念イベント",
+          "description": "南城市の沖縄本島側で行う催しとして案内。",
+          "sourceIds": [
+            "KD_CITY_EVENT_2023",
+            "KD_FED_EVENT_2023"
+          ],
+          "datePrecision": "day",
+          "dateMeaning": "event_or_activity"
+        },
+        {
+          "date": "2024-06-22",
+          "dateLabel": "2024年6月22日開催分の案内",
+          "status": "announcement",
+          "title": "南城市の国際ヨガDAY企画",
+          "description": "グスクロード公園でのチャリティーイベントを掲載。",
+          "sourceIds": [
+            "KD_OCVB_EVENT_2024"
+          ],
+          "datePrecision": "day",
+          "dateMeaning": "event_or_activity"
+        },
+        {
+          "date": "2025-06-28",
+          "dateLabel": "2025年6月28日開催分の案内",
+          "status": "announcement",
+          "title": "地域団体が協力するヨガイベント",
+          "description": "市観光ポータルがグスクロード公園での催しを案内。",
+          "sourceIds": [
+            "KD_CITY_EVENT_2025"
+          ],
+          "datePrecision": "day",
+          "dateMeaning": "event_or_activity"
+        }
+      ],
+      "sourceIds": [
+        "KD_FED_CERT",
+        "KD_CITY_ABOUT",
+        "KD_NPO_ABOUT",
+        "KD_YOGAJOURNAL_2021",
+        "KD_FED_EVENT_2022",
+        "KD_CITY_EVENT_2023",
+        "KD_FED_EVENT_2023",
+        "KD_OCVB_EVENT_2024",
+        "KD_CITY_EVENT_2025"
+      ],
+      "card": {
+        "name": "久高島",
+        "region": "沖縄県南城市",
+        "summary": "琉球の神話と祈りの文化を受け継ぐ久高島は、2022年に全日本ヨガ連盟が「ヨガの聖地」に認定。島でのヨガ企画や南城市内での普及活動を、土地の歴史と暮らしへの敬意とともに紹介します。",
+        "badge": "全日本ヨガ連盟認定",
+        "actionLabel": "詳しく見る"
+      },
+      "officialLink": {
+        "label": "久高島の公式案内を見る",
+        "sourceId": "KD_CITY_ABOUT"
+      },
+      "checkedAt": "2026-12-22",
+      "spots": []
+    }
+  ]
+}
