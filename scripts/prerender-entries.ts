@@ -26,5 +26,5 @@ for (const meta of Object.values(PAGE_META)) {
 }
 
 writeFileSync(join(dist, 'sitemap.xml'), buildSitemap(metas, lastmod));
-console.log(`prerender: ${written}ページ + ホーム、サイトマップ${metas.filter(m => m.indexable).length}件`);
+console.log(`prerender: ${written}ページ + ホーム、サイトマップ${metas.filter(m => m.sitemap ?? m.indexable).length}件`);
 console.log(`  例: ${Object.values(PAGE_META).filter(m => m.entry && m.indexable).slice(0, 3).map(entryPath).join(' ')}`);

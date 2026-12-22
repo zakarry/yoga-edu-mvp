@@ -8,7 +8,12 @@
   // "main" を書かない＝自分のプログラムを一切動かさない。
   // 静的ファイルへのリクエストは無料・無制限で、課金対象にならない。
   "assets": {
-    "directory": "./dist/"
+    "directory": "./dist/",
+
+    // 未知のパスは404のまま、404.html（日本語の案内）を返す。
+    // "single-page-application" にはしない。打ち間違えたURLまで200で返り、
+    // 検索に重複が出る。
+    "not_found_handling": "404-page"
   },
 
   // ブランチごとの試し公開（Worker Previews）に必要。空でよい。
@@ -19,7 +24,8 @@
   // 「configuration is missing a `previews` block」で失敗する。
   "previews": {}
 
-  // not_found_handling は設定しない（未知のパスは404）。
+  // 画面ごとのHTMLは dist/<entry>/index.html に書き出している（/mudra など）。
+  // 実在するファイルなのでそのまま配られ、SPA用の書き換えは要らない。
   // 2026-12-18 から、画面ごとのHTMLを dist/<entry>/index.html に書き出している
   // （/mudra など）。これは実在するファイルなのでそのまま配られる。
   // 未知のパスは404のままでよく、SPA用の書き換えは要らない。

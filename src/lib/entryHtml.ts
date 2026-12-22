@@ -43,7 +43,7 @@ export function buildEntryHtml(baseHtml: string, meta: PageMeta): string {
 
 /** サイトマップ。載せるのは indexable の画面だけ。 */
 export function buildSitemap(metas: readonly PageMeta[], lastmod: string): string {
-  const urls = metas.filter((m) => m.indexable).map((m) => {
+  const urls = metas.filter((m) => m.sitemap ?? m.indexable).map((m) => {
     const loc = SITE_ORIGIN + entryPath(m);
     const priority = m.entry ? '0.8' : '1.0';
     return `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <priority>${priority}</priority>\n  </url>`;

@@ -17,8 +17,16 @@ export interface PageMeta {
   entry?: string;
   title: string;
   description: string;
-  /** サイトマップに載せるか。個人の記録や管理用の画面は載せない。 */
+  /**
+   * ビルドでこの画面のHTMLを書き出し、パス型URL（/terms など）で直接開けるようにするか。
+   * false の画面は ?entry= のままで、再読み込みするとホームに戻る。
+   */
   indexable: boolean;
+  /**
+   * サイトマップに載せるか。省略すると indexable と同じ。
+   * 2026-12-22: 掲載の登録フォームのように、URLは必要だが検索結果には出さない画面がある。
+   */
+  sitemap?: boolean;
 }
 
 const SITE = 'Yoga AI';
@@ -131,6 +139,92 @@ export const PAGE_META: Record<string, PageMeta> = {
       '2022年に全日本ヨガ連盟から「ヨガの聖地」に認定された沖縄県南城市の久高島。琉球の神話と祈りの文化、島でのヨガ企画、南城市内での活動を出典とともに紹介します。',
     indexable: true,
   },
+  // 2026-12-22: 共有と再読み込みのためのURL。ここまでは ?entry= すら無く、
+  // 再読み込みするとホームに戻り、リンクも送れなかった。
+  terms: {
+    entry: 'terms',
+    title: `利用規約｜${SITE}`,
+    description: 'Yoga AI（YOGAI.net）の利用条件です。サービスの目的、アカウント、診断と実践の扱い、禁止事項、免責、規約の変更についてまとめています。',
+    indexable: true,
+  },
+  privacy: {
+    entry: 'privacy',
+    title: `プライバシーポリシー｜${SITE}`,
+    description: '取得する情報、利用目的、保存と削除、健康に関する情報の扱い、AIへの利用、お問い合わせ窓口をまとめています。一般社団法人全日本ヨガ連盟が運営します。',
+    indexable: true,
+  },
+  'pro-yoga': {
+    entry: 'pro-yoga',
+    title: `プロYoga検定｜${SITE}`,
+    description: 'インド政府公認のプロフェッショナルYoga検定について、学びの進め方とドリルを案内します。全日本ヨガ連盟が日本語で支援します。',
+    indexable: true,
+  },
+  'pro-yoga/drill': {
+    entry: 'pro-yoga/drill',
+    title: `ヨガAIドリル｜プロYoga検定｜${SITE}`,
+    description: 'プロYoga検定に向けた一問一答のドリルです。アーサナ・呼吸・瞑想・解剖・哲学の問題を、自分のペースで繰り返し解けます。',
+    indexable: true,
+  },
+  'teacher-diagnosis': {
+    entry: 'teacher-diagnosis',
+    title: `先生AI診断｜${SITE}`,
+    description: '指導歴・活動形態・資格・発信などの11の質問から、先生タイプと5つの軸の現在地、次に整えるポイントを整理します。',
+    indexable: true,
+  },
+  listing: {
+    entry: 'listing',
+    title: `掲載の登録｜${SITE}`,
+    description: '先生・スクール・イベント・ヨガクラブを無料で掲載するページです。',
+    // URLは要るが、検索結果には出さない（robots.txt でも除いている）。
+    indexable: true,
+    sitemap: false,
+  },
+  'listing/teacher': {
+    entry: 'listing/teacher',
+    title: `先生として登録｜${SITE}`,
+    description: 'プロフィール、得意分野、対応言語、外国人対応などを登録して、ヨガを探している人に見つけてもらえるようにします。',
+    indexable: true,
+    sitemap: false,
+  },
+  'listing/school': {
+    entry: 'listing/school',
+    title: `スクールを登録｜${SITE}`,
+    description: 'スクールの強み、プログラム、資格の学び方、国際対応を登録して、ヨガを探している人に見つけてもらえるようにします。',
+    indexable: true,
+    sitemap: false,
+  },
+  'listing/event': {
+    entry: 'listing/event',
+    title: `イベントを登録｜${SITE}`,
+    description: '体験会・説明会・ワークショップなどの開催情報を登録して、ヨガを探している人に見つけてもらえるようにします。',
+    indexable: true,
+    sitemap: false,
+  },
+  'listing/club': {
+    entry: 'listing/club',
+    title: `ヨガクラブを登録｜${SITE}`,
+    description: '継続コミュニティや交流会の情報を登録して、一緒に続ける仲間を探している人に見つけてもらえるようにします。',
+    indexable: true,
+    sitemap: false,
+  },
+  asana: {
+    entry: 'asana',
+    title: `アーサナだけ｜1分から選ぶ｜${SITE}`,
+    description: '山のポーズ、立ち木のポーズ、やさしい前屈など、1分からのアーサナを一覧から選んで、音声の案内付きで実践できます。',
+    indexable: true,
+  },
+  breath: {
+    entry: 'breath',
+    title: `呼吸だけ｜完全呼吸とBox Breathing｜${SITE}`,
+    description: '完全呼吸、Box Breathing、腹式呼吸などを一覧から選んで、吸う・止める・吐くのリズムを音声の案内で練習できます。',
+    indexable: true,
+  },
+  meditation: {
+    entry: 'meditation',
+    title: `瞑想だけ｜1分から選ぶ｜${SITE}`,
+    description: '数息観、Yoga Nidra、慈悲の瞑想などを一覧から選んで、1分から音声の案内付きで実践できます。',
+    indexable: true,
+  },
   search: {
     entry: 'search',
     title: `ヨガを探す｜先生・スクール・イベント｜${SITE}`,
@@ -143,12 +237,6 @@ export const PAGE_META: Record<string, PageMeta> = {
     entry: 'karte',
     title: `myYOGAカルテ｜${SITE}`,
     description: '実践の記録と、その移り変わりを見るページです。',
-    indexable: false,
-  },
-  listing: {
-    entry: 'listing',
-    title: `掲載の登録｜${SITE}`,
-    description: '先生・スクール・イベント・ヨガクラブを無料で掲載するページです。',
     indexable: false,
   },
   moderation: {

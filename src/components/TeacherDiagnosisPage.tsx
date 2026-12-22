@@ -127,7 +127,7 @@ const diagnosisSections: Array<{ category: string; eyebrow: string; items: Secti
         title: '7. 継続・学びの設計',
         description: '複数選択可',
         multiple: true,
-        options: ['単発中心', '4回以上の継続プランがある', '体験→継続の流れがある', '目的別コースを分けている', '記録シートや目標設定がある', '資格学習やステップアップ導線がある'],
+        options: ['単発中心', '4回以上の継続プランがある', '体験→継続の流れがある', '目的別コースを分けている', '記録シートや目標設定がある', '資格学習や次の段階への道筋がある'],
       },
     ],
   },
@@ -137,10 +137,10 @@ const diagnosisSections: Array<{ category: string; eyebrow: string; items: Secti
     items: [
       {
         key: 'brandingChannels',
-        title: '8. 発信・集客の導線',
+        title: '8. 知ってもらう方法',
         description: '複数選択可',
         multiple: true,
-        options: ['紹介・口コミ', 'Instagram', 'LINE・メール', 'ブログ・note', 'ポータル掲載', '体験会導線がある', '法人営業・提案'],
+        options: ['紹介・口コミ', 'Instagram', 'LINE・メール', 'ブログ・note', 'ポータル掲載', '体験会から案内している', '法人営業・提案'],
       },
       {
         key: 'careerActivities',
@@ -237,7 +237,7 @@ function buildTeacherScores(input: TeacherDiagnosisInput): TeacherScores {
       + (input.curriculumDesign.includes('体験→継続の流れがある') ? 18 : 0)
       + (input.curriculumDesign.includes('目的別コースを分けている') ? 18 : 0)
       + (input.curriculumDesign.includes('記録シートや目標設定がある') ? 16 : 0)
-      + (input.curriculumDesign.includes('資格学習やステップアップ導線がある') ? 18 : 0)
+      + (input.curriculumDesign.includes('資格学習や次の段階への道筋がある') ? 18 : 0)
       + (input.trustAssets.includes('継続案内や次回提案ができる') ? 8 : 0)
       + (input.lessonOperations.includes('レッスン後の振り返りがある') ? 8 : 0),
   );
@@ -279,7 +279,7 @@ function buildTeacherDiagnosisResult(input: TeacherDiagnosisInput): TeacherDiagn
   const strengthCatalog: Record<TeacherScoreKey, string> = {
     teaching: '生徒に伝える基礎があり、安心感のある進行に強みがあります。',
     reliability: '経験や資格を信頼に変えやすい土台ができています。',
-    system: '単発で終わらせず、継続導線につなぐ設計力があります。',
+    system: '単発で終わらせず、続けてもらう流れをつくる設計力があります。',
     activity: '集客や外部接点を広げる行動力が育っています。',
     international: '多言語案内や外国人受け入れに広げられる素地があります。',
   };
@@ -288,18 +288,18 @@ function buildTeacherDiagnosisResult(input: TeacherDiagnosisInput): TeacherDiagn
     teaching: '対象別の声かけや目的に合わせた調整を増やすと、満足度をさらに高めやすくなります。',
     reliability: '資格・掲載文・受講者の声を整理すると、経験がより伝わりやすくなります。',
     system: '体験→継続の流れやコース設計を整えると、経験を信頼に変えやすくなります。',
-    activity: '紹介以外の導線を1つ増やすと、集客の波を安定させやすくなります。',
+    activity: '紹介以外に知ってもらう方法を1つ増やすと、受講者の波を安定させやすくなります。',
     international: 'やさしい英語案内や受け入れフローを整えると、国際対応の入口を作りやすくなります。',
   };
 
   let typeName = 'スタートアップ講師型';
   let headline = '経験を信頼に変える準備を始めやすいタイミングです。';
-  let summary = '指導の土台はこれから十分に伸ばせる段階です。まずはプロフィール、得意分野、継続導線を整えることで、安心して選ばれやすい先生像に近づいていけます。';
+  let summary = '指導の土台はこれから十分に伸ばせる段階です。まずはプロフィール、得意分野、続けてもらう流れを整えることで、安心して選ばれやすい先生像に近づいていけます。';
   let recommendationHeading = 'まず整えたい3つのポイント';
   let recommendations = [
     'プロフィール文に「誰に、どんな時間を届けたいか」を短く入れる',
     '体験レッスンから次回提案につながる流れを1つ作る',
-    'プロフェッショナルYoga検定の導線を確認し、信頼の見せ方を増やす',
+    'プロフェッショナルYoga検定の進め方を確認し、信頼の見せ方を増やす',
   ];
 
   if (
@@ -311,7 +311,7 @@ function buildTeacherDiagnosisResult(input: TeacherDiagnosisInput): TeacherDiagn
     typeName = '国際対応強化型';
     headline = '今の経験を、国際対応の信頼へ広げていけるタイプです。';
     summary = 'すでに言語対応や受け入れ準備の素地があります。案内文やプロフィールを整えると、海外の方や在日外国人にも選ばれやすい先生像を作りやすくなります。';
-    recommendationHeading = '国際導線を育てる次の一歩';
+    recommendationHeading = '国際対応を育てる次の一歩';
     recommendations = [
       '英語または多言語で、クラス紹介と参加案内を1枚にまとめる',
       '受け入れ時の説明フローを短く定型化し、安心感を高める',
@@ -324,13 +324,13 @@ function buildTeacherDiagnosisResult(input: TeacherDiagnosisInput): TeacherDiagn
     recommendationHeading = '拡張フェーズで意識したいこと';
     recommendations = [
       '導入事例や得意テーマを3行で伝えられる提案文を作る',
-      '企業向け・スクール向けの2種類の案内導線を分けて整理する',
+      '企業向けとスクール向けで、案内の出し方を分けて整理する',
       'プロフェッショナルYoga検定を次の信頼材料として活用する',
     ];
   } else if (scores.activity >= 70 && (scores.activity >= scores.system + 10 || scores.activity >= scores.reliability + 8)) {
     typeName = '集客・ブランディング強化型';
     headline = '魅力は伝わり始めているので、見せ方を整えるとさらに伸びやすいタイプです。';
-    summary = '発信や活動の広がりは十分あります。ここに信頼づくりや継続設計を足すことで、単発で終わらず継続受講につながる導線を作りやすくなります。';
+    summary = '発信や活動の広がりは十分あります。ここに信頼づくりや継続設計を足すことで、単発で終わらず、続けて受けてもらう流れを作りやすくなります。';
     recommendationHeading = '見せ方を整える改善ポイント';
     recommendations = [
       '発信内容を「誰向け」「何が得意か」で整理し、プロフィールとそろえる',
@@ -599,7 +599,7 @@ export function TeacherDiagnosisPage({ onOpenListingSelect, onOpenTeacherRegiste
             <span className="eyebrow business-eyebrow">Next Step</span>
             <h3>プロフェッショナルYoga検定で、経験を信頼に変える</h3>
             <p>
-              今の強みを言語化し、掲載や提案時の安心感につなげたい先生には、プロフェッショナルYoga検定の導線確認が役立ちます。
+              今の強みを言語化し、掲載や提案時の安心感につなげたい先生には、プロフェッショナルYoga検定の進め方の確認が役立ちます。
               「資格を取らないとダメ」という話ではなく、これまでの経験をより伝わる形に整えるための次の一歩として使えます。
             </p>
           </div>
