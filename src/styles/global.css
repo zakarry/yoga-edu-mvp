@@ -233,12 +233,7 @@ p { color: var(--muted); line-height: 1.75; }
   border: 1px solid rgba(16,37,66,.08);
 }
 .soft-green { background: var(--green); }
-.gold-accent {
-  /* 2026-12-22: 背景は薄い金色。濃い色のヒーロー（先生AI診断など）の中に置くと
-     文字色が白のまま引き継がれ、ほぼ読めなかった。背景と文字色は一組で決める。 */
-  background: var(--gold-soft);
-  color: var(--navy);
-}
+.gold-accent { background: var(--gold-soft); }
 .priority-panel { border-left: 6px solid var(--gold); }
 .quick-link-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .quick-link-card {
@@ -11614,4 +11609,24 @@ body:has(.today-practice-running) .site-footer { display: none; }
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: none;
   }
+}
+
+/* === 2026-12-22 薄い金色のカードの文字色 === */
+/*
+  .gold-accent は背景が薄い金色。これを濃い色のヒーローの中に置くと、
+  ヒーローの「文字は白」という指定（.teacher-diagnosis-hero p など）を
+  引き継いで、薄い金色に白い文字になる。明るさの比は 1.09:1 で、ほぼ読めない。
+  先生AI診断の「この診断でわかること」で起きていた。
+  ヒーロー側の指定と強さが同じなので、ファイルの最後に置いて後勝ちにする。
+  ここより下に .gold-accent の中の文字色を変える指定を足さないこと。
+*/
+.gold-accent,
+.gold-accent h1,
+.gold-accent h2,
+.gold-accent h3,
+.gold-accent p,
+.gold-accent li,
+.gold-accent strong,
+.gold-accent .eyebrow {
+  color: var(--navy);
 }

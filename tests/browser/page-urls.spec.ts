@@ -117,7 +117,8 @@ for (const path of ['/teacher-diagnosis', '/pro-yoga', '/pro-yoga/drill']) {
 test('薄い金色のカードの文字は、背景とじゅうぶん明るさが違う', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/teacher-diagnosis');
-  const ratio = await page.locator('.gold-accent').first().evaluate((el) => {
+  // 入れ物だけを見ると、中の段落が白いままでも通ってしまう。文字のある要素を1つずつ見る。
+  const worst = await page.locator('.gold-accent').first().evaluate((card) => {
     const lum = (c: string) => {
       const [r, g, b] = c.match(/\d+/g)!.slice(0, 3).map((v) => {
         const x = Number(v) / 255;
@@ -125,10 +126,20 @@ test('薄い金色のカードの文字は、背景とじゅうぶん明るさ�
       });
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
-    const s = getComputedStyle(el);
-    const a = lum(s.color);
-    const b = lum(s.backgroundColor);
-    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const bg = lum(getComputedStyle(card).backgroundColor);
+    const ratio = (c: string) => {
+      const a = lum(c);
+      return (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05);
+    };
+    const texts = [card, ...card.querySelectorAll('*')].filter(
+      (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()),
+    );
+    let low = { ratio: 99, text: '' };
+    for (const el of texts) {
+      const r = ratio(getComputedStyle(el).color);
+      if (r < low.ratio) low = { ratio: r, text: el.textContent!.trim().slice(0, 20) };
+    }
+    return low;
   });
-  expect(ratio, 'カードの文字が読めない').toBeGreaterThan(4.5);
+  expect(worst.ratio, `読めない文字がある: ${worst.text}`).toBeGreaterThan(4.5);
 });
