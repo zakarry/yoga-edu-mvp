@@ -14,7 +14,8 @@ interface SacredArticlePageProps {
   onBackHome: () => void;
 }
 
-const sourceAnchor = (placeId: string, sourceId: string) => `sacred-source-${placeId}-${sourceId}`;
+/** 資料一覧の目印。URLにも出るので、出典記号（S01等）ではなく番号を使う。 */
+const sourceAnchor = (placeId: string, no: number) => `${placeId}-source-${no}`;
 
 /**
  * 本文に添える出典番号。番号は記事の末尾の資料一覧の順番で、押すとそこへ移動する。
@@ -28,7 +29,7 @@ function Cite({ placeId, ids, order }: { placeId: string; ids: string[]; order: 
       {numbered.map(({ id, no }, i) => (
         <span key={id}>
           {i > 0 && <span aria-hidden="true">,</span>}
-          <a href={`#${sourceAnchor(placeId, id)}`} aria-label={`出典${no}へ移動`}>
+          <a href={`#${sourceAnchor(placeId, no)}`} aria-label={`出典${no}へ移動`}>
             {no}
           </a>
         </span>
@@ -164,11 +165,11 @@ export function SacredArticlePage({ placeId, onBackToList, onBackHome }: SacredA
 
         <h3>出典・参考資料</h3>
         <ol className="sacred-source-list">
-          {order.map((id) => {
+          {order.map((id, i) => {
             const src = getSacredSource(id);
             if (!src) return null;
             return (
-              <li key={id} id={sourceAnchor(place.id, id)}>
+              <li key={id} id={sourceAnchor(place.id, i + 1)}>
                 <a href={src.url} target="_blank" rel="noopener noreferrer">
                   {src.label}
                 </a>

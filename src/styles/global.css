@@ -11484,7 +11484,7 @@ body:has(.today-practice-running) .site-footer { display: none; }
 /* === 日本の聖地・詳細記事（/sacred/<id>） === */
 .sacred-article-page { gap: 20px; }
 .sacred-article-hero { grid-template-columns: minmax(0, 1.1fr) minmax(260px, .9fr); align-items: start; }
-.sacred-article-back { margin: 4px 0 10px; }
+.sacred-article-back { display: flex; width: fit-content; margin: 2px 0 12px; }
 .sacred-article-subtitle { color: var(--green-strong); font-weight: 700; margin: 0 0 8px; }
 .sacred-article-image { margin: 0; display: grid; gap: 6px; }
 .sacred-article-image img { width: 100%; border-radius: 20px; display: block; }
