@@ -11527,15 +11527,11 @@ body:has(.today-practice-running) .site-footer { display: none; }
   .sacred-article-spots p,
   .sacred-article-timeline p { font-size: 15px; line-height: 1.85; }
 }
-
 /* === 2026-12-22 スマホでの切れ === */
-/* 狭い画面で、見出しや本文が箱からはみ出さないようにする。 */
-.hero-panel, .panel, .page-shell { min-width: 0; }
-.hero-panel > *, .panel > * { min-width: 0; }
-@media (max-width: 420px) {
-  .page-shell { overflow-x: clip; }
-}
-
+/* 狭い画面で、見出しや本文が箱からはみ出さないようにする。
+   .panel > * への一括指定は、実践画面の固定ボタンの判定を壊したので入れない。 */
+.hero-panel, .page-shell { min-width: 0; }
+.hero-panel > * { min-width: 0; }
 /* ムドラの「場面で絞る」。.chip にはもともと見た目が無く、素のボタンで出ていた。 */
 .mudra-use-filter .chip {
   border: 1px solid rgba(16, 37, 66, .18);
