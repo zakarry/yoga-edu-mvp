@@ -26,10 +26,14 @@ test('イベント詳細は、固定の「掲載準備中」を出さない', ()
 });
 
 test('イベント詳細は、入力された値を読む', () => {
+  // 2026-12-23（第4段階B）: 控え（payload）ではなく、本物の列から読むようにした。
+  for (const col of ['place', 'start_time', 'end_time', 'price', 'capacity', 'apply_url']) {
+    assert.ok(new RegExp(`event: '[^']*\\b${col}\\b`).test(svc), `${col} を読んでいない`);
+  }
   for (const key of ['startTime', 'endTime', 'place', 'price', 'capacity', 'applyUrl', 'organizer', 'speakers']) {
-    assert.ok(svc.includes(`payload->formValues->>${key}`), `${key} を読んでいない`);
     assert.ok(data.includes(`${key}?: string;`), `EventItem に ${key} が無い`);
   }
+  assert.ok(!svc.includes('payload->formValues->>startTime'), '控えから読む古い書き方が残っている');
   assert.match(app, /detailItem\.place \|\| '未登録'/);
   assert.match(app, /detailItem\.applyUrl/);
   assert.match(app, /formatEventTime\(detailItem\)/);
