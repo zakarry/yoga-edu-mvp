@@ -143,7 +143,8 @@ export function MapView({ items, selectedType = 'all', onSelectItem, title, subt
           position,
           title: `${isDemoDirectoryItem(item) ? 'DEMO / サンプル：' : ''}${item.name}`,
           icon: {
-            url: buildMarker(pinColors[item.type]),
+            // 市区町村が未登録＝県の目安。白抜きのピンで区別する。
+            url: buildMarker(pinColors[item.type], !item.city),
             scaledSize: new google.maps.Size(30, 30),
           },
         });
@@ -153,8 +154,11 @@ export function MapView({ items, selectedType = 'all', onSelectItem, title, subt
             infoWindowRef.current.setContent(`
               <div style="padding:8px 10px; min-width: 220px; font-family: sans-serif;">
                 <div style="font-size:12px;color:#6b7280;margin-bottom:6px;">${labelOf(item.type)} ${isDemoDirectoryItem(item) ? '— DEMO / サンプル' : ''}</div>
-                <div style="font-size:15px;font-weight:700;margin-bottom:8px;">${item.name}</div>
-                <div style="font-size:13px;line-height:1.6;color:#374151;margin-bottom:10px;">${item.description}</div>
+                <div style="font-size:15px;font-weight:700;margin-bottom:8px;">${escapeHtml(item.name)}</div>
+                <div style="font-size:13px;line-height:1.6;color:#374151;margin-bottom:10px;">${escapeHtml(item.description)}</div>
+                ${item.city
+                  ? `<div style="font-size:12px;color:#6b7280;margin-bottom:10px;">${escapeHtml(item.area)}　${escapeHtml(item.city)}</div>`
+                  : `<div style="font-size:12px;line-height:1.6;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:6px 8px;margin-bottom:10px;">この掲載は市区町村が未登録です。ピンは${escapeHtml(item.area)}の目安の位置で、実際の場所ではありません。</div>`}
                 <button onclick="window.__openMapDetail && window.__openMapDetail('${item.id}')" style="background:#102542;color:#fff;border:none;border-radius:999px;padding:8px 12px;font-size:12px;cursor:pointer;">詳細を見る</button>
               </div>
             `);
@@ -242,16 +246,45 @@ export function MapView({ items, selectedType = 'all', onSelectItem, title, subt
       </div>
       {subtitle && <p className="map-subtitle">{subtitle}</p>}
       {visibleItems.length === 0 && <p className="empty-box">{DIRECTORY_EMPTY_MESSAGE}</p>}
+      {/*
+        2026-12-22: 市区町村が未登録の掲載は県の目安に立つ。ピンを押さない人にも
+        伝わるよう、白抜きのピンがあるときだけ一言を出す。
+      */}
+      {visibleItems.some((item) => !item.city) && (
+        <p className="map-approximate-note">
+          白抜きのピンは、市区町村が未登録の掲載です。都道府県の目安の位置に表示しています。
+        </p>
+      )}
       <div ref={mapRef} className="real-map" />
     </section>
   );
 }
 
-function buildMarker(color: string) {
+/*
+  2026-12-22: 吹き出しは掲載の名前と紹介文をHTMLとして埋め込んでいる。掲載は
+  登録と同時に公開されるようになったので、誰でも書ける文字がそのまま地図上で
+  実行されうる。埋める前に逃がす。
+*/
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/*
+  2026-12-22: 市区町村が未登録の掲載は、都道府県から県庁所在地の座標を当てている。
+  同じ見た目のピンだと正確な場所に見えるので、中を白抜きにして区別する。
+  「小田原の先生が横浜に立つ」という指摘を受けての変更。
+*/
+function buildMarker(color: string, approximate = false) {
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 32 32">
-      <path fill="${color}" d="M16 1C10.201 1 5.5 5.701 5.5 11.5c0 8.773 10.5 19.5 10.5 19.5s10.5-10.727 10.5-19.5C26.5 5.701 21.799 1 16 1z"/>
-      <circle cx="16" cy="11.5" r="4.2" fill="#fff"/>
+      <path fill="${approximate ? '#fff' : color}" stroke="${color}" stroke-width="${approximate ? 2.2 : 0}"
+        d="M16 1C10.201 1 5.5 5.701 5.5 11.5c0 8.773 10.5 19.5 10.5 19.5s10.5-10.727 10.5-19.5C26.5 5.701 21.799 1 16 1z"/>
+      <circle cx="16" cy="11.5" r="4.2" fill="${approximate ? color : '#fff'}"/>
     </svg>`;
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
