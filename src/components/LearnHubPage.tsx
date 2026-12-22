@@ -77,7 +77,7 @@ export function LearnHubPage({
         <div className="top-learning-flow">
           <span className="top-learning-step">実践</span>
           <span className="top-learning-arrow">→</span>
-          <span className="top-learning-step">関連Knowledge</span>
+          <span className="top-learning-step">関連する解説</span>
           <span className="top-learning-arrow">→</span>
           <span className="top-learning-step">理解</span>
           <span className="top-learning-arrow">→</span>
@@ -105,7 +105,7 @@ export function LearnHubPage({
         </div>
         <p className="learn-hub-note">
           プロフェッショナルYoga検定は、全日本ヨガ連盟の組織系統にあるヨガ検定協会が実施する認定です。
-          試験実施主体の独立性を保ちつつ、学び・検定の導線からアクセスできます。
+          試験の実施主体は独立していますが、この「学び・検定」から進めます。
         </p>
       </section>
 
@@ -142,7 +142,7 @@ export function LearnHubPage({
               onClick={() => onOpenBreathworkKnowledge(link.knowledgeQuery)}
             >
               <strong>{link.label}</strong>
-              <span>関連Knowledgeを見る →</span>
+              <span>関連する解説を読む →</span>
             </button>
           ))}
         </div>

@@ -6,8 +6,11 @@ async function start(page: Page, name: Practice) {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
   await page.getByRole('button', { name: 'メニュー', exact: true }).click();
+  // 2026-12-22: ここはAI先生から始める実践の試験。以前はメニューの「Asana（アーサナ）」等が
+  // AI先生に着いていたので、そこを入口にしていた。いまその3項目はそれぞれの選択画面へ行くので
+  // （tests/menu-destinations.test.ts）、AI先生へはその入口から入る。
+  await page.getByRole('button', { name: 'My AI Teacher', exact: true }).click();
   const category = name === 'tree' ? 'Asana' : name === 'susokukan' ? 'Dhyana' : 'Pranayama';
-  await page.getByRole('button', { name: new RegExp(`^${category}（`) }).click();
   await page.getByRole('button', { name: new RegExp(`^${category} .*実践を始める$`) }).click();
   if (name === 'tree') {
     await page.locator('li').filter({ hasText: '立ち木' }).getByRole('button').click();

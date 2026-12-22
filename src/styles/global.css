@@ -7553,7 +7553,8 @@ button.top-knowledge-card:hover {
 
 /* Fix: compact-hero for box-breathing page */
 .compact-hero {
-  grid-template-columns: 1fr;
+  /* 2026-12-22: 1fr は中身の最小幅より縮まないため、掲載カテゴリ選択がスマホで右に切れていた。 */
+  grid-template-columns: minmax(0, 1fr);
   padding: 24px 28px;
 }
 .compact-hero h2 { font-size: 24px; margin: 8px 0 8px; }
@@ -11525,4 +11526,47 @@ body:has(.today-practice-running) .site-footer { display: none; }
   .sacred-article-section p,
   .sacred-article-spots p,
   .sacred-article-timeline p { font-size: 15px; line-height: 1.85; }
+}
+/* === 2026-12-22 スマホでの切れ === */
+/* 狭い画面で、見出しや本文が箱からはみ出さないようにする。
+   .panel > * への一括指定は、実践画面の固定ボタンの判定を壊したので入れない。 */
+.hero-panel, .page-shell { min-width: 0; }
+.hero-panel > * { min-width: 0; }
+/* ムドラの「場面で絞る」。.chip にはもともと見た目が無く、素のボタンで出ていた。 */
+.mudra-use-filter .chip {
+  border: 1px solid rgba(16, 37, 66, .18);
+  background: #fff;
+  color: var(--navy);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.4;
+}
+.mudra-use-filter .chip:hover { border-color: var(--green-strong); }
+.mudra-use-filter .chip.is-active {
+  background: var(--green-strong);
+  border-color: var(--green-strong);
+  color: #fff;
+}
+.mudra-use-filter .chip:focus-visible { outline: 2px solid var(--green-strong); outline-offset: 2px; }
+
+/* 先生AI診断：答える前は点数を出さない。 */
+.teacher-score-preview-empty { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.teacher-score-preview-note { margin: 0 0 6px; font-size: 11px; color: var(--muted); }
+
+/* 2026-12-22: 幅360pxで、送信ボタンと注意書きが右に切れていた。
+   入力欄の既定の幅（size属性ぶん）が効いて、行が箱より広くなっていた。 */
+.ai-teacher-chat, .ai-teacher-chat > * { min-width: 0; }
+.ai-teacher-chat-input-row { min-width: 0; flex-wrap: wrap; }
+.ai-teacher-chat-input-row input { min-width: 0; flex: 1 1 140px; }
+
+/* 2026-12-22: クラウドに繋がらないときのヘッダー表示が、狭い画面で縦1文字に潰れていた。
+   同じことは「myYOGAカルテ」と「設定とデータ」に文章で出るので、狭い画面では出さない。 */
+.topbar-actions { flex-wrap: wrap; min-width: 0; }
+.auth-area { flex-wrap: wrap; min-width: 0; }
+.auth-unavailable-text { white-space: nowrap; }
+@media (max-width: 1000px) {
+  .auth-unavailable-text { display: none; }
 }

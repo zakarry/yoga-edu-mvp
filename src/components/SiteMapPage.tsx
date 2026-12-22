@@ -1,6 +1,9 @@
 interface SiteMapPageProps {
   onNavigate: (page: string) => void;
   onOpenSearchWithType: (type: 'all' | 'school' | 'teacher' | 'event' | 'club') => void;
+  /** カルテの、その項目の場所を開く。section はカルテ内の目印。 */
+  onOpenKarte: (section?: string) => void;
+  onOpenTrainYoga: () => void;
 }
 
 interface SitemapGroup {
@@ -11,11 +14,11 @@ interface SitemapGroup {
     action?: () => void;
     href?: string;
     disabled?: boolean;
-    comingLater?: boolean;
+    comingSoon?: boolean;
   }>;
 }
 
-export function SiteMapPage({ onNavigate, onOpenSearchWithType }: SiteMapPageProps) {
+export function SiteMapPage({ onNavigate, onOpenSearchWithType, onOpenKarte, onOpenTrainYoga }: SiteMapPageProps) {
   const groups: SitemapGroup[] = [
     {
       title: '自分を知る',
@@ -28,9 +31,11 @@ export function SiteMapPage({ onNavigate, onOpenSearchWithType }: SiteMapPagePro
       title: '実践する',
       items: [
         { label: 'My AI Teacher', page: 'ai-teacher' },
-        { label: 'Asana（アーサナ）', page: 'ai-teacher' },
-        { label: 'Pranayama（呼吸法）', page: 'ai-teacher' },
-        { label: 'Dhyana（瞑想）', page: 'ai-teacher' },
+        // 2026-12-22: 3つともAI先生に飛んでいた。ホームと同じ、それぞれの選択画面へ。
+        { label: 'アーサナだけ（Asana）', page: 'practice-pick-asana' },
+        { label: '呼吸だけ（Pranayama）', page: 'practice-pick-breath' },
+        { label: '瞑想だけ（Dhyana）', page: 'meditation' },
+        { label: '電車yoga（座ったまま）', action: onOpenTrainYoga },
         { label: '太陽礼拝（スーリヤ・ナマスカーラ）', page: 'surya-namaskar' },
         { label: 'スポーツヨガ・発声ヨガ', page: 'sports-yoga' },
         { label: 'ムドラ（手の形）22種', page: 'mudra' },
@@ -51,18 +56,19 @@ export function SiteMapPage({ onNavigate, onOpenSearchWithType }: SiteMapPagePro
     {
       title: '記録する',
       items: [
-        { label: 'myYOGAカルテ', page: 'my-page' },
-        { label: '診断履歴', page: 'my-page' },
-        { label: 'My Practice', page: 'my-page' },
-        { label: 'My Teacher', page: 'my-page' },
-        { label: 'My Teaching Journey', page: 'my-page' },
+        // 2026-12-22: 5つともカルテの先頭に飛んでいた。それぞれの場所へ。
+        { label: 'myYOGAカルテ', action: () => onOpenKarte() },
+        { label: '診断の履歴', action: () => onOpenKarte('diagnosis-history') },
+        { label: 'ヨガの活動（実践の記録）', action: () => onOpenKarte('activity') },
+        { label: '通っている先生（My Teacher）', action: () => onOpenKarte('my-teacher') },
+        { label: '先生としての記録', action: () => onOpenKarte('teaching-journey') },
       ],
     },
     {
       title: '学ぶ',
       items: [
         { label: 'ヨガ検定3級', href: 'https://yogaorg.jp/exam/index.html' },
-        { label: 'ヨガ検定2級', comingLater: true },
+        { label: 'ヨガ検定2級', comingSoon: true },
         { label: '呼吸マネージャー検定', href: 'https://breathing-manager-ce-rktk.bolt.host' },
         { label: 'ヨガマネージャー認定講座', href: 'https://yogaorg.jp/exam/index.html#manager' },
         { label: 'Pro Yoga', page: 'pro-yoga' },
@@ -80,13 +86,13 @@ export function SiteMapPage({ onNavigate, onOpenSearchWithType }: SiteMapPagePro
         { label: 'Yoga AIでできること', page: 'site-map' },
         { label: '利用規約', page: 'terms' },
         { label: 'プライバシーポリシー', page: 'privacy' },
-        { label: 'AI Guru', comingLater: true },
+        { label: 'AI Guru', comingSoon: true },
       ],
     },
   ];
 
   const handleClick = (item: SitemapGroup['items'][number]) => {
-    if (item.disabled || item.comingLater) return;
+    if (item.disabled || item.comingSoon) return;
     if (item.href) { window.open(item.href, '_blank', 'noopener noreferrer'); return; }
     if (item.action) { item.action(); return; }
     if (item.page) onNavigate(item.page);
@@ -112,12 +118,12 @@ export function SiteMapPage({ onNavigate, onOpenSearchWithType }: SiteMapPagePro
                 <li key={item.label}>
                   <button
                     type="button"
-                    className={`site-map-link ${item.comingLater ? 'is-coming-later' : ''}`}
-                    disabled={item.disabled || item.comingLater}
+                    className={`site-map-link ${item.comingSoon ? 'is-coming-later' : ''}`}
+                    disabled={item.disabled || item.comingSoon}
                     onClick={() => handleClick(item)}
                   >
                     <span>{item.label}</span>
-                    {item.comingLater && <small>Coming Later</small>}
+                    {item.comingSoon && <small>準備中</small>}
                   </button>
                 </li>
               ))}
