@@ -200,7 +200,8 @@ export function CardList({
         <p>{item.description}</p>
         <div className={`entity-accent-strip ${item.type}`}>{accentMeta(item)}</div>
         <dl className="entity-meta">
-          <div><dt>地域</dt><dd>{item.area}</dd></div>
+          {/* 2026-12-22: 市区町村が入っていれば添える。都道府県だけでは場所が伝わらない。 */}
+          <div><dt>地域</dt><dd>{item.city ? `${item.area}　${item.city}` : item.area}</dd></div>
           <div><dt>対応言語</dt><dd>{item.languages.join(' / ')}</dd></div>
           <div><dt>国際対応</dt><dd>🌐 {foreignLabel(item)}</dd></div>
         </dl>

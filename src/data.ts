@@ -5,6 +5,8 @@ export interface Teacher {
   isDemo?: boolean;
   /** 2026-12-21: 連盟が確かめた掲載に付く印。公開の可否とは別。 */
   verified?: boolean;
+  /** 2026-12-22: 市区町村。任意。都道府県だけでは場所が伝わらないため。 */
+  city?: string;
   id: string;
   name: string;
   type: 'teacher';
@@ -31,6 +33,8 @@ export interface School {
   isDemo?: boolean;
   /** 2026-12-21: 連盟が確かめた掲載に付く印。公開の可否とは別。 */
   verified?: boolean;
+  /** 2026-12-22: 市区町村。任意。都道府県だけでは場所が伝わらないため。 */
+  city?: string;
   id: string;
   name: string;
   type: 'school';
@@ -60,6 +64,8 @@ export interface EventItem {
   isDemo?: boolean;
   /** 2026-12-21: 連盟が確かめた掲載に付く印。公開の可否とは別。 */
   verified?: boolean;
+  /** 2026-12-22: 市区町村。任意。都道府県だけでは場所が伝わらないため。 */
+  city?: string;
   id: string;
   name: string;
   type: 'event';
@@ -82,6 +88,8 @@ export interface Club {
   isDemo?: boolean;
   /** 2026-12-21: 連盟が確かめた掲載に付く印。公開の可否とは別。 */
   verified?: boolean;
+  /** 2026-12-22: 市区町村。任意。都道府県だけでは場所が伝わらないため。 */
+  city?: string;
   id: string;
   name: string;
   type: 'club';
