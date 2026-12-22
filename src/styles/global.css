@@ -233,7 +233,12 @@ p { color: var(--muted); line-height: 1.75; }
   border: 1px solid rgba(16,37,66,.08);
 }
 .soft-green { background: var(--green); }
-.gold-accent { background: var(--gold-soft); }
+.gold-accent {
+  /* 2026-12-22: 背景は薄い金色。濃い色のヒーロー（先生AI診断など）の中に置くと
+     文字色が白のまま引き継がれ、ほぼ読めなかった。背景と文字色は一組で決める。 */
+  background: var(--gold-soft);
+  color: var(--navy);
+}
 .priority-panel { border-left: 6px solid var(--gold); }
 .quick-link-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .quick-link-card {

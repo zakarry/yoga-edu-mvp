@@ -108,3 +108,27 @@ for (const path of ['/teacher-diagnosis', '/pro-yoga', '/pro-yoga/drill']) {
     });
   }
 }
+
+/*
+  2026-12-22: 先生AI診断の「この診断でわかること」のカードが、
+  薄い金色の背景に白い文字で、ほぼ読めなかった（濃い色のヒーローから
+  文字色の白を引き継いでいた）。背景と文字色の明るさの差を見張る。
+*/
+test('薄い金色のカードの文字は、背景とじゅうぶん明るさが違う', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/teacher-diagnosis');
+  const ratio = await page.locator('.gold-accent').first().evaluate((el) => {
+    const lum = (c: string) => {
+      const [r, g, b] = c.match(/\d+/g)!.slice(0, 3).map((v) => {
+        const x = Number(v) / 255;
+        return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const s = getComputedStyle(el);
+    const a = lum(s.color);
+    const b = lum(s.backgroundColor);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  });
+  expect(ratio, 'カードの文字が読めない').toBeGreaterThan(4.5);
+});
