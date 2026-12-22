@@ -10,9 +10,11 @@ const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 // 2026-12-20: 登録したあとに直す手段が無かった（DBの権限はあるのに画面が無い）。
 // 掲載の列は表示用に加工されていて元の回答に戻せないので、回答そのものを残す。
 
-test('登録のときに、入力された値をそのまま残す', () => {
+// 2026-12-22: 「そのまま」残していたため、非公開のメール・電話まで公開の行に入っていた。
+// 残すのは公開してよい値だけ。非公開の値は listing_contacts に置く（tests/listing-private-fields.test.ts）。
+test('登録のときに、公開してよい入力値を残す', () => {
   assert.match(svc, /formValues\?: Record<string, string \| string\[\]>/);
-  assert.ok(svc.includes('payload: { formValues }'), '回答を payload に入れる');
+  assert.ok(svc.includes('payload: { formValues: publicFormValues(item.type, formValues) }'), '回答を payload に入れる');
   // 4種類とも渡していること
   for (const build of ['buildTeacherFromForm', 'buildSchoolFromForm', 'buildEventFromForm', 'buildClubFromForm']) {
     const call = app.slice(app.indexOf(`submitListingFromForm(${build}(values)`));

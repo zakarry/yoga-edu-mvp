@@ -1,6 +1,7 @@
 import type { Club, EventItem, School, SearchItem, Teacher } from '../data';
 import { clubs, events, schools, teachers } from '../data';
 import { supabase } from '../lib/supabase';
+import { privateRealName, publicFormValues, str } from '../lib/listingPrivacy';
 
 interface DirectoryRow {
   id: string;
@@ -216,7 +217,7 @@ function buildListingRow(item: SearchItem, formValues?: Record<string, string | 
     longitude: item.lng,
     lat: item.lat,
     lng: item.lng,
-    ...(formValues ? { payload: { formValues } } : {}),
+    ...(formValues ? { payload: { formValues: publicFormValues(item.type, formValues) } } : {}),
   };
   let row: Record<string, unknown>;
   if (item.type === 'teacher') {
@@ -288,7 +289,7 @@ export async function submitListing(item: SearchItem, profileId: string, contact
       profile_id: profileId,
       contact_email: contact.contactEmail,
       contact_phone: contact.contactPhone,
-      representative_name: contact.representativeName,
+      representative_name: contact.representativeName ?? (formValues ? privateRealName(item.type, formValues) : null),
     });
     // 掲載そのものは入っている。連絡先だけ失敗したら、そこだけ伝える。
     if (contactError) return { error: `掲載は登録しましたが、連絡先を保存できませんでした：${contactError.message}` };
@@ -486,7 +487,24 @@ export async function fetchListingFormValues(type: SearchItem['type'], id: strin
   if (error) return { values: null, name: null, error: error.message };
   if (!data) return { values: null, name: null, error: '掲載が見つかりませんでした' };
   const payload = (data.payload ?? {}) as { formValues?: Record<string, string | string[]> };
-  return { values: payload.formValues ?? null, name: (data.name as string) ?? null, error: null };
+  if (!payload.formValues) return { values: null, name: (data.name as string) ?? null, error: null };
+  // 非公開の欄は運営用の表から読む（本人と運営だけが読める）。読めなければ空のまま開く。
+  const values: Record<string, string | string[]> = { ...payload.formValues };
+  const { data: contact } = await supabase
+    .from('listing_contacts')
+    .select('contact_email, contact_phone, representative_name')
+    .eq('listing_type', type)
+    .eq('listing_id', id)
+    .maybeSingle();
+  if (contact) {
+    if (contact.contact_email) values.contactEmail = contact.contact_email as string;
+    if (contact.contact_phone) values.contactPhone = contact.contact_phone as string;
+    if (contact.representative_name) {
+      if (type === 'teacher') { if (!values.name) values.name = contact.representative_name as string; }
+      else values.representative = contact.representative_name as string;
+    }
+  }
+  return { values, name: (data.name as string) ?? null, error: null };
 }
 
 /**
@@ -503,5 +521,35 @@ export async function updateListing(
   const row = buildListingRow(item, formValues);
   delete row.legacy_id; // 登録時のIDは変えない
   const { error } = await supabase.from(tableByType[type]).update(row).eq('id', id);
-  return { error: error ? error.message : null };
+  if (error) return { error: error.message };
+
+  // 2026-12-22: 編集しても運営用の連絡先が古いままだった。メール欄のある種類だけ、ここで揃える。
+  const email = str(formValues.contactEmail);
+  if (email) {
+    const contact = {
+      contact_email: email,
+      contact_phone: str(formValues.contactPhone) || null,
+      representative_name: str(formValues.representative) || privateRealName(type, formValues),
+    };
+    const { data: updated, error: contactError } = await supabase
+      .from('listing_contacts')
+      .update(contact)
+      .eq('listing_type', type)
+      .eq('listing_id', id)
+      .select('id');
+    if (contactError) return { error: `掲載は保存しましたが、連絡先を保存できませんでした：${contactError.message}` };
+    if (!updated || updated.length === 0) {
+      // 連絡先の行がまだ無い掲載。持ち主が自分で直したときだけ作る（運営が直したときに運営の名義で作らない）。
+      const { data: userData } = await supabase.auth.getUser();
+      const { data: owner } = await supabase.from(tableByType[type]).select('profile_id').eq('id', id).maybeSingle();
+      const profileId = userData.user?.id;
+      if (profileId && owner?.profile_id === profileId) {
+        const { error: insertError } = await supabase
+          .from('listing_contacts')
+          .insert({ listing_type: type, listing_id: id, profile_id: profileId, ...contact });
+        if (insertError) return { error: `掲載は保存しましたが、連絡先を保存できませんでした：${insertError.message}` };
+      }
+    }
+  }
+  return { error: null };
 }

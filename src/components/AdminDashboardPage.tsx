@@ -151,7 +151,7 @@ export default function AdminDashboardPage({ onBackHome, onOpenListingModeration
         )}
 
         <div style={{ marginBottom: 20 }}>
-          <button className="secondary-button" onClick={onOpenListingModeration}>掲載の申請を見る</button>
+          <button className="secondary-button" onClick={onOpenListingModeration}>登録された掲載を見る</button>
         </div>
 
         {loading && !summary ? (
