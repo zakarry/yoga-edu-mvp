@@ -59,7 +59,7 @@ const axisMeta: Array<{ key: TeacherScoreKey; label: string; description: string
   { key: 'teaching', label: '指導力', description: '安心感のある進行、対象別の伝え方、現場での実践力' },
   { key: 'reliability', label: '信頼性', description: '資格・プロフィール・実績整理による信頼の伝わりやすさ' },
   { key: 'system', label: '体系化力', description: '体験から継続につなぐ設計、コース化、学びの見せ方' },
-  { key: 'activity', label: '集客・活動力', description: '発信導線、登壇・提案・連携など活動の広がり' },
+  { key: 'activity', label: '集客・活動力', description: '発信のしかた、登壇・提案・連携など活動の広がり' },
   { key: 'international', label: '国際対応力', description: '多言語案内、外国人受け入れ、国際向けプロフィールの整備' },
 ];
 
@@ -100,7 +100,7 @@ const diagnosisSections: Array<{ category: string; eyebrow: string; items: Secti
         title: '4. 信頼づくりの状況',
         description: '複数選択可',
         multiple: true,
-        options: ['プロフィールを整えたい', '受講者の声がある', 'Webサイト・SNS導線がある', 'レッスン方針を説明できる', 'キャンセルポリシー等を整えている', '継続案内や次回提案ができる'],
+        options: ['プロフィールを整えたい', '受講者の声がある', 'WebサイトやSNSから連絡できる', 'レッスン方針を説明できる', 'キャンセルポリシー等を整えている', '継続案内や次回提案ができる'],
       },
     ],
   },
@@ -173,18 +173,22 @@ const diagnosisSections: Array<{ category: string; eyebrow: string; items: Secti
   },
 ];
 
+/**
+ * 2026-12-22: ここに12項目の答えが初めから入っていた。開いただけの人に、自分が答えていない
+ * 答えから出した点数が「あなたの現在地」として出てしまう。答えは全部空から始める。
+ */
 const initialInput: TeacherDiagnosisInput = {
-  teachingYears: 'これから本格化',
-  activityStyles: ['対面中心'],
-  certifications: ['民間資格を学習中'],
-  trustAssets: ['プロフィールを整えたい'],
-  teachingFocus: ['初心者向け'],
-  lessonOperations: ['安全に進める', '言葉でわかりやすく伝える'],
-  curriculumDesign: ['単発中心'],
-  brandingChannels: ['紹介・口コミ'],
-  careerActivities: ['自主開催レッスン'],
-  languageSupport: ['日本語'],
-  internationalReadiness: ['今後検討したい'],
+  teachingYears: '',
+  activityStyles: [],
+  certifications: [],
+  trustAssets: [],
+  teachingFocus: [],
+  lessonOperations: [],
+  curriculumDesign: [],
+  brandingChannels: [],
+  careerActivities: [],
+  languageSupport: [],
+  internationalReadiness: [],
 };
 
 function toggleItem(list: string[], value: string) {
@@ -622,15 +626,23 @@ export function TeacherDiagnosisPage({ onOpenListingSelect, onOpenTeacherRegiste
         </div>
         <div className="teacher-diagnosis-hero-card status-card gold-accent">
           <strong>この診断でわかること</strong>
-          <p>先生タイプ、5軸スコア、強み、改善ポイント、次に進みやすい導線をまとめて確認できます。</p>
-          <div className="teacher-score-preview">
-            {axisMeta.map((axis) => (
-              <div key={axis.key} className="teacher-score-preview-item">
-                <span>{axis.label}</span>
-                <strong>{scorePreview[axis.key]}</strong>
-              </div>
-            ))}
-          </div>
+          <p>先生タイプ、5軸スコア、強み、改善ポイント、次に選べる画面をまとめて確認できます。</p>
+          {/* 答える前は点数を出さない。答えた分だけ、その場で動く。 */}
+          {selectedCount === 0 ? (
+            <p className="teacher-score-preview-empty" data-testid="teacher-score-preview-empty">
+              下の質問に答えると、ここに5軸の点数が出ます。
+            </p>
+          ) : (
+            <div className="teacher-score-preview" data-testid="teacher-score-preview">
+              <p className="teacher-score-preview-note">ここまでの答えでの点数です。</p>
+              {axisMeta.map((axis) => (
+                <div key={axis.key} className="teacher-score-preview-item">
+                  <span>{axis.label}</span>
+                  <strong>{scorePreview[axis.key]}</strong>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -640,8 +652,8 @@ export function TeacherDiagnosisPage({ onOpenListingSelect, onOpenTeacherRegiste
             <span className="eyebrow business-eyebrow">Guide</span>
             <h2>11セクションで診断します</h2>
             <p className="teacher-intro-copy">
-              現在の選択数は <strong>{selectedCount}</strong> 項目です。該当するものを上から選ぶだけで進められます。
-              先生・スクール・法人案件への展開や、将来の掲載導線にもつながる設計です。
+              該当するものを上から選ぶだけで進められます。ここまでに選んだのは <strong>{selectedCount}</strong> 項目です。
+              答えた内容は、結果の5軸スコアと、次に整えるポイントの整理に使います。
             </p>
           </div>
         </div>

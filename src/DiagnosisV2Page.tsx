@@ -1712,9 +1712,9 @@ function NextStepsBlock({ onMoveToSearch }: { onMoveToSearch?: () => void }) {
         </div>
       </div>
 
-      {/* ブロック3: 実践への導線（先生に渡す） */}
+      {/* ブロック3: ここから実践へ（先生に渡す） */}
       <div style={{ background: C.indigoDeep, borderRadius: 14, padding: "20px", marginBottom: 28 }}>
-        <p style={{ fontSize: 11, color: C.saffron, letterSpacing: "0.12em", margin: "0 0 10px", fontWeight: 600 }}>実践への導線</p>
+        <p style={{ fontSize: 11, color: C.saffron, letterSpacing: "0.12em", margin: "0 0 10px", fontWeight: 600 }}>ここから実践へ</p>
         <p style={{ fontSize: 14.5, color: "#F3EBD8", lineHeight: 1.85, margin: "0 0 16px" }}>
           体を動かして習いたくなったら、あなたに合う先生を探しましょう。実践はアプリが教えるのではなく、先生に繋ぐのがヨガの本来のかたちです。
         </p>

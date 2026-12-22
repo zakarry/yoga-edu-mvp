@@ -35,7 +35,12 @@ export interface DiagnosisHistoryRecord {
   result: DiagnosisResult;
 }
 
+/** 「設定とデータ」の中にある目印。ここを指して来たときは、その画面を開く。 */
+const SETTINGS_SECTIONS = ['settings', 'records', 'yoga-memory', 'practice-history', 'withdraw', 'my-listings', 'teaching-journey'];
+
 interface MyPageProps {
+  /** メニューなどから、カルテのどこを開くか。カルテ内の目印。 */
+  initialSection?: string | null;
   history: DiagnosisHistoryRecord[];
   onRestart: () => void;
   onDetail: (item: SearchItem) => void;
@@ -417,14 +422,36 @@ function TeacherRemembersCard({ onOpenSettings }: { onOpenSettings: () => void }
   );
 }
 
-export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosisSection, cloudPracticeSection, teachingJourneySection, myTeacherSection, myListingsSection, teacherStandingSection, onWithdraw, aiTeacherMemorySection, onOpenTodayPractice, onStartAsana }: MyPageProps) {
+export function MyPage({ initialSection, history, onRestart, onDetail, onBackHome, cloudDiagnosisSection, cloudPracticeSection, teachingJourneySection, myTeacherSection, myListingsSection, teacherStandingSection, onWithdraw, aiTeacherMemorySection, onOpenTodayPractice, onStartAsana }: MyPageProps) {
   const includeDemo = useDirectoryDemo();
   const auth = useAuth();
   const latest = history[0];
   const previous = history[1];
   // The karte shows 「いま・次・活動」; everything to check, turn off or delete is one tap away under 設定とデータ.
-  const [view, setView] = useState<'karte' | 'settings'>('karte');
+  const [view, setView] = useState<'karte' | 'settings'>(
+    initialSection && SETTINGS_SECTIONS.includes(initialSection) ? 'settings' : 'karte',
+  );
   const openSettings = () => { setView('settings'); window.scrollTo({ top: 0 }); };
+
+  /**
+   * 2026-12-22: メニューの「診断の履歴」「ヨガの活動」などが、どれもカルテの先頭に着いていた。
+   * 目印のある場所まで運ぶ。描画の前に呼ばれることがあるので、見つかるまで少しだけ待つ。
+   */
+  useEffect(() => {
+    if (!initialSection) return;
+    let attempts = 0;
+    const timer = window.setInterval(() => {
+      attempts += 1;
+      const el = document.getElementById(initialSection);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.clearInterval(timer);
+      } else if (attempts >= 30) {
+        window.clearInterval(timer);
+      }
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [initialSection, view]);
 
   if (view === 'settings') {
     return (
@@ -480,7 +507,7 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
           <h2 className="karte-group-title">教える方・先生とのつながり</h2>
           <div id="my-listings">{myListingsSection}</div>
           {teacherStandingSection}
-          {teachingJourneySection}
+          <div id="teaching-journey">{teachingJourneySection}</div>
         </div>
       </div>
     );

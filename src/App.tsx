@@ -1068,7 +1068,7 @@ function buildResult(input: StudentDiagnosisInput, items: SearchItem[]): Diagnos
 
   if (wantsInternational) {
     typeName = '国際対応希望型';
-    summary = '言語・外国人対応を重視した学習導線が向いています。英語・中国語・イタリア語などに対応したスクールや先生を優先表示しています。';
+    summary = '言語・外国人対応を重視した学び方が向いています。英語・中国語・イタリア語などに対応したスクールや先生を優先表示しています。';
     internationalSupportTitle = '国際対応の確認ポイント';
     internationalSupportSummary = '優先候補を見たあとで、言語対応や外国人対応のしやすさを確認しやすいよう、国際対応の情報を後ろにまとめています。';
     internationalSupportNotes = [
@@ -1084,7 +1084,7 @@ function buildResult(input: StudentDiagnosisInput, items: SearchItem[]): Diagnos
     ];
   } else if (wantsCertification) {
     typeName = '資格学習関心型';
-    summary = '本格学習・資格取得・検定導線との相性が高いタイプです。プロYoga対応や養成・検定対策に強いスクールを優先しています。';
+    summary = '本格的な学習や資格取得との相性が高いタイプです。プロYoga対応や養成・検定対策に強いスクールを優先しています。';
   } else if (wantsPosture && input.participationModes.includes('スクールに通いたい')) {
     typeName = '姿勢改善・スクール継続型';
     summary = '姿勢改善と継続性の両立を重視するタイプです。少人数や解剖学重視のスクールを中心におすすめしています。';
@@ -1335,6 +1335,8 @@ export default function App() {
   const [testMode, setTestMode] = useState<string | null>(null);
   const [entryTarget, setEntryTarget] = useState<string | null>(null);
   const [entrySection, setEntrySection] = useState<string | null>(null);
+  // 2026-12-22: メニューからカルテの各項目へ。null ならカルテの先頭。
+  const [karteSection, setKarteSection] = useState<string | null>(null);
   const [entryNavigated, setEntryNavigated] = useState(false);
 
   const auth = useAuth();
@@ -2244,6 +2246,8 @@ export default function App() {
 
         {page === 'my-page' && (
           <MyPage
+            key={karteSection ?? 'karte'}
+            initialSection={karteSection}
             history={diagnosisHistory}
             onRestart={startDiagnosisRetake}
             onDetail={setDetailItem}
@@ -2415,7 +2419,7 @@ export default function App() {
               <div>
                 <span className="eyebrow">For Organizers</span>
                 <h2>掲載するカテゴリを選択してください</h2>
-                <p>先生・スクール・イベント・ヨガクラブの掲載導線をここから選べます。無料掲載のまま登録ページへ進めます。</p>
+                <p>掲載する種類を選んでください。先生・スクール・イベント・ヨガクラブを、無料で掲載できます。</p>
               </div>
               <div className="hero-actions">
                 <button className="secondary-button" onClick={() => moveTo('home')}>TOPへ戻る</button>
@@ -2429,7 +2433,7 @@ export default function App() {
                 </button>
                 <button className="listing-option-card" onClick={() => moveTo('school-register')}>
                   <strong>スクールを登録</strong>
-                  <span>スクールの強みや資格導線、国際対応を掲載する</span>
+                  <span>スクールの強みや資格の学び方、国際対応を掲載する</span>
                 </button>
                 <button className="listing-option-card" onClick={() => moveTo('event-register')}>
                   <strong>イベントを登録</strong>
@@ -2841,6 +2845,8 @@ export default function App() {
           <SiteMapPage
             onNavigate={(p) => moveTo(p as PageKey)}
             onOpenSearchWithType={(t) => openSearchWithType(t)}
+            onOpenKarte={(section) => { setKarteSection(section ?? null); moveTo('my-page'); }}
+            onOpenTrainYoga={openTrainYoga}
           />
         )}
         {page === 'terms' && (
