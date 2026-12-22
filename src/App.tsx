@@ -1270,10 +1270,77 @@ function MeditationTimer({ seconds }: { seconds: number }) {
   );
 }
 
+/**
+ * URLの ?entry= / パス → 画面。
+ * 2026-12-22: 画面の外（最初の描画）から引けるように、部品の外へ出した。
+ * これまでは必ずホームを描いてからURLを読んでいたので、読み込みの途中で
+ * 別の画面の本文（「あなたの今日」など）が一瞬見えていた。
+ */
+const ENTRY_PAGE_MAP: Record<string, PageKey> = {
+  today: 'today-practice',
+  teacher: 'ai-teacher',
+  'event-demo': 'ai-teacher',
+  search: 'search',
+  karte: 'my-page',
+  learn: 'learn',
+  diagnosis: 'diagnosis',
+  sacred: 'sacred-sites',
+  // 日本の聖地3か所の詳細記事。/sacred/<id> のパス型URLで直接開ける。
+  'sacred/nishinoomote': 'sacred-nishinoomote',
+  'sacred/tokyo-skytree': 'sacred-skytree',
+  'sacred/kudaka-island': 'sacred-kudaka',
+  'surya-namaskar': 'surya-namaskar',
+  sports: 'sports-yoga',
+  mudra: 'mudra',
+  bandha: 'bandha',
+  toe: 'toe-yoga',
+  train: 'today-practice',
+  listing: 'listing-select',
+  moderation: 'listing-moderation',
+  // 2026-12-22: 共有と再読み込みのためのURL。
+  terms: 'terms',
+  privacy: 'privacy',
+  'pro-yoga': 'pro-yoga',
+  'pro-yoga/drill': 'pro-drill',
+  'teacher-diagnosis': 'teacher-diagnosis',
+  'listing/teacher': 'teacher-register',
+  'listing/school': 'school-register',
+  'listing/event': 'event-register',
+  'listing/club': 'club-register',
+  asana: 'practice-pick-asana',
+  breath: 'practice-pick-breath',
+  meditation: 'meditation',
+};
+
+// 画面ごとのURL。ENTRY_PAGE_MAP の先に書いてあるキーを、その画面の代表のURLにする
+// （today-practice は today、ai-teacher は teacher）。
+const PAGE_ENTRY_KEY: Partial<Record<PageKey, string>> = {};
+for (const [key, target] of Object.entries(ENTRY_PAGE_MAP)) {
+  if (!PAGE_ENTRY_KEY[target]) PAGE_ENTRY_KEY[target] = key;
+}
+
+/** いまのURLが指している入口（?entry= かパス）。無ければ null。 */
+function readEntryFromUrl(): string | null {
+  const params = new URLSearchParams(window.location.search);
+  const fromPath = window.location.pathname.replace(/^\/+|\/+$/g, '');
+  return params.get('entry') ?? (fromPath && PAGE_META[fromPath] ? fromPath : null);
+}
+
+/**
+ * 最初に描く画面。URLから同期で決めるので、ホームを一瞬見せてから切り替えることがない。
+ * 管理用の画面は、権限が確かめられるまで出さない（これまでどおり効果の中で移る）。
+ */
+const NOT_ON_FIRST_PAINT: ReadonlySet<PageKey> = new Set<PageKey>(['listing-moderation', 'admin', 'bm5-admin']);
+function initialPageFromUrl(): PageKey {
+  if (new URLSearchParams(window.location.search).get('entry') === 'surya-namaskar' || readSuryaAccountTarget()) return 'surya-namaskar';
+  const entry = readEntryFromUrl();
+  const target = entry ? ENTRY_PAGE_MAP[entry] : undefined;
+  if (!target || NOT_ON_FIRST_PAINT.has(target)) return 'home';
+  return target;
+}
+
 export default function App() {
-  const [page, setPage] = useState<PageKey>(() =>
-    new URLSearchParams(window.location.search).get('entry') === 'surya-namaskar' || readSuryaAccountTarget()
-      ? 'surya-namaskar' : 'home');
+  const [page, setPage] = useState<PageKey>(initialPageFromUrl);
   const [suryaAccountTarget, setSuryaAccountTarget] = useState<SuryaAccountTarget | null>(() => readSuryaAccountTarget());
   const [breathworkEntryId, setBreathworkEntryId] = useState<string | null>(null);
   // 2026-12-19: 保存した記録のID。実践後の一言を書き足す先。
@@ -1354,8 +1421,7 @@ export default function App() {
     // 2026-12-18: /mudra のようなパス型のURLも受ける。検索結果とSNSの共有に
     // 画面ごとのHTMLを配るようにしたので、その入口から来た人をその画面へ送る。
     // これまでの ?entry= もそのまま動く（LINEのメニューが使っている）。
-    const fromPath = window.location.pathname.replace(/^\/+|\/+$/g, '');
-    setEntryTarget(params.get('entry') ?? (fromPath && PAGE_META[fromPath] ? fromPath : null));
+    setEntryTarget(readEntryFromUrl());
     setEntrySection(params.get('section'));
   }, [liffState.initialized]);
 
@@ -1376,35 +1442,6 @@ export default function App() {
     }
   }, [liffState.initialized, liffState.isInClient, liffState.isLoggedIn, auth.authReady, auth.user, auth.loading]);
 
-  const ENTRY_PAGE_MAP: Record<string, PageKey> = {
-    today: 'today-practice',
-    teacher: 'ai-teacher',
-    'event-demo': 'ai-teacher',
-    search: 'search',
-    karte: 'my-page',
-    learn: 'learn',
-    diagnosis: 'diagnosis',
-    sacred: 'sacred-sites',
-    // 日本の聖地3か所の詳細記事。/sacred/<id> のパス型URLで直接開ける。
-    'sacred/nishinoomote': 'sacred-nishinoomote',
-    'sacred/tokyo-skytree': 'sacred-skytree',
-    'sacred/kudaka-island': 'sacred-kudaka',
-    'surya-namaskar': 'surya-namaskar',
-    sports: 'sports-yoga',
-    mudra: 'mudra',
-    bandha: 'bandha',
-    toe: 'toe-yoga',
-    train: 'today-practice',
-    listing: 'listing-select',
-    moderation: 'listing-moderation',
-  };
-
-  // 画面ごとのURL。ENTRY_PAGE_MAP の先に書いてあるキーを、その画面の代表のURLにする
-  // （today-practice は today、ai-teacher は teacher）。
-  const PAGE_ENTRY_KEY: Partial<Record<PageKey, string>> = {};
-  for (const [key, target] of Object.entries(ENTRY_PAGE_MAP)) {
-    if (!PAGE_ENTRY_KEY[target]) PAGE_ENTRY_KEY[target] = key;
-  }
 
   useEffect(() => {
     if (entryNavigated || !entryTarget || !auth.authReady) return;

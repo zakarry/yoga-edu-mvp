@@ -11570,3 +11570,63 @@ body:has(.today-practice-running) .site-footer { display: none; }
 @media (max-width: 1000px) {
   .auth-unavailable-text { display: none; }
 }
+
+/* === 2026-12-22 押しやすさ === */
+/* フッターのリンクは横並び（flex）なので、上下に余白を足しても重ならない。
+   文字の大きさと位置は変えず、指で押せる高さ（44px）にする。 */
+.footer-link-list,
+.footer-legal-links {
+  row-gap: 0;
+}
+.footer-link,
+.footer-legal-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+/* 本文の中の出典番号は、44pxにすると行間が崩れる。
+   行の高さに収まる範囲で、押せる面を広げる。 */
+.sacred-cite a {
+  display: inline-block;
+  padding: 7px 6px;
+  margin: -7px -2px;
+}
+
+/* === 2026-12-22 ヒーローの段組み（狭い画面） === */
+/*
+  684行目あたりの @media (max-width: 900px) で .federation-hero を1段にしているが、
+  そのあと（1953行目・2100行目）に同じ強さの指定が2段で上書きしている。
+  メディアクエリは強さを上げないので、後に書いたほうが勝つ。結果、狭い画面では
+  右のカードが最低280pxを取り、左の列（見出しと説明文）が0pxにつぶれていた。
+  先生AI診断・プロYoga検定・ドリルで起きていた（トップとstudent-heroは
+  それぞれ自前の上書きを持っていたので無事だった）。
+  自前の上書きを持つ2つを避けて、狭い画面では1段に戻す。
+*/
+@media (max-width: 900px) {
+  .federation-hero:not(.top-hero):not(.student-hero-panel) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: none;
+  }
+}
+
+/* === 2026-12-22 薄い金色のカードの文字色 === */
+/*
+  .gold-accent は背景が薄い金色。これを濃い色のヒーローの中に置くと、
+  ヒーローの「文字は白」という指定（.teacher-diagnosis-hero p など）を
+  引き継いで、薄い金色に白い文字になる。明るさの比は 1.09:1 で、ほぼ読めない。
+  先生AI診断の「この診断でわかること」で起きていた。
+  ヒーロー側の指定と強さが同じなので、ファイルの最後に置いて後勝ちにする。
+  ここより下に .gold-accent の中の文字色を変える指定を足さないこと。
+*/
+.gold-accent,
+.gold-accent h1,
+.gold-accent h2,
+.gold-accent h3,
+.gold-accent p,
+.gold-accent li,
+.gold-accent strong,
+.gold-accent .eyebrow {
+  color: var(--navy);
+}

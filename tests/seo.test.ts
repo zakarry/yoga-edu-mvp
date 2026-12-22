@@ -34,12 +34,21 @@ test('効能や治療をうたわない', () => {
   }
 });
 
+// 2026-12-22: indexable は「その画面のHTMLを書き出し、パス型URLで直接開けるようにするか」。
+// 検索結果に出すかどうかは sitemap（省略時は indexable と同じ）。掲載の登録は、共有と
+// 再読み込みのためにURLは要るが、検索結果には出さない。
+const inSearchResults = (key: string) => PAGE_META[key].sitemap ?? PAGE_META[key].indexable;
+
 test('個人の記録や手続きの画面は、検索結果に出さない', () => {
   for (const key of ['karte', 'listing', 'moderation']) {
-    assert.equal(PAGE_META[key].indexable, false, `${key} を検索結果に出す設定になっている`);
+    assert.equal(inSearchResults(key), false, `${key} を検索結果に出す設定になっている`);
     assert.ok(robots.includes(`Disallow: /?entry=${key}`), `robots.txt が ${key} を除いていない`);
   }
   assert.ok(!indexableEntries().includes('karte'));
+  // 掲載の登録フォームも、検索結果には出さない（ログインが要る）。
+  for (const key of ['listing/teacher', 'listing/school', 'listing/event', 'listing/club']) {
+    assert.equal(inSearchResults(key), false, `${key} を検索結果に出す設定になっている`);
+  }
 });
 
 test('サイトマップは画面の一覧と一致する', () => {
@@ -47,6 +56,7 @@ test('サイトマップは画面の一覧と一致する', () => {
   // URLはパス型（/mudra）。?entry= も動くが、集めるのは1つのURLにする。
   const xml = buildSitemap([HOME_META, ...Object.values(PAGE_META)], '2026-12-18');
   for (const e of indexableEntries()) {
+    if (!inSearchResults(e)) continue;
     assert.ok(xml.includes(`/${e}</loc>`), `サイトマップに ${e} が無い`);
   }
   for (const e of ['karte', 'listing', 'moderation']) {
