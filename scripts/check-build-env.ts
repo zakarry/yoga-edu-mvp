@@ -1,0 +1,49 @@
+/**
+ * 2026-12-23: ビルドに渡された接続先の形を確かめる。
+ *
+ * Cloudflare 側のビルド変数 VITE_SUPABASE_URL が1文字足りておらず
+ * （ouusipzfgdvspkkgop_u_ ← g が抜けていた）、存在しないホストを呼んでいた。
+ * プレビューを開くたびに通信が17本失敗し、掲載が1件も出なかったが、
+ * 画面はただ「準備中です」と出るだけなので、間違いに気づけなかった。
+ *
+ * 値そのものはここに書かない（打ち間違いを見つけるのに、正解は要らない）。
+ * Supabase のプロジェクト名は英数字20文字と決まっているので、形で分かる。
+ *
+ * 値が入っていないとき（手元のビルド）は通す。入っていて形が違うときだけ止める。
+ */
+const url = process.env.VITE_SUPABASE_URL;
+const key = process.env.VITE_SUPABASE_ANON_KEY;
+const problems: string[] = [];
+
+if (url !== undefined && url !== '') {
+  if (!/^https:\/\/[a-z0-9]{20}\.supabase\.co\/?$/.test(url)) {
+    const ref = url.replace(/^https:\/\//, '').split('.')[0];
+    problems.push(
+      `VITE_SUPABASE_URL の形が違います。` +
+        `Supabase のプロジェクト名は英数字20文字ですが、「${ref}」は${ref.length}文字です。`,
+    );
+  }
+}
+
+if (key !== undefined && key !== '') {
+  if (!/^ey[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}$/.test(key)) {
+    problems.push('VITE_SUPABASE_ANON_KEY の形が違います（3つの部分を . でつないだ形のはずです）。');
+  }
+}
+
+if ((url && !key) || (key && !url)) {
+  problems.push('VITE_SUPABASE_URL と VITE_SUPABASE_ANON_KEY は、両方そろっている必要があります。');
+}
+
+if (problems.length > 0) {
+  console.error('\nビルドの設定が正しくありません:\n');
+  for (const p of problems) console.error('  - ' + p);
+  console.error('\n配信側（Netlify / Cloudflare）のビルド変数を直してください。\n');
+  process.exit(1);
+}
+
+if (!url) {
+  console.log('check-build-env: 接続先の設定なし（手元のビルド）。');
+} else {
+  console.log('check-build-env: 接続先の形は正しい。');
+}

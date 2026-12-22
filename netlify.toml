@@ -1,0 +1,22 @@
+# 2026-12-23: Netlify を GitHub に直接つなぐための設定。
+#
+# これまでは Bolt が「publish」を押したときだけ本番が入れ替わっていた。
+# Bolt が main を pull していないと古いものが出るので、毎回それを確かめる手間があった
+# （実際に一度、古いまま公開されたことがある）。
+# Netlify がこのリポジトリを直接見れば、main にマージした時点で公開される。
+#
+# つなぐ手順は docs/DEPLOY.md に書いてある。
+# Node の版は .nvmrc を Netlify が自動で読む。
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  # devDependencies（vite, typescript など）も入れないとビルドできない。
+  NPM_FLAGS = "--include=dev"
+
+# 知らないURLは 404 のまま 404.html を返す。
+# dist/<画面>/index.html は実在するファイルなので、書き換えの設定は要らない。
+# SPA 用の「全部 index.html に飛ばす」設定は入れない。打ち間違えたURLまで200で返り、
+# 検索に重複が出るため。
