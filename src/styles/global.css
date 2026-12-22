@@ -1436,7 +1436,8 @@ p { color: var(--muted); line-height: 1.75; }
   gap: 24px;
 }
 .sacred-sites-hero {
-  grid-template-columns: minmax(0, 1.2fr) minmax(280px, .8fr);
+  /* 2026-12-22: 右側の「実装は一覧UIのみ」の案内を外したので、1列にする。 */
+  grid-template-columns: minmax(0, 1fr);
   background:
     radial-gradient(circle at top right, rgba(201,165,76,.18), transparent 28%),
     linear-gradient(135deg, #ffffff 0%, #f8fafc 50%, #f8f3e7 100%);
@@ -11479,3 +11480,49 @@ body:has(.today-practice-running) .site-footer { display: none; }
 .teacher-standing-scores small { font-size: 0.7rem; color: var(--muted); }
 .teacher-standing-next { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
 .teacher-standing-next p { margin: 0 0 8px; font-size: 0.9rem; }
+
+/* === 日本の聖地・詳細記事（/sacred/<id>） === */
+.sacred-article-page { gap: 20px; }
+.sacred-article-hero { grid-template-columns: minmax(0, 1.1fr) minmax(260px, .9fr); align-items: start; }
+.sacred-article-back { margin: 4px 0 10px; }
+.sacred-article-subtitle { color: var(--green-strong); font-weight: 700; margin: 0 0 8px; }
+.sacred-article-image { margin: 0; display: grid; gap: 6px; }
+.sacred-article-image img { width: 100%; border-radius: 20px; display: block; }
+.sacred-article-image figcaption { font-size: 11px; color: var(--muted); }
+.sacred-article-image figcaption a { color: var(--muted); }
+.sacred-article-recognition dl { display: grid; gap: 8px; margin: 10px 0 0; }
+.sacred-article-recognition dl > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.sacred-article-recognition dt { font-size: 13px; font-weight: 800; color: var(--navy); }
+.sacred-article-recognition dd { margin: 0; font-size: 15px; line-height: 1.7; overflow-wrap: anywhere; }
+.sacred-article-recognition-note { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+.sacred-article-section p { font-size: 15px; line-height: 1.9; margin: 0 0 14px; }
+.sacred-article-section p:last-child { margin-bottom: 0; }
+.sacred-article-spots ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 14px; }
+.sacred-article-spots h4 { margin: 0 0 4px; font-size: 16px; color: var(--navy); }
+.sacred-article-spots p { margin: 0; font-size: 15px; line-height: 1.8; }
+.sacred-article-timeline ol { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 14px; }
+.sacred-article-timeline li { padding-left: 14px; border-left: 3px solid var(--gold-soft); }
+.sacred-article-timeline h4 { margin: 2px 0 4px; font-size: 16px; color: var(--navy); }
+.sacred-article-timeline p { margin: 0; font-size: 15px; line-height: 1.8; }
+.sacred-article-timeline-date { font-size: 12px; font-weight: 800; color: var(--green-strong); }
+.sacred-cite { font-size: 11px; margin-left: 2px; }
+.sacred-cite a { color: var(--green-strong); text-decoration: none; padding: 0 2px; font-weight: 700; }
+.sacred-cite a:hover, .sacred-cite a:focus-visible { text-decoration: underline; }
+.sacred-source-list { margin: 10px 0 0; padding-left: 1.3em; display: grid; gap: 10px; }
+.sacred-source-list li { font-size: 13px; line-height: 1.7; }
+.sacred-source-list li a { color: var(--green-strong); overflow-wrap: anywhere; }
+.sacred-source-list li:target { background: var(--gold-soft); border-radius: 6px; }
+.sacred-source-meta { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.sacred-article-sources h3 { margin-top: 18px; }
+.sacred-article-sources h3:first-child { margin-top: 0; }
+.sacred-article-foot { display: flex; justify-content: center; }
+
+@media (max-width: 900px) {
+  .sacred-article-hero { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .sacred-article-recognition dl > div { grid-template-columns: 1fr; gap: 2px; }
+  .sacred-article-section p,
+  .sacred-article-spots p,
+  .sacred-article-timeline p { font-size: 15px; line-height: 1.85; }
+}

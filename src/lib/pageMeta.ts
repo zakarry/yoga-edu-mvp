@@ -109,6 +109,28 @@ export const PAGE_META: Record<string, PageMeta> = {
       'リシケシュをはじめとするヨガの聖地と、その土地に根づいた文化。ヨガがどこから来たのかを知ると、practice の意味が変わります。',
     indexable: true,
   },
+  // 日本の聖地3か所の詳細記事。/sacred/<id> で直接開ける（ビルド時にHTMLを書き出す）。
+  'sacred/nishinoomote': {
+    entry: 'sacred/nishinoomote',
+    title: `種子島・西之表市｜ヨガの聖地｜${SITE}`,
+    description:
+      '2020年、全国の自治体で初めて全日本ヨガ連盟から「ヨガの聖地」に認定された鹿児島県・種子島の西之表市。認定の経緯、海・朝日・夕日・森の4か所、地域ヨガの歩みを出典とともに。',
+    indexable: true,
+  },
+  'sacred/tokyo-skytree': {
+    entry: 'sacred/tokyo-skytree',
+    title: `東京スカイツリー｜ヨガの聖地｜${SITE}`,
+    description:
+      '2021年に全日本ヨガ連盟から「ヨガの聖地」に認定された東京スカイツリー。2016年からの活動、地上450mの天望回廊で行うSKYTREE YOGA、認定式の様子を出典とともに。',
+    indexable: true,
+  },
+  'sacred/kudaka-island': {
+    entry: 'sacred/kudaka-island',
+    title: `南城市・久高島｜ヨガの聖地｜${SITE}`,
+    description:
+      '2022年に全日本ヨガ連盟から「ヨガの聖地」に認定された沖縄県南城市の久高島。琉球の神話と祈りの文化、島でのヨガ企画、南城市内での活動を出典とともに紹介します。',
+    indexable: true,
+  },
   search: {
     entry: 'search',
     title: `ヨガを探す｜先生・スクール・イベント｜${SITE}`,
