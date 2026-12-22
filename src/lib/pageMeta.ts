@@ -148,13 +148,13 @@ export const PAGE_META: Record<string, PageMeta> = {
   listing: {
     entry: 'listing',
     title: `掲載の登録｜${SITE}`,
-    description: '先生・スクール・イベント・ヨガクラブの掲載を申し込むページです。',
+    description: '先生・スクール・イベント・ヨガクラブを無料で掲載するページです。',
     indexable: false,
   },
   moderation: {
     entry: 'moderation',
-    title: `掲載の申請｜${SITE}`,
-    description: '掲載申請を確認するページです。',
+    title: `登録された掲載｜${SITE}`,
+    description: '登録された掲載を運営が確認するページです。',
     indexable: false,
   },
 };

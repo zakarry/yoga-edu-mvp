@@ -88,7 +88,7 @@ export function RegisterForm({ title, subtitle, sections, onSubmit, initialValue
 
       <div className="cta-bar">
         {errorMessage && <p className="form-error" role="alert">{errorMessage}</p>}
-        <button type="submit" className="primary-button">{submitLabel ?? '登録を申請する'}</button>
+        <button type="submit" className="primary-button">{submitLabel ?? 'この内容で公開する'}</button>
       </div>
     </form>
   );

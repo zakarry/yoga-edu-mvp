@@ -182,9 +182,9 @@ export function ListingModerationPage({ onBackHome, onEdit }: Props) {
 
   return (
     <div className="page-shell" data-testid="listing-moderation">
-      <h2>掲載の申請</h2>
+      <h2>登録された掲載</h2>
       <p className="mudra-about">
-        登録された先生・スクール・イベント・クラブを確かめて公開します。公開するまで、一覧・地図・おすすめには出ません。
+        先生・スクール・イベント・クラブは、登録と同時に公開されます。ここでは内容を確かめ、連盟会員の印を付けたり、公開を止めたりできます。
         連絡先は運営だけが見られるもので、掲載には出ません。
       </p>
 
@@ -194,7 +194,7 @@ export function ListingModerationPage({ onBackHome, onEdit }: Props) {
 
       <h3>公開されていない掲載（{pending.length}件）</h3>
       {!loading && pending.length === 0 && (
-        <p data-testid="listing-moderation-empty">公開を待っている申請はありません。</p>
+        <p data-testid="listing-moderation-empty">公開を止めている掲載はありません。</p>
       )}
       <ul className="mudra-sources" data-testid="listing-moderation-list">
         {pending.map((item) => renderItem(item, false))}

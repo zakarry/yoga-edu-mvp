@@ -7,7 +7,7 @@ test('メールが空のままでは送れない', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/?entry=listing');
   await page.getByRole('button', { name: '先生として登録' }).click();
-  await page.getByRole('button', { name: '登録を申請する' }).click();
+  await page.getByRole('button', { name: 'この内容で公開する' }).click();
   // 送信が止まり、フォームのまま。「送りました」は出さない
   await expect(page.getByText('内容を送りました')).toHaveCount(0);
   await expect(page.getByLabel('メール（必須・運営のみ／公開されません）')).toBeVisible();

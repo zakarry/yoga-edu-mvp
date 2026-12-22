@@ -102,6 +102,12 @@ function PageLoading() {
   return <div className="page-loading" role="status" aria-live="polite">読み込み中…</div>;
 }
 
+// 2026-12-22: 連盟サイト（https://yogaorg.jp/）の「お問合せ」「連盟について」「お知らせ」の行き先。
+// 個人情報の専用窓口ではなく、連盟の一般お問い合わせフォーム。専用窓口が決まったらここを差し替える。
+const FEDERATION_CONTACT_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScXnI8ihhTGZ7scK4Vbe9NGScYdsmhGvcXJbU70GBbTvyi1Lw/viewform';
+const FEDERATION_ABOUT_URL = 'https://yogaorg.jp/about.html';
+const FEDERATION_NEWS_URL = 'https://yogaorg.jp/mag.html';
+
 type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'listing-moderation' | 'listing-edit' | 'withdraw' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'sacred-nishinoomote' | 'sacred-skytree' | 'sacred-kudaka' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga' | 'today-practice' | 'practice-pick-asana' | 'practice-pick-breath' | 'single-asana' | 'mudra' | 'bandha' | 'toe-yoga';
 
 // 日本の聖地3か所。原稿のid ↔ 画面。URLは /sacred/<id>（pageMeta と ENTRY_PAGE_MAP が対応）。
@@ -446,9 +452,8 @@ const teacherSections: FormSectionConfig[] = [
   {
     title: '基本',
     fields: [
-      { name: 'name', label: '氏名', type: 'text' },
-      { name: 'activityName', label: '活動名', type: 'text' },
-      { name: 'photo', label: '写真', type: 'file' },
+      { name: 'name', label: '氏名（活動名を書いたときは運営のみ／公開されません）', type: 'text' },
+      { name: 'activityName', label: '活動名（公開されます。空のときは氏名が公開名になります）', type: 'text' },
       { name: 'profile', label: 'プロフィール', type: 'textarea' },
       // 2026-12-20: 空のまま送られると地図に出す場所が決められず、既定で渋谷に置いていた。必須にする。
       { name: 'activityRegion', label: '活動地域（必須）', type: 'select', options: AREAS, required: true },
@@ -508,7 +513,6 @@ const schoolSections: FormSectionConfig[] = [
       { name: 'website', label: 'Webサイト（公開されます）', type: 'url' },
       { name: 'sns', label: 'SNS（公開されます）', type: 'url' },
       { name: 'bookingUrl', label: '予約・問い合わせページ／公式LINE（公開されます）', type: 'url' },
-      { name: 'photo', label: '写真', type: 'file' },
       { name: 'description', label: '紹介文', type: 'textarea' },
     ],
   },
@@ -546,7 +550,6 @@ const eventSections: FormSectionConfig[] = [
       { name: 'applyUrl', label: '申込URL', type: 'url' },
       { name: 'organizer', label: '主催者', type: 'text' },
       { name: 'speakers', label: '登壇講師', type: 'text' },
-      { name: 'photo', label: '写真', type: 'file' },
     ],
   },
   {
@@ -579,7 +582,6 @@ const clubSections: FormSectionConfig[] = [
       { name: 'representative', label: '代表者', type: 'text' },
       { name: 'contact', label: '連絡先', type: 'text' },
       { name: 'description', label: '紹介文', type: 'textarea' },
-      { name: 'photo', label: '活動写真', type: 'file' },
     ],
   },
   {
@@ -1686,7 +1688,7 @@ export default function App() {
   const [editingListing, setEditingListing] = useState<{ type: SearchItem['type']; id: string } | null>(null);
   const openListingEdit = (type: SearchItem['type'], id: string) => { setEditingListing({ type, id }); moveTo('listing-edit'); };
 
-  // 掲載の登録。保存できたら「審査中」を出す。公開は管理者が切り替える。
+  // 掲載の登録。保存と同時に公開される（DBの番人が登録時に公開にする）。
   const [listingSubmit, setListingSubmit] = useState<{ state: 'idle' | 'saving' | 'done' | 'error'; message: string }>({ state: 'idle', message: '' });
   const submitListingFromForm = async (item: SearchItem, contact?: ListingContactInput, formValues?: Record<string, string | string[]>) => {
     if (!auth.user) {
@@ -1894,9 +1896,10 @@ export default function App() {
     {
       title: 'Others',
       links: [
-        { label: '連盟について', action: () => window.open('https://yogaorg.jp/', '_blank', 'noopener noreferrer') },
-        { label: 'お知らせ', action: () => window.open('https://yogaorg.jp/', '_blank', 'noopener noreferrer') },
-        { label: 'お問い合わせ', action: () => window.open('https://yogaorg.jp/', '_blank', 'noopener noreferrer') },
+        // 2026-12-22: 3つとも連盟サイトのトップに飛んでいた。行き先は連盟サイト（yogaorg.jp）で確かめたもの。
+        { label: '連盟について（連盟サイト）', action: () => window.open(FEDERATION_ABOUT_URL, '_blank', 'noopener noreferrer') },
+        { label: '連盟からのお知らせ（連盟サイト）', action: () => window.open(FEDERATION_NEWS_URL, '_blank', 'noopener noreferrer') },
+        { label: 'お問い合わせ（連盟のフォーム）', action: () => window.open(FEDERATION_CONTACT_FORM_URL, '_blank', 'noopener noreferrer') },
       ],
     },
   ];
@@ -2150,7 +2153,7 @@ export default function App() {
                     <li>診断の結果がmyYOGAカルテに残ります</li>
                     <li>AI先生の「この実践について」の解説が読めます</li>
                     <li>通っている先生をカルテに登録できます</li>
-                    <li>先生・スクール・イベント・クラブの掲載を申請できます</li>
+                    <li>先生・スクール・イベント・クラブを無料で掲載できます</li>
                   </ul>
                 </div>
               </div>
@@ -2953,7 +2956,8 @@ export default function App() {
               },
               {
                 heading: '10. お問い合わせ窓口',
-                body: '本プライバシーポリシーに関するお問い合わせは、当会までご連絡ください。正式な問い合わせ先設定が必要です。',
+                body: '本プライバシーポリシーに関するお問い合わせ、および第6項の開示・訂正・削除等のご希望は、全日本ヨガ連盟への一般お問い合わせフォームからご連絡ください。フォームは連盟公式サイトのもので、外部サービス（Googleフォーム）が別のタブで開きます。',
+                link: { label: '全日本ヨガ連盟への一般お問い合わせ', href: FEDERATION_CONTACT_FORM_URL },
               },
             ]}
           />
