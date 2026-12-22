@@ -48,7 +48,8 @@ interface DirectoryRow {
   club_types?: string[];
   activities?: string[];
   international_exchange_available?: boolean;
-  /** 2026-12-23: イベントの入力値から名前を付けて読む分（列ではない）。 */
+  /** 2026-12-23: 第4段階Bで足した列。 */
+  accepting_status?: string | null;
   start_time?: string | null;
   end_time?: string | null;
   place?: string | null;
@@ -67,12 +68,11 @@ const tableByType = {
 } as const;
 
 const fieldsByType = {
-  teacher: 'id, legacy_id, name, area, latitude, longitude, description, target_levels, specialties, formats, certifications, foreign_support_status, languages, language_level, pro_yoga_status, beginner_friendly, website_url, sns_url, booking_url, is_published, verified, city',
-  school: 'id, legacy_id, name, area, latitude, longitude, description, school_types, programs, strengths, foreign_support_status, languages, international_support_level, pro_yoga_supported, featured, priority_rank, admin_recommended, google_place_id, website_url, sns_url, booking_url, address, is_published, verified, city',
-  // 2026-12-23: 入力値のうち、詳細画面に出す分だけ名前を付けて読む。
-  //   payload をまるごと配ると、将来入った値まで公開されてしまう。
-  event: 'id, legacy_id, name, area, latitude, longitude, event_date, description, organizer_type, event_types, content_tags, foreign_participant_status, languages, has_interpreter, is_international_event, is_published, verified, city, start_time:payload->formValues->>startTime, end_time:payload->formValues->>endTime, place:payload->formValues->>place, price:payload->formValues->>price, capacity:payload->formValues->>capacity, apply_url:payload->formValues->>applyUrl, organizer:payload->formValues->>organizer, speakers:payload->formValues->>speakers',
-  club: 'id, legacy_id, name, area, latitude, longitude, description, club_types, activities, foreign_participant_status, languages, international_exchange_available, is_published, verified, city',
+  teacher: 'id, legacy_id, name, area, latitude, longitude, description, target_levels, specialties, formats, certifications, foreign_support_status, languages, language_level, pro_yoga_status, beginner_friendly, website_url, sns_url, booking_url, is_published, verified, city, accepting_status',
+  school: 'id, legacy_id, name, area, latitude, longitude, description, school_types, programs, strengths, foreign_support_status, languages, international_support_level, pro_yoga_supported, featured, priority_rank, admin_recommended, google_place_id, website_url, sns_url, booking_url, address, is_published, verified, city, accepting_status',
+  // 2026-12-23: 第4段階Bで列にした。控え（payload）からではなく列から読む。
+  event: 'id, legacy_id, name, area, latitude, longitude, event_date, description, organizer_type, event_types, content_tags, foreign_participant_status, languages, has_interpreter, is_international_event, is_published, verified, city, place, start_time, end_time, price, capacity, apply_url, website_url, sns_url',
+  club: 'id, legacy_id, name, area, latitude, longitude, description, club_types, activities, foreign_participant_status, languages, international_exchange_available, is_published, verified, city, website_url, sns_url, booking_url, accepting_status',
 } as const;
 
 function baseRow(row: DirectoryRow): Pick<SearchItem, 'id' | 'name' | 'area' | 'lat' | 'lng' | 'description' | 'verified' | 'city'> {
@@ -103,6 +103,7 @@ function adaptTeacher(row: DirectoryRow): Teacher {
     websiteUrl: row.website_url ?? undefined,
     snsUrl: row.sns_url ?? undefined,
     bookingUrl: row.booking_url ?? undefined,
+    acceptingStatus: (row.accepting_status as '受付中' | '要相談' | '募集していない') ?? undefined,
   };
 }
 
@@ -120,6 +121,7 @@ function adaptSchool(row: DirectoryRow): School {
     address: row.address ?? undefined,
     websiteUrl: row.website_url ?? undefined,
     snsUrl: row.sns_url ?? undefined,
+    acceptingStatus: (row.accepting_status as '受付中' | '要相談' | '募集していない') ?? undefined,
     bookingUrl: row.booking_url ?? undefined,
     featured: row.featured ?? false,
     priorityRank: row.priority_rank ?? 0,
@@ -147,6 +149,8 @@ function adaptEvent(row: DirectoryRow): EventItem {
     applyUrl: row.apply_url ?? undefined,
     organizer: row.organizer ?? undefined,
     speakers: row.speakers ?? undefined,
+    websiteUrl: row.website_url ?? undefined,
+    snsUrl: row.sns_url ?? undefined,
   };
 }
 
@@ -159,6 +163,10 @@ function adaptClub(row: DirectoryRow): Club {
     foreignParticipantStatus: row.foreign_participant_status as Club['foreignParticipantStatus'],
     languages: row.languages ?? [],
     internationalExchangeAvailable: row.international_exchange_available ?? false,
+    websiteUrl: row.website_url ?? undefined,
+    snsUrl: row.sns_url ?? undefined,
+    bookingUrl: row.booking_url ?? undefined,
+    acceptingStatus: (row.accepting_status as '受付中' | '要相談' | '募集していない') ?? undefined,
   };
 }
 
@@ -253,6 +261,7 @@ function buildListingRow(item: SearchItem, formValues?: Record<string, string | 
       website_url: item.websiteUrl ?? null,
       sns_url: item.snsUrl ?? null,
       booking_url: item.bookingUrl ?? null,
+      accepting_status: item.acceptingStatus ?? '要相談',
     };
   } else if (item.type === 'school') {
     row = {
@@ -269,6 +278,7 @@ function buildListingRow(item: SearchItem, formValues?: Record<string, string | 
       website_url: item.websiteUrl ?? null,
       sns_url: item.snsUrl ?? null,
       booking_url: item.bookingUrl ?? null,
+      accepting_status: item.acceptingStatus ?? '要相談',
     };
   } else if (item.type === 'event') {
     row = {
@@ -281,6 +291,15 @@ function buildListingRow(item: SearchItem, formValues?: Record<string, string | 
       languages: item.languages,
       has_interpreter: item.hasInterpreter,
       is_international_event: item.isInternationalEvent,
+      // 2026-12-23: 控えではなく列に入れる。空は null（「未登録」と区別する）。
+      place: item.place || null,
+      start_time: item.startTime || null,
+      end_time: item.endTime || null,
+      price: item.price || null,
+      capacity: item.capacity ? Number(item.capacity) : null,
+      apply_url: item.applyUrl || null,
+      website_url: item.websiteUrl || null,
+      sns_url: item.snsUrl || null,
     };
   } else {
     row = {
@@ -290,6 +309,10 @@ function buildListingRow(item: SearchItem, formValues?: Record<string, string | 
       foreign_participant_status: item.foreignParticipantStatus,
       languages: item.languages,
       international_exchange_available: item.internationalExchangeAvailable,
+      website_url: item.websiteUrl ?? null,
+      sns_url: item.snsUrl ?? null,
+      booking_url: item.bookingUrl ?? null,
+      accepting_status: item.acceptingStatus ?? '要相談',
     };
   }
   return row;

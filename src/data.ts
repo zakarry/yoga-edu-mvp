@@ -26,6 +26,12 @@ export interface Teacher {
   websiteUrl?: string;
   snsUrl?: string;
   bookingUrl?: string;
+  /**
+   * 2026-12-23: 新しい生徒を受け付けているか。
+   * 無いと、掲載を見た人は連絡してよいのか分からない。
+   * 既定は「要相談」。「受付中」を既定にすると、受け付けていない掲載まで受付中になる。
+   */
+  acceptingStatus?: '受付中' | '要相談' | '募集していない';
 }
 
 export interface School {
@@ -57,6 +63,12 @@ export interface School {
   featured: boolean;
   priorityRank: number;
   adminRecommended: boolean;
+  /**
+   * 2026-12-23: 新しい生徒・参加者を受け付けているか。
+   * 無いと、掲載を見た人は連絡してよいのか分からない。
+   * 既定は「要相談」。「受付中」を既定にすると、受け付けていない掲載まで受付中になる。
+   */
+  acceptingStatus?: '受付中' | '要相談' | '募集していない';
 }
 
 export interface EventItem {
@@ -95,6 +107,9 @@ export interface EventItem {
   applyUrl?: string;
   organizer?: string;
   speakers?: string;
+  /** 2026-12-23: イベントの公開リンク（第4段階Bで列にした）。 */
+  websiteUrl?: string;
+  snsUrl?: string;
 }
 
 export interface Club {
@@ -116,6 +131,19 @@ export interface Club {
   foreignParticipantStatus: '可能' | '一部可能' | '不可';
   languages: string[];
   internationalExchangeAvailable: boolean;
+  /**
+   * 2026-12-23: クラブには公開の連絡の入口が列ごと無く、見た人が連絡できなかった。
+   * 先生・スクールと同じ形にそろえる。
+   */
+  websiteUrl?: string;
+  snsUrl?: string;
+  bookingUrl?: string;
+  /**
+   * 2026-12-23: 新しい生徒・参加者を受け付けているか。
+   * 無いと、掲載を見た人は連絡してよいのか分からない。
+   * 既定は「要相談」。「受付中」を既定にすると、受け付けていない掲載まで受付中になる。
+   */
+  acceptingStatus?: '受付中' | '要相談' | '募集していない';
 }
 
 export type SearchItem = Teacher | School | EventItem | Club;
