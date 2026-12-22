@@ -472,9 +472,12 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
             </section>
           </div>
         )}
+        {/*
+          2026-12-22: My Teacher はカルテ本体へ移した。登録した先生の名前が
+          カルテに出ないと、登録した意味が分からない。ここには置かない。
+        */}
         <div className="mypage-group">
           <h2 className="karte-group-title">教える方・先生とのつながり</h2>
-          <div id="my-teacher">{myTeacherSection}</div>
           <div id="my-listings">{myListingsSection}</div>
           {teacherStandingSection}
           {teachingJourneySection}
@@ -500,6 +503,7 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
           <button type="button" className="primary-button" onClick={onRestart}>無料診断を始める</button>
         </section>
         <PracticeActivityCard />
+        <div id="my-teacher">{myTeacherSection}</div>
         <button type="button" className="text-link-button today-practice-back" onClick={onBackHome}>ホームに戻る</button>
       </div>
     );
@@ -572,6 +576,7 @@ export function MyPage({ history, onRestart, onDetail, onBackHome, cloudDiagnosi
       </section>
 
       {onStartAsana && <MyRegularsCard onStartAsana={onStartAsana} />}
+      <div id="my-teacher">{myTeacherSection}</div>
       <TeacherRemembersCard onOpenSettings={openSettings} />
 
       {schools.length > 0 && (

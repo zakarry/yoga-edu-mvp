@@ -16,9 +16,11 @@ test('カルテは「ヨガの活動 → いまの自分 → 次の一歩 → �
   assert.doesNotMatch(src, /ローカル保存|この端末に診断履歴を保存しています/);
 });
 
-test('設定・保存・削除・先生とのつながりは「設定とデータ」にまとまり、カルテ本体には並ばない', () => {
+// 2026-12-22 (オーナーの指示「カルテにあったほうがいいよね」): My Teacher をこの一覧から外した。
+// 登録しても「カルテのどこにも出てこない」と指摘を受けたため。置き場所は tests/my-teacher-on-karte.test.ts が見る。
+test('設定・保存・削除は「設定とデータ」にまとまり、カルテ本体には並ばない', () => {
   const settings = src.slice(src.indexOf("if (view === 'settings')"), src.indexOf('const head = ('));
-  for (const part of ['<ProfileSection />', '<PrivacySection />', '{cloudDiagnosisSection}', '{cloudPracticeSection}', '{aiTeacherMemorySection}', '{myTeacherSection}', '{teachingJourneySection}']) {
+  for (const part of ['<ProfileSection />', '<PrivacySection />', '{cloudDiagnosisSection}', '{cloudPracticeSection}', '{aiTeacherMemorySection}', '{teachingJourneySection}']) {
     assert.ok(settings.includes(part), part);
     assert.equal(src.split(part).length - 1, 1, `${part} appears once`);
   }

@@ -3,6 +3,14 @@ import { useAuth } from '../lib/auth';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { endTeacherRelationship, getTeacherRelationships, type TeacherRelationship } from '../services/teacherRelationshipService';
 
+// 2026-12-22: 画面に 'regular' とそのまま出していた。DBの値をそのまま見せない。
+const RELATIONSHIP_LABEL: Record<string, string> = {
+  primary: '主に習っている先生',
+  regular: '通っている先生',
+  specialist: '専門分野で習っている先生',
+};
+const relationshipLabel = (value: string) => RELATIONSHIP_LABEL[value] ?? '習っている先生';
+
 function formatDate(value: string | null): string {
   if (!value) return '—';
   return new Date(value).toLocaleDateString('ja-JP');
@@ -49,7 +57,7 @@ export function MyTeacherSection({ refreshToken = 0 }: MyTeacherSectionProps) {
         <div className="my-teacher-list">
           {active.map((item) => (
             <article className="my-teacher-card" key={item.id}>
-              <div><span className="eyebrow">現在の先生</span><h4>{item.teacherName}</h4><p>{item.area} / {item.relationshipType}</p></div>
+              <div><span className="eyebrow">現在の先生</span><h4>{item.teacherName}</h4><p>{item.area}　{relationshipLabel(item.relationshipType)}</p></div>
               <dl><div><dt>開始日</dt><dd>{formatDate(item.startedAt)}</dd></div></dl>
               <button type="button" className="secondary-button" onClick={async () => { await endTeacherRelationship(auth.user!.id, item.id); await load(); }}>この先生との記録を終了</button>
             </article>
@@ -62,7 +70,7 @@ export function MyTeacherSection({ refreshToken = 0 }: MyTeacherSectionProps) {
           <div className="my-teacher-list">
             {ended.map((item) => (
               <article className="my-teacher-card ended" key={item.id}>
-                <div><h4>{item.teacherName}</h4><p>{item.area} / {item.relationshipType}</p></div>
+                <div><h4>{item.teacherName}</h4><p>{item.area}　{relationshipLabel(item.relationshipType)}</p></div>
                 <p>学んでいた期間: {formatDate(item.startedAt)}〜{formatDate(item.endedAt)}</p>
               </article>
             ))}
