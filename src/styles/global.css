@@ -11630,3 +11630,49 @@ body:has(.today-practice-running) .site-footer { display: none; }
 .gold-accent .eyebrow {
   color: var(--navy);
 }
+
+/* === 2026-12-23 掲載フォーム：公開と非公開の分け方 === */
+.form-panel-private {
+  border: 1px solid rgba(201, 165, 76, 0.45);
+  background: linear-gradient(180deg, rgba(245, 236, 210, 0.55), rgba(255, 255, 255, 0.9));
+}
+.form-private-mark { margin-right: 8px; }
+.form-panel-note {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+.form-contact-warning {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(201, 165, 76, 0.5);
+  background: var(--gold-soft);
+  color: var(--navy);
+  font-size: 13px;
+  line-height: 1.8;
+}
+.listing-preview-list { display: grid; gap: 10px; margin: 0; }
+.listing-preview-list > div {
+  display: grid;
+  grid-template-columns: minmax(0, 11em) minmax(0, 1fr);
+  gap: 4px 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(16, 37, 66, 0.08);
+}
+.listing-preview-list dt { font-size: 13px; color: var(--muted); }
+.listing-preview-list dd { margin: 0; font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; }
+.listing-preview-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.detail-no-contact {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(16, 37, 66, 0.05);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+@media (max-width: 640px) {
+  .listing-preview-list > div { grid-template-columns: minmax(0, 1fr); }
+}

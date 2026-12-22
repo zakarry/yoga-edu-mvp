@@ -25,6 +25,7 @@ import { PracticeFitAsk } from './components/PracticeFitAsk';
 const BreathworkExperience = lazy(() => import('./components/ResultPage').then((m) => ({ default: m.BreathworkExperience })));
 import { resolveYogaKnowledge } from './lib/knowledgeResolver';
 import type { FieldConfig, FormSectionConfig } from './components/RegisterForm';
+import { formatEventTime } from './lib/eventDisplay';
 const RegisterForm = lazy(() => import('./components/RegisterForm').then((m) => ({ default: m.RegisterForm })));
 const ProYogaPage = lazy(() => import('./components/ProYogaPage').then((m) => ({ default: m.ProYogaPage })));
 const ProDrillPage = lazy(() => import('./ProDrillPage').then((m) => ({ default: m.ProDrillPage })));
@@ -448,26 +449,35 @@ const areaCoordinates: Record<string, { lat: number; lng: number }> = {
   上野: { lat: 35.7141, lng: 139.7774 },
 };
 
+/**
+ * 2026-12-23: 「運営のみ／公開されません」とラベルに書いてあるだけで、
+ * 入力中はどれが公開されるのか見分けにくかった。公開される欄と、運営だけが見る欄を
+ * ひとまとまりずつに分け、非公開の側は見出しと枠で分かるようにする。
+ */
+const PRIVATE_SECTION = (fields: FieldConfig[]): FormSectionConfig => ({
+  title: '運営だけが見る項目',
+  note: 'ここに書いた内容はサイトに出ません。連盟からの連絡にだけ使います。',
+  visibility: 'private',
+  fields,
+});
+
 const teacherSections: FormSectionConfig[] = [
   {
     title: '基本',
     fields: [
-      { name: 'name', label: '氏名（活動名を書いたときは運営のみ／公開されません）', type: 'text' },
-      { name: 'activityName', label: '活動名（公開されます。空のときは氏名が公開名になります）', type: 'text' },
+      { name: 'name', label: '氏名（活動名を書いたときは公開されません）', type: 'text' },
+      { name: 'activityName', label: '活動名（空のときは氏名がサイトに出ます）', type: 'text' },
       { name: 'profile', label: 'プロフィール', type: 'textarea' },
       // 2026-12-20: 空のまま送られると地図に出す場所が決められず、既定で渋谷に置いていた。必須にする。
       { name: 'activityRegion', label: '活動地域（必須）', type: 'select', options: AREAS, required: true },
       // 2026-12-22: 都道府県だけでは場所が伝わらない。任意で市区町村を受ける。
-      { name: 'activityCity', label: '市区町村（任意・公開されます）', type: 'text' },
+      { name: 'activityCity', label: '市区町村（任意）', type: 'text' },
       { name: 'onlineSupport', label: 'オンライン対応', type: 'select', options: ['可能', '不可'] },
       { name: 'schoolAffiliation', label: '所属スクール', type: 'text' },
       // 2026-12-19: 公開するのは「次にどう申し込むか」。個人の電話とメールは公開しない。
-      { name: 'websiteUrl', label: 'Webサイト（公開されます）', type: 'url' },
-      { name: 'snsUrl', label: 'SNS（公開されます）', type: 'url' },
-      { name: 'bookingUrl', label: '予約・問い合わせページ／公式LINE（公開されます）', type: 'url' },
-      // 2026-12-20: 空のまま送ると保存されないのに「送りました」と出ていた。欄の側で止める。
-      { name: 'contactEmail', label: 'メール（必須・運営のみ／公開されません）', type: 'text', required: true },
-      { name: 'contactPhone', label: '電話（任意・運営のみ／公開されません）', type: 'text' },
+      { name: 'websiteUrl', label: 'Webサイト', type: 'url' },
+      { name: 'snsUrl', label: 'SNS', type: 'url' },
+      { name: 'bookingUrl', label: '予約・問い合わせページ／公式LINE', type: 'url' },
       { name: 'privateActivity', label: '個人活動の有無', type: 'select', options: ['あり', 'なし'] },
       { name: 'experienceYears', label: '指導歴', type: 'text', placeholder: '例: 8年' },
       { name: 'monthlyLessons', label: '月間レッスン数', type: 'number' },
@@ -495,6 +505,11 @@ const teacherSections: FormSectionConfig[] = [
       { name: 'interpreterEvent', label: '通訳ありイベントへの対応', type: 'select', options: ['可能', '不可'] },
     ],
   },
+  PRIVATE_SECTION([
+    // 2026-12-20: 空のまま送ると保存されないのに「送りました」と出ていた。欄の側で止める。
+    { name: 'contactEmail', label: 'メール（必須）', type: 'text', required: true },
+    { name: 'contactPhone', label: '電話（任意）', type: 'text' },
+  ]),
 ];
 
 const schoolSections: FormSectionConfig[] = [
@@ -503,16 +518,11 @@ const schoolSections: FormSectionConfig[] = [
     fields: [
       { name: 'name', label: 'スクール名', type: 'text' },
       { name: 'corporateName', label: '運営法人名', type: 'text' },
-      { name: 'address', label: '所在地（公開されます）', type: 'text' },
+      { name: 'address', label: '所在地', type: 'text' },
       { name: 'areas', label: '対応エリア', type: 'multiselect', options: AREAS.filter((area) => area !== 'オンライン') },
-      // 2026-12-19: ここは入力させていたのに、どこにも保存していなかった。
-      { name: 'representative', label: '代表者名（運営のみ／公開されません）', type: 'text' },
-      // 2026-12-20: 空のまま送ると保存されないのに「送りました」と出ていた。欄の側で止める。
-      { name: 'contactEmail', label: 'メール（必須・運営のみ／公開されません）', type: 'text', required: true },
-      { name: 'contactPhone', label: '電話（任意・運営のみ／公開されません）', type: 'text' },
-      { name: 'website', label: 'Webサイト（公開されます）', type: 'url' },
-      { name: 'sns', label: 'SNS（公開されます）', type: 'url' },
-      { name: 'bookingUrl', label: '予約・問い合わせページ／公式LINE（公開されます）', type: 'url' },
+      { name: 'website', label: 'Webサイト', type: 'url' },
+      { name: 'sns', label: 'SNS', type: 'url' },
+      { name: 'bookingUrl', label: '予約・問い合わせページ／公式LINE', type: 'url' },
       { name: 'description', label: '紹介文', type: 'textarea' },
     ],
   },
@@ -533,6 +543,12 @@ const schoolSections: FormSectionConfig[] = [
       { name: 'internationalLinks', label: '国際連携', type: 'multiselect', options: ['イタリア連携対応', '台湾連携対応', '海外講師受け入れ可', '国際イベント開催可'] },
     ],
   },
+  PRIVATE_SECTION([
+    // 2026-12-19: ここは入力させていたのに、どこにも保存していなかった。
+    { name: 'representative', label: '代表者名', type: 'text' },
+    { name: 'contactEmail', label: 'メール（必須）', type: 'text', required: true },
+    { name: 'contactPhone', label: '電話（任意）', type: 'text' },
+  ]),
 ];
 
 const eventSections: FormSectionConfig[] = [
@@ -544,7 +560,6 @@ const eventSections: FormSectionConfig[] = [
       { name: 'startTime', label: '開始時間', type: 'time' },
       { name: 'endTime', label: '終了時間', type: 'time' },
       { name: 'place', label: '開催場所', type: 'text' },
-      { name: 'onlineUrl', label: 'オンラインURL', type: 'url' },
       { name: 'price', label: '参加費', type: 'text' },
       { name: 'capacity', label: '定員', type: 'number' },
       { name: 'applyUrl', label: '申込URL', type: 'url' },
@@ -571,6 +586,12 @@ const eventSections: FormSectionConfig[] = [
       { name: 'hasForeignSpeaker', label: '海外講師参加', type: 'select', options: ['あり', 'なし'] },
     ],
   },
+  PRIVATE_SECTION([
+    // 2026-12-23: イベントには運営用の連絡先欄が無く、掲載者に連絡する手段が無かった。
+    //   オンラインURLはここでは受けない（保存する場所がまだ無い。第4段階Bで足す）。
+    { name: 'contactEmail', label: 'メール（必須）', type: 'text', required: true },
+    { name: 'contactPhone', label: '電話（任意）', type: 'text' },
+  ]),
 ];
 
 const clubSections: FormSectionConfig[] = [
@@ -579,8 +600,6 @@ const clubSections: FormSectionConfig[] = [
     fields: [
       { name: 'name', label: 'クラブ名', type: 'text' },
       { name: 'area', label: '活動地域', type: 'select', options: AREAS.filter((area) => area !== 'オンライン') },
-      { name: 'representative', label: '代表者', type: 'text' },
-      { name: 'contact', label: '連絡先', type: 'text' },
       { name: 'description', label: '紹介文', type: 'textarea' },
     ],
   },
@@ -600,6 +619,13 @@ const clubSections: FormSectionConfig[] = [
       { name: 'exchangeHope', label: '海外連盟との交流希望', type: 'select', options: ['希望する', 'どちらでもよい'] },
     ],
   },
+  PRIVATE_SECTION([
+    // 2026-12-23: 代表者と連絡先は、公開の行から外したあと、どこにも保存していなかった。
+    //   送信した時点で消えていた。運営用の表に入れる。
+    { name: 'representative', label: '代表者', type: 'text' },
+    { name: 'contactEmail', label: 'メール（必須）', type: 'text', required: true },
+    { name: 'contactPhone', label: '電話（任意）', type: 'text' },
+  ]),
 ];
 
 function asArray(value: string | string[] | undefined) {
@@ -2492,7 +2518,7 @@ export default function App() {
             ) : (
               <>
                 {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
-                <RegisterForm title="先生登録ページ" subtitle="先生プロフィールを登録します。登録するとすぐに公開されます。「公開されます」と書いた欄だけが掲載に出ます。" sections={teacherSections} errorMessage={listingSubmit.state === 'error' ? listingSubmit.message : null} submitLabel={listingSubmit.state === 'saving' ? '保存しています…' : undefined} onSubmit={(values) => { void submitListingFromForm(buildTeacherFromForm(values), contactFromForm(values), values); }} />
+                <RegisterForm listingType="teacher" title="先生登録ページ" subtitle="先生プロフィールを登録します。登録するとすぐに公開されます。サイトに出る内容は、公開する前に確認できます。" sections={teacherSections} errorMessage={listingSubmit.state === 'error' ? listingSubmit.message : null} submitLabel={listingSubmit.state === 'saving' ? '保存しています…' : undefined} onSubmit={(values) => { void submitListingFromForm(buildTeacherFromForm(values), contactFromForm(values), values); }} />
               </>
             )}
           </>
@@ -2504,7 +2530,7 @@ export default function App() {
             ) : (
               <>
                 {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
-                <RegisterForm title="スクール登録ページ" subtitle="スクール情報を登録します。登録するとすぐに公開されます。「公開されます」と書いた欄だけが掲載に出ます。" sections={schoolSections} errorMessage={listingSubmit.state === 'error' ? listingSubmit.message : null} submitLabel={listingSubmit.state === 'saving' ? '保存しています…' : undefined} onSubmit={(values) => { void submitListingFromForm(buildSchoolFromForm(values), contactFromForm(values), values); }} />
+                <RegisterForm listingType="school" title="スクール登録ページ" subtitle="スクール情報を登録します。登録するとすぐに公開されます。サイトに出る内容は、公開する前に確認できます。" sections={schoolSections} errorMessage={listingSubmit.state === 'error' ? listingSubmit.message : null} submitLabel={listingSubmit.state === 'saving' ? '保存しています…' : undefined} onSubmit={(values) => { void submitListingFromForm(buildSchoolFromForm(values), contactFromForm(values), values); }} />
               </>
             )}
           </>
@@ -2516,7 +2542,7 @@ export default function App() {
             ) : (
               <>
                 {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
-                <RegisterForm title="イベント登録ページ" subtitle="イベント情報を登録します。登録するとすぐに公開されます。" sections={eventSections} errorMessage={listingSubmit.state === 'error' ? listingSubmit.message : null} submitLabel={listingSubmit.state === 'saving' ? '保存しています…' : undefined} onSubmit={(values) => { void submitListingFromForm(buildEventFromForm(values), undefined, values); }} />
+                <RegisterForm listingType="event" title="イベント登録ページ" subtitle="イベント情報を登録します。登録するとすぐに公開されます。" sections={eventSections} errorMessage={listingSubmit.state === 'error' ? listingSubmit.message : null} submitLabel={listingSubmit.state === 'saving' ? '保存しています…' : undefined} onSubmit={(values) => { void submitListingFromForm(buildEventFromForm(values), contactFromForm(values), values); }} />
               </>
             )}
           </>
@@ -2528,7 +2554,7 @@ export default function App() {
             ) : (
               <>
                 {listingSubmit.state === 'error' && <p className="page-shell form-error" role="alert">{listingSubmit.message}</p>}
-                <RegisterForm title="ヨガクラブ登録ページ" subtitle="クラブ情報を登録します。登録するとすぐに公開されます。" sections={clubSections} errorMessage={listingSubmit.state === 'error' ? listingSubmit.message : null} submitLabel={listingSubmit.state === 'saving' ? '保存しています…' : undefined} onSubmit={(values) => { void submitListingFromForm(buildClubFromForm(values), undefined, values); }} />
+                <RegisterForm listingType="club" title="ヨガクラブ登録ページ" subtitle="クラブ情報を登録します。登録するとすぐに公開されます。" sections={clubSections} errorMessage={listingSubmit.state === 'error' ? listingSubmit.message : null} submitLabel={listingSubmit.state === 'saving' ? '保存しています…' : undefined} onSubmit={(values) => { void submitListingFromForm(buildClubFromForm(values), contactFromForm(values), values); }} />
               </>
             )}
           </>
@@ -3159,7 +3185,16 @@ export default function App() {
                   { label: 'SNS', url: detailItem.snsUrl },
                 ].filter((l): l is { label: string; url: string } => !!l.url)
               : [];
-            if (links.length === 0) return null;
+            // 2026-12-23: 連絡の入口が1つも無い掲載は、見た人が次に何をすればよいか分からない。
+            //   既にある掲載は消さないし非公開にもしない。足りないことを画面で伝えるだけにする。
+            const hasApply = detailItem.type === 'event' && !!detailItem.applyUrl;
+            if (links.length === 0) {
+              return hasApply ? null : (
+                <p className="detail-no-contact" data-testid="detail-no-contact">
+                  連絡先は未登録です。連盟までお問い合わせください。
+                </p>
+              );
+            }
             return (
               <div className="detail-links" data-testid="detail-links">
                 {links.map((l) => (
@@ -3171,39 +3206,54 @@ export default function App() {
           <div className="detail-grid">
             <div><strong>地域</strong><span>{detailItem.area}</span></div>
             {detailItem.type === 'school' && detailItem.address && <div><strong>所在地</strong><span>{detailItem.address}</span></div>}
-            <div><strong>対応言語</strong><span>{detailItem.languages.length > 0 ? detailItem.languages.join(' / ') : '詳細情報は掲載準備中'}</span></div>
-            <div><strong>タグ</strong><span>{(() => { const tags = getItemTags(detailItem).slice(0, 8); return tags.length > 0 ? tags.join(' / ') : '詳細情報は掲載準備中'; })()}</span></div>
+            <div><strong>対応言語</strong><span>{detailItem.languages.length > 0 ? detailItem.languages.join(' / ') : '未登録'}</span></div>
+            <div><strong>タグ</strong><span>{(() => { const tags = getItemTags(detailItem).slice(0, 8); return tags.length > 0 ? tags.join(' / ') : '未登録'; })()}</span></div>
             {detailItem.type === 'event' && (
               <>
-                <div><strong>開催日</strong><span>{detailItem.date || '詳細情報は掲載準備中'}</span></div>
-                <div><strong>主催者</strong><span>{detailItem.organizerType || '詳細情報は掲載準備中'}</span></div>
-                <div><strong>開催時刻</strong><span>詳細情報は掲載準備中</span></div>
-                <div><strong>会場住所</strong><span>詳細情報は掲載準備中</span></div>
-                <div><strong>料金</strong><span>詳細情報は掲載準備中</span></div>
-                <div><strong>申込先</strong><span>詳細情報は掲載準備中</span></div>
+                {/*
+                  2026-12-23: ここは開催時刻・会場・料金・申込先の4つを
+                  「詳細情報は掲載準備中」という固定の文字で出していた。入力された値を
+                  読んでいなかったので、主催者が全部入れても画面には出ず、誰も申し込めなかった。
+                  入力値を読む。無いときだけ「未登録」と出す。
+                */}
+                <div><strong>開催日</strong><span>{detailItem.date || '未登録'}</span></div>
+                <div><strong>主催者</strong><span>{detailItem.organizer || detailItem.organizerType || '未登録'}</span></div>
+                <div><strong>開催時刻</strong><span>{formatEventTime(detailItem)}</span></div>
+                <div><strong>会場</strong><span>{detailItem.place || '未登録'}</span></div>
+                <div><strong>参加費</strong><span>{detailItem.price || '未登録'}</span></div>
+                <div><strong>定員</strong><span>{detailItem.capacity ? `${detailItem.capacity}名` : '未登録'}</span></div>
+                {detailItem.speakers && <div><strong>登壇講師</strong><span>{detailItem.speakers}</span></div>}
+                <div>
+                  <strong>申込先</strong>
+                  <span>
+                    {detailItem.applyUrl
+                      ? <a href={detailItem.applyUrl} target="_blank" rel="noopener noreferrer nofollow">申込ページを開く</a>
+                      : '未登録'}
+                  </span>
+                </div>
               </>
             )}
             {detailItem.type === 'teacher' && (
               <>
-                <div><strong>対象レベル</strong><span>{detailItem.targetLevels.length > 0 ? detailItem.targetLevels.join(' / ') : '詳細情報は掲載準備中'}</span></div>
-                <div><strong>得意分野</strong><span>{detailItem.specialties.length > 0 ? detailItem.specialties.join(' / ') : '詳細情報は掲載準備中'}</span></div>
-                <div><strong>指導形式</strong><span>{detailItem.formats.length > 0 ? detailItem.formats.join(' / ') : '詳細情報は掲載準備中'}</span></div>
-                <div><strong>資格</strong><span>{detailItem.certifications.length > 0 ? detailItem.certifications.join(' / ') : '詳細情報は掲載準備中'}</span></div>
+                <div><strong>対象レベル</strong><span>{detailItem.targetLevels.length > 0 ? detailItem.targetLevels.join(' / ') : '未登録'}</span></div>
+                <div><strong>得意分野</strong><span>{detailItem.specialties.length > 0 ? detailItem.specialties.join(' / ') : '未登録'}</span></div>
+                <div><strong>指導形式</strong><span>{detailItem.formats.length > 0 ? detailItem.formats.join(' / ') : '未登録'}</span></div>
+                <div><strong>資格</strong><span>{detailItem.certifications.length > 0 ? detailItem.certifications.join(' / ') : '未登録'}</span></div>
                 <div><strong>外国人対応</strong><span>{detailItem.foreignSupportStatus}</span></div>
               </>
             )}
             {detailItem.type === 'school' && (
               <>
-                <div><strong>スクール種別</strong><span>{detailItem.schoolTypes.length > 0 ? detailItem.schoolTypes.join(' / ') : '詳細情報は掲載準備中'}</span></div>
-                <div><strong>プログラム</strong><span>{detailItem.programs.length > 0 ? detailItem.programs.join(' / ') : '詳細情報は掲載準備中'}</span></div>
-                <div><strong>強み</strong><span>{detailItem.strengths.length > 0 ? detailItem.strengths.join(' / ') : '詳細情報は掲載準備中'}</span></div>
+                <div><strong>スクール種別</strong><span>{detailItem.schoolTypes.length > 0 ? detailItem.schoolTypes.join(' / ') : '未登録'}</span></div>
+                <div><strong>プログラム</strong><span>{detailItem.programs.length > 0 ? detailItem.programs.join(' / ') : '未登録'}</span></div>
+                <div><strong>強み</strong><span>{detailItem.strengths.length > 0 ? detailItem.strengths.join(' / ') : '未登録'}</span></div>
                 <div><strong>外国人受け入れ</strong><span>{detailItem.foreignSupportStatus}</span></div>
               </>
             )}
             {detailItem.type === 'club' && (
               <>
-                <div><strong>クラブ種別</strong><span>{detailItem.clubTypes.length > 0 ? detailItem.clubTypes.join(' / ') : '詳細情報は掲載準備中'}</span></div>
-                <div><strong>活動内容</strong><span>{detailItem.activities.length > 0 ? detailItem.activities.join(' / ') : '詳細情報は掲載準備中'}</span></div>
+                <div><strong>クラブ種別</strong><span>{detailItem.clubTypes.length > 0 ? detailItem.clubTypes.join(' / ') : '未登録'}</span></div>
+                <div><strong>活動内容</strong><span>{detailItem.activities.length > 0 ? detailItem.activities.join(' / ') : '未登録'}</span></div>
                 <div><strong>外国人参加</strong><span>{detailItem.foreignParticipantStatus}</span></div>
               </>
             )}
