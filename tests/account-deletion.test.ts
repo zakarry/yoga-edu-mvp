@@ -117,3 +117,21 @@ test('退会で、LINEでのやりとりも消す', () => {
   // 失敗したら黙って進めない。
   assert.match(fn, /LINEのやりとりを消せませんでした/);
 });
+
+/*
+  2026-12-24: 検定の記録には氏名とメールアドレスが残る（退会処理が holder_name と
+  holder_email を書き込む）。規約にはそれが書かれていなかった。
+  退会の記録については「氏名・メールアドレスは含みません」と明記しているので、
+  読んだ人は検定も同じだと受け取りかねない。
+*/
+test('規約は、検定の記録に氏名とメールが残ることを書いている', () => {
+  const app = readFileSync('src/App.tsx', 'utf8');
+  const deleteFn = readFileSync('supabase/functions/delete-account/index.ts', 'utf8');
+  // 実際に書き込んでいること（書いてあることと、やっていることを合わせる）
+  assert.match(deleteFn, /holder_name:/);
+  assert.match(deleteFn, /holder_email:/);
+  // 規約がそれを書いていること
+  assert.match(app, /検定の合格・認定の記録[^']*氏名とメールアドレスを含みます/);
+  // 退会の記録のほうは、含まないと書いたまま
+  assert.match(app, /退会した事実の記録（氏名・メールアドレスは含みません）/);
+});
