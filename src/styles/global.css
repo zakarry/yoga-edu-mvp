@@ -11694,3 +11694,31 @@ body:has(.today-practice-running) .site-footer { display: none; }
   line-height: 1.15;
   letter-spacing: normal;
 }
+
+/* === 2026-12-23（第5段階）小さすぎる文字と押しにくいボタン === */
+/*
+  390px で実測した結果を直す。文字の位置や見た目の並びは変えない。
+  本文の行の中にあるリンク（14〜16px）は、44pxにすると行間が崩れるので触らない。
+*/
+
+/* 見出しの上の小ラベル。10px は小さすぎるので 12px に。 */
+.eyebrow { font-size: 12px; }
+
+/* 写真のクレジット。出典の表示なので読めないと意味がない。 */
+.sacred-site-credit { font-size: 12px; }
+/* クレジットのリンクは、行の高さを崩さない範囲で押せる面を広げる。 */
+.sacred-site-credit a { display: inline-block; padding: 8px 4px; margin: -8px -2px; }
+
+/* 「← TOPへ戻る」。多くのページで使う戻る導線が 27px だった。 */
+.page-header-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* 目次のチップ。29px だった。 */
+.section-toc-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
