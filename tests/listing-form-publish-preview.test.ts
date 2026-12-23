@@ -79,3 +79,16 @@ test('開催時刻は、開始だけ・終了だけでも出す', () => {
   assert.equal(formatEventTime({}), '未登録');
   assert.equal(formatEventTime({ startTime: '  ' }), '未登録');
 });
+
+test('受付状況とクラブの連絡先が、入力と表示にある', () => {
+  // 入力欄（先生・スクール・クラブの3つ）
+  assert.equal((app.match(/name: 'acceptingStatus'/g) ?? []).length, 3);
+  // クラブの公開リンク
+  const club = app.slice(app.indexOf('const clubSections'), app.indexOf('const PRACTICE'));
+  for (const k of ['websiteUrl', 'snsUrl', 'bookingUrl']) {
+    assert.ok(club.includes(`name: '${k}'`), `クラブに ${k} が無い`);
+  }
+  // 詳細画面：受付状況が出る。クラブにもリンクのボタンが出る。
+  assert.match(app, /受付状況<\/strong>/);
+  assert.match(app, /detailItem\.type === 'club'\n?\s*\? \[|'school' \|\| detailItem\.type === 'club'/);
+});
