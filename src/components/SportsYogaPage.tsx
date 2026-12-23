@@ -39,7 +39,7 @@ export function SportsYogaPage({ initialSportId, onBackHome, onOpenSurya, onOpen
         <div>
           <button className="ghost-button" onClick={onBackHome}>TOPへ戻る</button>
           <span className="eyebrow">スポーツヨガ・発声ヨガ</span>
-          <h2>スポーツ・武道・歌う人のためのヨガ</h2>
+          <h1>スポーツ・武道・歌う人のためのヨガ</h1>
           <p>{SPORTS_YOGA_INTRO.lead}</p>
         </div>
       </section>

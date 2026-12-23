@@ -152,7 +152,7 @@ export function SacredSitesPage({
         <div>
           <TopBackLink onBackHome={onBackHome} />
           <span className="eyebrow">Yoga Culture</span>
-          <h2>{SACRED_PAGE_COPY.title}</h2>
+          <h1>{SACRED_PAGE_COPY.title}</h1>
           <p>{SACRED_PAGE_COPY.intro}</p>
         </div>
       </section>

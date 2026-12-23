@@ -27,7 +27,7 @@ export function ProYogaPage({ onStartDiagnosis, onBackHome, onOpenDrill }: ProYo
         <div>
           <TopBackLink onBackHome={onBackHome} />
           <span className="eyebrow">Professional Yoga Certification</span>
-          <h2>プロフェッショナル<wbr /><span className="pro-yoga-title-tail">Yoga検定とは</span></h2>
+          <h1>プロフェッショナル<wbr /><span className="pro-yoga-title-tail">Yoga検定とは</span></h1>
           <p>
             ヨガ指導者や指導者を目指す方のための学び・検定です。ヨガの知識を学び、指導に生かすための理解を深めましょう。
           </p>

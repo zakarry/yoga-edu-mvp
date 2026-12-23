@@ -1479,7 +1479,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
             <span className="eyebrow">AI先生 / My AI Teacher</span>
             <button className="ghost-button ai-teacher-back-btn" onClick={onBackHome}>TOPへ戻る</button>
           </div>
-          <h2>あなたのAI先生</h2>
+          <h1>あなたのAI先生</h1>
           <p>AI先生が、今日の状態に合わせてヨガ・呼吸・瞑想を一緒にガイドします。</p>
           <p className="ai-teacher-brand-note">Yoga Knowledgeを基礎に、アーサナ・呼吸法・瞑想を流れとして分かりやすくガイドするAI先生です。使うほど、あなたの好みや継続傾向を覚えていきます。</p>
           <p className="ai-teacher-camera-hint-home">お手本や呼吸ガイドを見ながら、カメラを鏡として自分の姿勢も確認できます。</p>

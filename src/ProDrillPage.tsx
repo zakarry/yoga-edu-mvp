@@ -123,7 +123,7 @@ export function ProDrillPage({ onBackHome }: ProDrillPageProps) {
         <div>
           <TopBackLink onBackHome={onBackHome} />
           <span className="eyebrow">Professional Yoga Certification Drill</span>
-          <h2>ヨガAIドリル｜検定対策</h2>
+          <h1>ヨガAIドリル｜検定対策</h1>
           <p>公式教科書 全11章・234項目から出題。間違えた項目は優先的に再出題されます。</p>
         </div>
       </section>

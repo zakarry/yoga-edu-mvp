@@ -51,7 +51,7 @@ export function MudraPage({ initialMudraId, initialUse, onStartProgram, onBackHo
         <div>
           <button className="ghost-button" onClick={onBackHome}>TOPへ戻る</button>
           <span className="eyebrow">手のムドラ</span>
-          <h2>ムドラ 22種</h2>
+          <h1>ムドラ 22種</h1>
           <p>呼吸や瞑想のときに使う、手の形です。座ったままできるので、電車の中や仕事の合間など、アーサナができない場面でも行えます。</p>
         </div>
       </section>
