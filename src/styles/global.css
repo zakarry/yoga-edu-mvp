@@ -11722,3 +11722,24 @@ body:has(.today-practice-running) .site-footer { display: none; }
   align-items: center;
   min-height: 44px;
 }
+
+/*
+  2026-12-24（第5段階）: 769〜899px でヘッダーが詰まっていた。
+  ナビの行（.nav-secondary-menu）が幅655pxのまま折り返さず、入れ物（541px）から
+  左へはみ出して、ロゴの「Yoga Organization of Japan」の上に
+  「ログイン / 無料会員登録」が8px重なっていた。
+  この幅ではロゴを1行目に置き、ナビはその下に並べる。
+  折り返しの許可は幅に関係なく入れておく（入りきるときは何も変わらない）。
+*/
+.nav-secondary-menu { flex-wrap: wrap; }
+
+@media (min-width: 769px) and (max-width: 899px) {
+  .topbar { flex-wrap: wrap; row-gap: 10px; }
+  /*
+    display: contents で .topbar-actions の箱を無くし、中の「無料診断を始める」と
+    ナビを topbar の直接の子にする。こうするとナビが横幅いっぱいの1行を使えるので、
+    2行に折り返してヘッダーが高くなるのを避けられる。
+  */
+  .topbar-actions { display: contents; }
+  .nav-secondary-menu { flex: 1 0 100%; width: 100%; justify-content: flex-start; }
+}
