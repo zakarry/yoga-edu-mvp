@@ -150,6 +150,20 @@ Deno.serve(async (req: Request) => {
     // 念のため、掲載に紐づかない連絡先が残っていたら消す（外部キーが無いため）。
     await admin.from("listing_contacts").delete().eq("profile_id", targetId);
 
+    // 4b) LINEでのAI先生とのやりとりを消す。
+    //
+    //   2026-12-24: ここが抜けていた。line_ai_messages.user_id の外部キーは
+    //   「利用者が消えたら NULL にする」設定なので、利用者を消しても会話の中身は
+    //   そのまま残り、持ち主だけが分からなくなる状態だった（本番で22件）。
+    //   規約 第11条は「AI先生の記憶を削除します」と書いている。利用者から見れば
+    //   LINEでのやりとりもその一部なので、消す。
+    //   ai_teacher_memory は利用者の削除に連動して消えるので、ここでは触らない。
+    const { error: lineMsgErr } = await admin
+      .from("line_ai_messages")
+      .delete()
+      .eq("user_id", targetId);
+    if (lineMsgErr) return json({ error: `LINEのやりとりを消せませんでした: ${lineMsgErr.message}` }, 500);
+
     // 5) 退会の記録。氏名もメールも入れない。
     const { error: logInsertErr } = await admin.from("account_deletions").insert({
       deleted_user_id: targetId,
