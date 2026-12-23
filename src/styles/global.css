@@ -7557,7 +7557,10 @@ button.top-knowledge-card:hover {
   grid-template-columns: minmax(0, 1fr);
   padding: 24px 28px;
 }
-.compact-hero h2 { font-size: 24px; margin: 8px 0 8px; }
+/* 2026-12-23: ページの見出しを h2 から h1 に変えた（19ページ中13ページに
+   見出しが無く、読み上げや検索がページの主題を取れなかった）。見た目は変えない。 */
+.compact-hero h1,
+.compact-hero h2, .compact-hero h1 { font-size: 24px; margin: 8px 0 8px; }
 .compact-hero p { font-size: 14px; }
 
 /* Fix: mobile HERO overflow prevention */
@@ -9530,7 +9533,7 @@ html, body {
     linear-gradient(135deg, #ffffff 0%, #f7faf8 100%);
 }
 
-.event-demo-hero h2 {
+.event-demo-hero h2, .event-demo-hero h1 {
   font-size: clamp(26px, 6vw, 34px);
   margin: 0;
 }
@@ -11675,4 +11678,19 @@ body:has(.today-practice-running) .site-footer { display: none; }
 }
 @media (max-width: 640px) {
   .listing-preview-list > div { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* === 2026-12-23 ページ見出しの大きさ === */
+/*
+  19ページ中13ページに見出し（h1）が無く、読み上げも検索もページの主題を
+  取れなかった。各ページのヒーローの h2 を h1 に変えた。
+  ただし全体の h1 は clamp(36px, 4.3vw, 54px) で、h2 の clamp(26px, 4vw, 38px)
+  より大きい。見た目を変えないため、ヒーローの中では h2 と同じ大きさにする。
+  （.compact-hero など、自分で大きさを決めているヒーローはそのまま効く）
+*/
+/* .compact-hero は自分で 24px と決めているので触らない。 */
+.hero-panel:not(.compact-hero) h1 {
+  font-size: clamp(26px, 4vw, 38px);
+  line-height: 1.15;
+  letter-spacing: normal;
 }

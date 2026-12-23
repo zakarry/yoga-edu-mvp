@@ -18,7 +18,7 @@ export function StaticInfoPage({ eyebrow, title, intro, sections }: StaticInfoPa
       <section className="hero-panel compact-hero static-info-hero">
         <div>
           <span className="eyebrow">{eyebrow}</span>
-          <h2>{title}</h2>
+          <h1>{title}</h1>
           <p>{intro}</p>
         </div>
       </section>

@@ -20,7 +20,7 @@ export function PageHeader({ eyebrow, title, subtitle, onBackHome, actions }: Pa
           )}
           <span className="eyebrow">{eyebrow}</span>
         </div>
-        <h2>{title}</h2>
+        <h1>{title}</h1>
         {subtitle && <p>{subtitle}</p>}
         {actions && <div className="page-header-actions">{actions}</div>}
       </div>

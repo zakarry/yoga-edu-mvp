@@ -108,7 +108,7 @@ export function RegisterForm({ title, subtitle, sections, onSubmit, initialValue
         <section className="hero-panel compact-hero">
           <div>
             <span className="eyebrow">Check</span>
-            <h2>公開される内容の確認</h2>
+            <h1>公開される内容の確認</h1>
             <p>この内容でよければ、下の「この内容で公開する」を押してください。</p>
           </div>
         </section>
@@ -171,7 +171,7 @@ export function RegisterForm({ title, subtitle, sections, onSubmit, initialValue
       <section className="hero-panel compact-hero">
         <div>
           <span className="eyebrow">Registration Form</span>
-          <h2>{title}</h2>
+          <h1>{title}</h1>
           <p>{subtitle}</p>
         </div>
         {/*

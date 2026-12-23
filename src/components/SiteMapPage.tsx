@@ -104,7 +104,7 @@ export function SiteMapPage({ onNavigate, onOpenSearchWithType, onOpenKarte, onO
         <div>
           <button className="ghost-button" onClick={() => onNavigate('home')}>TOPへ戻る</button>
           <span className="eyebrow">Site Map</span>
-          <h2>Yoga AIでできること</h2>
+          <h1>Yoga AIでできること</h1>
           <p>このサイトでできることを、目的ごとに整理しています。</p>
         </div>
       </section>

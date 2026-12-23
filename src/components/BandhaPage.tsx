@@ -7,7 +7,7 @@ export function BandhaPage({ onBackHome, onOpenTrainYoga, onOpenMudra }: { onBac
         <div>
           <button className="ghost-button" onClick={onBackHome}>TOPへ戻る</button>
           <span className="eyebrow">バンダ（Bandha）</span>
-          <h2>バンダ　3つの締めとマハー・バンダ</h2>
+          <h1>バンダ　3つの締めとマハー・バンダ</h1>
           <p>{BANDHA_INTRO.meaning}</p>
           <p>{BANDHA_INTRO.use}<span className="mudra-ref">出典：{BANDHA_INTRO.ref}</span></p>
         </div>

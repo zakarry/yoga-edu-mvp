@@ -38,7 +38,7 @@ export function ToeYogaPage({ onBackHome, onOpenTrainYoga }: { onBackHome: () =>
         <div>
           <button className="ghost-button" onClick={onBackHome}>TOPへ戻る</button>
           <span className="eyebrow">足指yoga</span>
-          <h2>足指yoga　3つのコースと6つの練習</h2>
+          <h1>足指yoga　3つのコースと6つの練習</h1>
           <p>足の指を動かし分け、足裏が床に触れる感覚に注意を向ける練習です。椅子に座ったまま行えます。</p>
         </div>
       </section>

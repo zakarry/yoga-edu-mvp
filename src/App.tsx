@@ -2497,7 +2497,7 @@ export default function App() {
             <section className="hero-panel compact-hero listing-select-hero">
               <div>
                 <span className="eyebrow">For Organizers</span>
-                <h2>掲載するカテゴリを選択してください</h2>
+                <h1>掲載するカテゴリを選択してください</h1>
                 <p>掲載する種類を選んでください。先生・スクール・イベント・ヨガクラブを、無料で掲載できます。</p>
               </div>
               <div className="hero-actions">
@@ -2786,7 +2786,7 @@ export default function App() {
               <div>
                 <button className="ghost-button" onClick={() => moveTo('home')}>TOPへ戻る</button>
                 <span className="eyebrow">瞑想</span>
-                <h2>瞑想ガイド</h2>
+                <h1>瞑想ガイド</h1>
                 {/* 2026-12-19: 一律「5分間の瞑想」と出ていた。選んでいる実践に合わせる。 */}
                 {(() => {
                   const selected = meditationEntryId ? getMeditationEntry(meditationEntryId) : null;

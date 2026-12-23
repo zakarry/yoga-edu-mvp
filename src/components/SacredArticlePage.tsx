@@ -54,7 +54,7 @@ export function SacredArticlePage({ placeId, onBackToList, onBackHome }: SacredA
             ← ヨガの聖地一覧へ戻る
           </button>
           <span className="eyebrow">{region}</span>
-          <h2>{place.name}</h2>
+          <h1>{place.name}</h1>
           <p className="sacred-article-subtitle">{place.subtitle}</p>
           <p>{place.summary}</p>
         </div>
