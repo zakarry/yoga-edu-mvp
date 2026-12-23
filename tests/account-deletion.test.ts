@@ -99,3 +99,39 @@ test('理由は運営の記録にだけ残す（個人情報は入れない）',
   assert.ok(block.includes('reason: reason.trim() || undefined'));
   assert.ok(!block.includes('display_name:'), '氏名を記録へ渡さない');
 });
+
+/*
+  2026-12-24（第5段階）: LINEでのAI先生とのやりとりが、退会しても消えていなかった。
+  line_ai_messages.user_id の外部キーは「利用者が消えたら NULL にする」設定なので、
+  会話の中身はそのまま残り、持ち主だけが分からなくなっていた（本番で22件）。
+  規約 第11条は「AI先生の記憶を削除します」と書いている。
+*/
+test('退会で、LINEでのやりとりも消す', () => {
+  const fn = readFileSync('supabase/functions/delete-account/index.ts', 'utf8');
+  assert.match(fn, /from\("line_ai_messages"\)\s*\.delete\(\)\s*\.eq\("user_id", targetId\)/);
+  // 利用者を消す前に消すこと（あとだと user_id が NULL になって消せない）。
+  assert.ok(
+    fn.indexOf('line_ai_messages') < fn.indexOf('auth.admin.deleteUser'),
+    'LINEのやりとりを消すのが、利用者を消したあとになっている',
+  );
+  // 失敗したら黙って進めない。
+  assert.match(fn, /LINEのやりとりを消せませんでした/);
+});
+
+/*
+  2026-12-24: 検定の記録には氏名とメールアドレスが残る（退会処理が holder_name と
+  holder_email を書き込む）。規約にはそれが書かれていなかった。
+  退会の記録については「氏名・メールアドレスは含みません」と明記しているので、
+  読んだ人は検定も同じだと受け取りかねない。
+*/
+test('規約は、検定の記録に氏名とメールが残ることを書いている', () => {
+  const app = readFileSync('src/App.tsx', 'utf8');
+  const deleteFn = readFileSync('supabase/functions/delete-account/index.ts', 'utf8');
+  // 実際に書き込んでいること（書いてあることと、やっていることを合わせる）
+  assert.match(deleteFn, /holder_name:/);
+  assert.match(deleteFn, /holder_email:/);
+  // 規約がそれを書いていること
+  assert.match(app, /検定の合格・認定の記録[^']*氏名とメールアドレスを含みます/);
+  // 退会の記録のほうは、含まないと書いたまま
+  assert.match(app, /退会した事実の記録（氏名・メールアドレスは含みません）/);
+});
