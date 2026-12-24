@@ -9,7 +9,12 @@
  * 値そのものはここに書かない（打ち間違いを見つけるのに、正解は要らない）。
  * Supabase のプロジェクト名は英数字20文字と決まっているので、形で分かる。
  *
- * 値が入っていないとき（手元のビルド）は通す。入っていて形が違うときだけ止める。
+ * 値が入っていないとき（手元のビルド・GitHubのCI）は通す。入っていて形が違うときだけ止める。
+ *
+ * 2026-12-24: ただし Netlify（本番を配る側）では、空も止める。
+ * 両方とも空のままビルドすると、Supabase につながらないサイトがそのまま本番に出る。
+ * 画面は「準備中です」と出るだけなので、出てしまったことに気づけない。
+ * Netlify は NETLIFY という変数を必ず立てるので、それで見分ける。
  */
 const url = process.env.VITE_SUPABASE_URL;
 const key = process.env.VITE_SUPABASE_ANON_KEY;
@@ -33,6 +38,16 @@ if (key !== undefined && key !== '') {
 
 if ((url && !key) || (key && !url)) {
   problems.push('VITE_SUPABASE_URL と VITE_SUPABASE_ANON_KEY は、両方そろっている必要があります。');
+}
+
+// 本番を配る Netlify では、空のままビルドさせない。
+const onNetlify = process.env.NETLIFY === 'true' || process.env.NETLIFY === '1';
+if (onNetlify && !url && !key) {
+  problems.push(
+    'Netlify のビルドなのに、接続先が設定されていません。' +
+      'Site configuration → Environment variables に ' +
+      'VITE_SUPABASE_URL と VITE_SUPABASE_ANON_KEY を入れてください。',
+  );
 }
 
 if (problems.length > 0) {
