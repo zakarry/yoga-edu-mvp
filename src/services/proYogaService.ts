@@ -13,7 +13,7 @@ const RPC_ERROR_MESSAGES: Record<string, string> = {
   already_certified: 'すでに認定が完了しています。',
 };
 
-const GENERIC_ERROR = '处理を完了できませんでした。しばらくしてからもう一度お試しください。';
+const GENERIC_ERROR = '処理を完了できませんでした。しばらくしてからもう一度お試しください。';
 
 function friendlyRpcError(code: unknown): string {
   if (typeof code === 'string' && RPC_ERROR_MESSAGES[code]) return RPC_ERROR_MESSAGES[code];
