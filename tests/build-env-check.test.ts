@@ -13,7 +13,7 @@ const run = (env: Record<string, string | undefined>) => {
   try {
     const out = execFileSync('npx', ['tsx', 'scripts/check-build-env.ts'], {
       encoding: 'utf8',
-      env: { ...process.env, VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '', ...env },
+      env: { ...process.env, VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '', NETLIFY: '', ...env },
     });
     return { ok: true, out };
   } catch (e) {
@@ -45,6 +45,31 @@ test('設定が無いとき（手元のビルド）は通す', () => {
 test('片方だけ入っているときは止める', () => {
   assert.equal(run({ VITE_SUPABASE_URL: GOOD_URL }).ok, false);
   assert.equal(run({ VITE_SUPABASE_ANON_KEY: GOOD_KEY }).ok, false);
+});
+
+/*
+  2026-12-24: Netlify を GitHub につなぐ前に塞いだ穴。
+  変数が両方とも空だとビルドが通るので、設定を入れる前にビルドが走ると
+  Supabase につながらないサイトがそのまま本番に出る。画面は「準備中です」と
+  出るだけなので、出てしまったことに気づけない。
+  手元のビルドと GitHub の CI は、いままでどおり通す。
+*/
+
+test('Netlify で設定が空なら、ビルドを止める', () => {
+  const r = run({ NETLIFY: 'true' });
+  assert.equal(r.ok, false, '空のまま本番が出てしまう');
+  assert.match(r.out, /Environment variables/);
+});
+
+test('Netlify でも、正しい設定なら通す', () => {
+  const r = run({ NETLIFY: 'true', VITE_SUPABASE_URL: GOOD_URL, VITE_SUPABASE_ANON_KEY: GOOD_KEY });
+  assert.equal(r.ok, true, r.out);
+});
+
+test('GitHub の CI は、設定が空でも通す', () => {
+  // CI では npm run build を変数なしで走らせている。ここを止めると CI が落ちる。
+  const r = run({ CI: 'true', GITHUB_ACTIONS: 'true' });
+  assert.equal(r.ok, true, r.out);
 });
 
 test('ビルドの最初に走る', () => {
