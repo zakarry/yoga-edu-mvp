@@ -79,6 +79,7 @@ const SuryaNamaskarExperience = lazy(() => import('./components/SuryaNamaskarExp
 import { getActiveSequences, getSequenceEntry } from './lib/sequenceCatalog';
 import { saveDiagnosis, getDiagnosisHistory, type DiagnosisRecord } from './services/diagnosisService';
 import { type ListingContactInput, submitListing } from './services/directoryService';
+import { GA_EVENTS, initAnalytics, trackEvent, trackPageView } from './lib/analytics';
 import { toStorableDiagnosisInput } from './lib/healthData';
 import { explainScores, SCORE_GROW_HINTS } from './lib/scoreExplain';
 import { recordConsentEvent, hasConsentDecision } from './lib/consentService';
@@ -1787,6 +1788,8 @@ export default function App() {
       return;
     }
     setListingSubmit({ state: 'done', message: item.name });
+    // 掲載の種別だけを送る。名前・連絡先は送らない。
+    trackEvent(GA_EVENTS.listingSubmit, { listing_type: item.type });
   };
 
   // 画面が変わったらアドレスバーも変える。共有したURLで同じ画面が開き、履歴の「戻る」もそのまま使える。
@@ -1831,6 +1834,13 @@ export default function App() {
       document.head.appendChild(canonical);
     }
     canonical.setAttribute('href', url);
+
+    // 2026-12-25: 利用状況の計測。測定IDが無いときは何も起きない（外部送信ゼロ）。
+    // 画面の題名は pageMeta の固定文なので、利用者名や先生名は入らない。
+    initAnalytics();
+    trackPageView(key ?? 'home', meta.title);
+    // 診断は「始めた人」と「終えた人」の差が一番見たいので、画面に入った時点で1件数える。
+    if (key === 'diagnosis') trackEvent(GA_EVENTS.diagnosisStart, { page_key: key });
   }, [page, todaySeated, liffState.initialized]);
 
   useEffect(() => { if (page !== 'today-practice') setTodaySeated(false); }, [page]);
@@ -1887,6 +1897,8 @@ export default function App() {
     setDiagnosisInput(input);
     const result = buildResult(input, allItems);
     setDiagnosisResult(result);
+    // 2026-12-25: 診断を最後まで終えた人を数える。回答の中身は送らない。
+    trackEvent(GA_EVENTS.diagnosisComplete, { diagnosis_type: 'student' });
 
     const historyRecord: DiagnosisHistoryRecord = {
       id: `diagnosis-${Date.now()}`,
@@ -3013,7 +3025,11 @@ export default function App() {
               },
               {
                 heading: '3. 利用する外部サービス',
-                body: '本サービスは、以下の外部サービスを利用しています。各サービスの利用に伴い、利用者の情報がこれらの事業者に提供される場合があります。詳細は各サービス提供者のプライバシーポリシー等をご確認ください。\n・Supabase（認証・データベース・サーバー機能の提供）\n・Google（Googleアカウントを利用した認証）\n・LINE（LINEアカウントを利用した認証、LINEボットによる対話）\n・OpenAI（AIによる回答生成）',
+                body: '本サービスは、以下の外部サービスを利用しています。各サービスの利用に伴い、利用者の情報がこれらの事業者に提供される場合があります。詳細は各サービス提供者のプライバシーポリシー等をご確認ください。\n・Supabase（認証・データベース・サーバー機能の提供）\n・Google（Googleアカウントを利用した認証）\n・LINE（LINEアカウントを利用した認証、LINEボットによる対話）\n・OpenAI（AIによる回答生成）\n・Google Analytics（アクセス解析。第3項の2を参照）',
+              },
+              {
+                heading: '3の2. アクセス解析（外部送信）について',
+                body: '本サービスは、Google LLCが提供するGoogle Analyticsを利用して、サイトの利用状況を把握しています。これに伴い、閲覧したページ、参照元（広告・検索・SNS等）、端末やブラウザの種類、おおよその地域といった情報が、Cookieを通じてGoogleへ送信されます。\n送信しない情報を、あらかじめ明示します。氏名、メールアドレス、電話番号、住所、会員ID、健康に関する情報、AI診断の回答内容、AI先生とのやり取り、自由記述、myYOGAカルテの内容は、Google Analyticsへ送信しません。送信してよい項目をあらかじめ限定し、それ以外は送信されない仕組みにしています。\n利用目的は、広告やお知らせがどの程度届いているかを確かめること、および画面の使いやすさを改善することです。\n送信を望まない場合は、Googleが提供する「Google アナリティクス オプトアウト アドオン」をブラウザに導入するか、ブラウザの設定でCookieを無効にすることで停止できます。\nこの仕組みは、第7項の「統計・サービス改善への利用」の設定とは別のものです。「統計・サービス改善への利用」は、本サービス内に保存された診断・実践の記録を、個人を特定できない形に加工して当会が用いるかどうかの設定であり、Google Analyticsへの送信可否を定めるものではありません。',
               },
               {
                 heading: '4. 情報の保存・安全管理',

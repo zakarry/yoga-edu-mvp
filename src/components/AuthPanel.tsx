@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useAuth, OAUTH_PROVIDERS, getLastAuthEvent } from '../lib/auth';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { recordConsent } from '../lib/consentService';
+import { GA_EVENTS, trackEvent } from '../lib/analytics';
 
 interface AuthPanelProps {
   onOpenMyPage: () => void;
@@ -204,6 +205,8 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
       }
       setError('ご登録を受け付けました。ログイン画面からお進みください。');
       setMode('signin');
+      // 2026-12-25: 会員登録の成功を数える。メールアドレスは送らない。
+      trackEvent(GA_EVENTS.signUp, { method: 'email' });
       // After successful signup, attempt to record v1.0 consent.
       // If this fails, the ConsentGate will appear on next login (safe-side).
       if (auth.user) {
