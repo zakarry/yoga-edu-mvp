@@ -98,14 +98,14 @@ const PracticePickPage = lazy(() => import('./components/PracticePickPage').then
 import { getCatalogEntry } from './lib/poseCatalog';
 import { SavedRecordsManager } from './components/SavedRecordsManager';
 import { metaForEntry, PAGE_META } from './lib/pageMeta';
+import { FEDERATION_CONTACT_FORM_URL, type OfferId } from './lib/membershipOffers';
 
 function PageLoading() {
   return <div className="page-loading" role="status" aria-live="polite">読み込み中…</div>;
 }
 
 // 2026-12-22: 連盟サイト（https://yogaorg.jp/）の「お問合せ」「連盟について」「お知らせ」の行き先。
-// 個人情報の専用窓口ではなく、連盟の一般お問い合わせフォーム。専用窓口が決まったらここを差し替える。
-const FEDERATION_CONTACT_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScXnI8ihhTGZ7scK4Vbe9NGScYdsmhGvcXJbU70GBbTvyi1Lw/viewform';
+// お問い合わせは連盟の一般フォーム（membershipOffers.ts）。専用窓口が決まったらそこを差し替える。
 const FEDERATION_ABOUT_URL = 'https://yogaorg.jp/about.html';
 const FEDERATION_NEWS_URL = 'https://yogaorg.jp/mag.html';
 
@@ -1389,6 +1389,8 @@ export default function App() {
   const [breathworkFitLogId, setBreathworkFitLogId] = useState<string | null>(null);
   const [meditationFitLogId, setMeditationFitLogId] = useState<string | null>(null);
   const [suryaFitLogId, setSuryaFitLogId] = useState<string | null>(null);
+  const [suryaDone, setSuryaDone] = useState(false);
+  const [learnFocusOffer, setLearnFocusOffer] = useState<OfferId | null>(null);
   const [sportsYogaId, setSportsYogaId] = useState<string | null>(null);
   const [meditationEntryId, setMeditationEntryId] = useState<string | null>(null);
   // Bump to bring the chosen meditation's player into view (it sits below the list on a phone).
@@ -1575,6 +1577,8 @@ export default function App() {
     // The direct-chat entry applies only to the visit it started; any other page resets it.
     if (next !== 'ai-teacher') setAiTeacherOpenChat(false);
     if (next !== 'diagnosis') setDiagnosisRetake(false);
+    if (next !== 'learn') setLearnFocusOffer(null);
+    if (next !== 'surya-namaskar') setSuryaDone(false);
     setMobileMenuOpen(false);
     setMobileNavOpen(false);
     setPage(next);
@@ -2593,6 +2597,7 @@ export default function App() {
             }}
             onOpenYogaZukan={() => guardDictionary('https://yogaorg.jp/yoga_zukan/', 'ヨガ図鑑')}
             onOpenBreathingZukan={() => guardDictionary('https://yogaorg.jp/breathing/', '呼吸図鑑')}
+            focusOffer={learnFocusOffer}
           />
         )}
         {page === 'breathwork-dictionary' && (
@@ -2902,8 +2907,15 @@ export default function App() {
                     name: seq?.shortNameJa ?? '太陽礼拝',
                     durationMin: Math.max(1, Math.round(durationSec / 60)),
                   }).then(({ logId }) => setSuryaFitLogId(logId));
+                  setSuryaDone(true);
                 }}
               />
+              {suryaDone && (
+                <p className="surya-exam-note">
+                  太陽礼拝は、ヨガ検定3級の実技課題です。受けるときは、別に動画の提出が必要です。{' '}
+                  <button type="button" className="link-button" onClick={() => { moveTo('learn'); setLearnFocusOffer('exam3'); }}>受験の条件を見る</button>
+                </p>
+              )}
               <PracticeFitAsk logId={suryaFitLogId} />
             </section>
             </SuryaMemberGate>

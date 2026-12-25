@@ -1,4 +1,6 @@
 import { PageHeader, SectionToc } from './PageHeader';
+import { MembershipPaths } from './MembershipPaths';
+import type { OfferId } from '../lib/membershipOffers';
 
 interface LearnHubPageProps {
   onBackHome: () => void;
@@ -11,6 +13,8 @@ interface LearnHubPageProps {
   onOpenBreathworkKnowledge: (knowledgeQuery: string) => void;
   onOpenYogaZukan: () => void;
   onOpenBreathingZukan: () => void;
+  /** 太陽礼拝を終えたあとなど、特定の検定の案内へ直接来たとき。 */
+  focusOffer?: OfferId | null;
 }
 
 const PRACTICE_KNOWLEDGE_LINKS: { id: string; label: string; knowledgeQuery: string }[] = [
@@ -32,6 +36,7 @@ export function LearnHubPage({
   onOpenBreathworkKnowledge,
   onOpenYogaZukan,
   onOpenBreathingZukan,
+  focusOffer = null,
 }: LearnHubPageProps) {
   return (
     <div className="page-shell learn-hub-page">
@@ -74,6 +79,8 @@ export function LearnHubPage({
         <div className="section-inline-header">
           <h3>資格・検定</h3>
         </div>
+        <MembershipPaths focusOffer={focusOffer} entry={focusOffer === 'exam3' ? 'surya' : 'learn'} />
+        <h4 className="learn-hub-subhead">資格・検定の一覧</h4>
         <div className="top-learning-flow">
           <span className="top-learning-step">実践</span>
           <span className="top-learning-arrow">→</span>
@@ -87,7 +94,13 @@ export function LearnHubPage({
           <div className="top-learning-group">
             <h4>一般向け</h4>
             <a className="top-learning-item" href="https://yogaorg.jp/exam/index.html" target="_blank" rel="noopener noreferrer">ヨガ検定3級</a>
-            <a className="top-learning-item" href="https://mem.yogaorg.jp/ent/e/Sw8T5uAYnpjxcEdm/" target="_blank" rel="noopener noreferrer">ヨガ検定3級 申込</a>
+            {/* 2026-12-26: 申込画面へ直接つないでいた。申込は正会員の登録も兼ねるので、先に料金と条件のカードを見せる。 */}
+            <button type="button" className="top-learning-item" onClick={() => {
+              const el = document.getElementById('offer-exam3') ?? document.getElementById('learn-start');
+              el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              el?.focus({ preventScroll: true });
+            }}>ヨガ検定3級 申込</button>
+            <a className="top-learning-item" href="https://yogaorg.jp/exam/index.html#manager" target="_blank" rel="noopener noreferrer">ヨガマネージャー認定講座</a>
             <a className="top-learning-item" href="https://yogaorg.jp/breathing/" target="_blank" rel="noopener noreferrer">呼吸マネージャー検定 教科書</a>
             <a className="top-learning-item" href="https://breathing-manager-ce-rktk.bolt.host/" target="_blank" rel="noopener noreferrer">呼吸マネージャー検定 ビジュアル教科書・呼吸トレーナー</a>
           </div>
@@ -97,7 +110,6 @@ export function LearnHubPage({
           </div>
           <div className="top-learning-group">
             <h4>指導者向け</h4>
-            <a className="top-learning-item" href="https://yogaorg.jp/exam/index.html#manager" target="_blank" rel="noopener noreferrer">ヨガマネージャー認定講座</a>
             <a className="top-learning-item" href="https://proyogakentei.com/" target="_blank" rel="noopener noreferrer">プロフェッショナルYoga検定</a>
             <a className="top-learning-item" href="https://proyogakentei.com/what/" target="_blank" rel="noopener noreferrer">プロフェッショナルYoga検定とは</a>
             <button className="top-learning-item" onClick={onOpenDrill}>ヨガAIドリル（検定対策）</button>

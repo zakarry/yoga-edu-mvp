@@ -11743,3 +11743,44 @@ body:has(.today-practice-running) .site-footer { display: none; }
   .topbar-actions { display: contents; }
   .nav-secondary-menu { flex: 1 0 100%; width: 100%; justify-content: flex-start; }
 }
+
+/* === 2026-12-26 学び・検定：何から始めますか？（MembershipPaths） === */
+.membership-paths { margin-bottom: 28px; scroll-margin-top: 150px; }
+.membership-paths:focus { outline: none; }
+.membership-paths > h4 { font-size: 20px; color: var(--navy); margin: 0 0 6px; }
+.membership-lead { font-size: 15px; line-height: 1.7; margin: 0 0 14px; }
+.membership-already { border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px; margin-bottom: 16px; background: var(--paper); }
+.membership-already[data-on='true'] { border-color: var(--green-strong); background: rgba(220, 236, 225, 0.35); }
+.membership-already label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; color: var(--navy); cursor: pointer; }
+.membership-already input { width: 22px; height: 22px; flex: none; accent-color: var(--navy); }
+.membership-already p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--muted); }
+.offer-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.offer-card { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 16px; padding: 18px; background: var(--paper); min-width: 0; scroll-margin-top: 150px; }
+.offer-card:focus { outline: 3px solid var(--gold); outline-offset: 2px; }
+.offer-card p { font-size: 14px; line-height: 1.7; margin: 0 0 12px; }
+.offer-card .offer-goal { color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+.offer-card h5 { font-size: 18px; color: var(--navy); margin: 0 0 8px; }
+.offer-cost { margin: 0 0 12px; border-top: 1px solid var(--border); }
+.offer-cost div { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.offer-cost dt { font-size: 13px; color: var(--muted); }
+.offer-cost dd { margin: 0; font-size: 15px; line-height: 1.6; }
+.offer-cost strong { font-size: 22px; color: var(--navy); }
+.offer-card .offer-preview { background: var(--gold-soft); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+.offer-conditions { margin: 0 0 16px; padding-left: 1.2em; font-size: 14px; line-height: 1.7; }
+.offer-actions { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+.offer-official { display: flex; align-items: center; min-height: 44px; color: var(--navy); text-decoration: underline; font-size: 15px; }
+/* 共通の薄い緑に白文字では読みにくいので、申込だけは濃い色にする。 */
+.offer-actions .offer-apply { background: var(--navy) !important; color: #fff !important; box-shadow: none; display: block; text-align: center; text-decoration: none; line-height: 1.5; padding: 12px 14px; white-space: normal; }
+.offer-newtab { font-size: 12px; font-weight: 400; }
+.offer-card .offer-checked { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+.membership-member-guide { border-left: 4px solid var(--gold); padding: 6px 16px; }
+.membership-member-guide p { font-size: 15px; line-height: 1.8; }
+.membership-member-guide ul { padding-left: 1.2em; }
+.membership-member-guide a { display: inline-flex; flex-wrap: wrap; align-items: center; min-height: 44px; color: var(--navy); }
+.membership-cancel { margin-top: 14px; font-size: 14px; }
+.membership-cancel summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; color: var(--navy); }
+.membership-cancel p { line-height: 1.8; margin: 0; }
+.learn-hub-subhead { font-size: 16px; color: var(--navy); margin: 0 0 12px; }
+.surya-exam-note { font-size: 14px; line-height: 1.8; color: var(--muted); margin: 14px 0 0; }
+.surya-exam-note .link-button { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--navy); text-decoration: underline; font: inherit; cursor: pointer; }
+@media (max-width: 899px) { .offer-grid { grid-template-columns: 1fr; } }
