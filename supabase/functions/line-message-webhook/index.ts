@@ -471,5 +471,3 @@ Deno.serve(async (req: Request) => {
   else await work;
   return new Response("OK", { status: 200 });
 });
-  }
-});
