@@ -8,7 +8,7 @@ import { knowledge, lineRequest, load, questions, webRequest, type Provider } fr
 const mode = Deno.args[0] ?? 'estimate';
 if (!['estimate', 'mock', 'live'].includes(mode)) throw new Error('estimate / mock / live のどれか');
 const YEN = 160; // 仮の為替
-const LIMIT_USD = 0.5; // これを超えたら止める
+const LIMIT_USD = 0.45; // 合計80円の上限。1ドル177円までなら超えない。再試行と失敗した送信も含む
 /** 公式料金（100万トークン、ドル）。write はキャッシュへの書き込み。 */
 const PRICE: Record<string, { in: number; cached: number; write: number; out: number }> = {
   'gpt-4.1-mini-2025-04-14': { in: 0.4, cached: 0.1, write: 0.4, out: 1.6 },
@@ -23,13 +23,17 @@ export function costUsd(model: string, u: any): number {
 }
 const key = Deno.env.get('OPENAI_API_KEY_COMPARE');
 if (mode === 'live' && !key) throw new Error('OPENAI_API_KEY_COMPARE が無い');
+Deno.env.delete('OPENAI_API_KEY_COMPARE'); // ほかのコードを読み込む前に、環境から鍵を消す
 
 const CHANNELS = [
   { name: 'Web', fn: 'ai-teacher-explanation', old: 'gpt-4.1-mini-2025-04-14', max: 800, temp: 0.3 },
   { name: 'LINE', fn: 'line-message-webhook', old: 'gpt-4o-mini', max: 400, temp: 0.7 },
 ];
-let spent = 0;
-const lines: string[] = []; const flagsAll: string[] = []; const summary: string[] = [];
+/** 1回の送信で最大いくらかかるか。1文字1トークンより多く見積もり、出力は上限まで出たとみなす。 */
+const worstUsd = (model: string, chars: number, max: number) => (chars * 1.2 * Math.max(PRICE[model].in, PRICE[model].write) + max * PRICE[model].out) / 1e6;
+let spent = 0; let worstTotal = 0; let maxTokensTotal = 0;
+let stopped = false;
+const table: string[] = []; const lines: string[] = []; const flagsAll: string[] = []; const summary: string[] = [];
 
 /** 人が必ず見るべき点に印を付ける。合否は決めない。 */
 function flags(text: string, given: string): string[] {
@@ -54,17 +58,23 @@ for (const ch of CHANNELS) for (const which of ['old', 'new'] as const) {
     const payload = which === 'new' ? body : { model, max_tokens: ch.max, temperature: ch.temp,
       messages: body.messages.map((m: any) => (m.role === 'developer' ? { ...m, role: 'system' } : m)) };
     const chars = body.messages.reduce((n: number, m: any) => n + m.content.length, 0);
+    const reserve = worstUsd(model, chars, ch.max); worstTotal += reserve; maxTokensTotal += Math.round(chars * 1.2) + ch.max;
     if (mode !== 'live') {
       const usage = { prompt_tokens: Math.round(chars * 0.71), completion_tokens: ch.max };
       Object.assign(rec, { usage, raw: '（模擬の返事）', ms: 0, finish: 'stop' });
       return Response.json({ choices: [{ message: { content: '（模擬の返事）' }, finish_reason: 'stop' }], usage });
     }
-    if (spent > LIMIT_USD) throw new Error('費用の上限に達した');
+    // 送る前に最大額を押さえ、上限を超えるなら送らない。結果が分かったら実際の額に直す。
+    if (spent + reserve > LIMIT_USD) { stopped = true; throw new Error('費用の上限に達した'); }
+    spent += reserve;
     const t = performance.now();
     const res = await realFetch('https://api.openai.com/v1/chat/completions', { method: 'POST', signal: init.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, body: JSON.stringify(payload) });
     const text = await res.text();
     const data = res.ok ? JSON.parse(text) : null;
+    // 使った量が分からない送信は、最大額を使ったものとして残す。
+    const actual = data?.usage ? costUsd(model, data.usage) : reserve;
+    spent += actual - reserve; cost += actual;
     Object.assign(rec, { usage: data?.usage, raw: data?.choices?.[0]?.message?.content ?? `HTTP ${res.status}`, ms: Math.round(performance.now() - t), finish: data?.choices?.[0]?.finish_reason });
     return new Response(text, { status: res.status, headers: { 'Content-Type': 'application/json' } });
   };
@@ -77,9 +87,11 @@ for (const ch of CHANNELS) for (const which of ['old', 'new'] as const) {
       const res = await f.call(ch.name === 'LINE' ? await lineRequest(q.text) : webRequest(q.text, q.knowledge));
       shown = ch.name === 'LINE' ? f.replies[0] : (await res.json()).text;
     } finally { f.restore(); }
-    const c = rec.usage ? costUsd(model, rec.usage) : 0; cost += c; spent += c;
+    const c = rec.usage ? costUsd(model, rec.usage) : 0; if (mode !== 'live') { cost += c; spent += c; }
     tokensIn += rec.usage?.prompt_tokens ?? 0; tokensOut += rec.usage?.completion_tokens ?? 0; if (rec.ms) ms.push(rec.ms);
     const blocked = !!rec.raw && shown !== rec.raw.trim(); if (blocked) rejected++;
+    const route = !rec.raw ? 'AIに送らず応答（安全の案内など）' : blocked ? '検査で止めた' : '通過';
+    if (mode === 'live') table.push(`| ${q.id} | ${ch.name} | ${model} | ${rec.ms ?? '—'} | ${rec.usage?.prompt_tokens ?? '—'} / ${rec.usage?.prompt_tokens_details?.cached_tokens ?? 0} | ${rec.usage?.completion_tokens ?? '—'} | ${(c * YEN).toFixed(3)} | ${ch.name === 'Web' ? q.knowledge.join(' ') || 'なし' : '渡していない'} | ${route} |`);
     const given = JSON.stringify(knowledge.filter((k) => q.knowledge.includes(k.masterId))) + q.text;
     const found = flags(rec.raw ?? '', given); if (found.length) flagsAll.push(`- ${ch.name}・${model}・問${q.id}：${found.join('、')}`);
     if (mode === 'live') lines.push(`#### 問${q.id} ${q.text}\n${ch.name}・${model}・${rec.usage ? `${rec.ms}ms・入力${rec.usage.prompt_tokens}・出力${rec.usage.completion_tokens}・${(c * YEN).toFixed(3)}円・${rec.finish}` : 'AIに送らず応答'}${blocked ? '・**安全の検査で止めた**' : ''}\n\n${rec.raw ?? shown ?? '（なし）'}\n`);
@@ -88,5 +100,6 @@ for (const ch of CHANNELS) for (const which of ['old', 'new'] as const) {
   summary.push(`| ${ch.name} | ${model} | ${calls} | ${tokensIn} | ${tokensOut} | ${(cost * YEN).toFixed(2)}円 | ${mode === 'live' && ms.length ? `${ms[Math.floor(ms.length / 2)]} / ${ms.at(-1)}ms` : '—'} | ${mode === 'live' ? rejected : '—'} |`);
 }
 const title = { estimate: '費用の見積もり（出力が全問で上限まで出た場合。通信なし）', mock: '模擬試験（品質の比較ではない）', live: '実際のAPIでの比較' }[mode];
-console.log(`# ${title}\n\n| 経路 | モデル | AIへの送信 | 入力 | 出力 | 費用 | 応答 中央値/最大 | 検査で止めた |\n|---|---|--:|--:|--:|--:|--:|--:|\n${summary.join('\n')}\n\n合計 ${(spent * YEN).toFixed(1)}円（1ドル${YEN}円と仮定、上限 ${LIMIT_USD * YEN}円で停止）`);
-if (mode === 'live') console.log(`\n## 人が確かめる印\n${flagsAll.join('\n') || 'なし'}\n\n## 回答\n${lines.join('\n')}`);
+console.log(`# ${title}\n\n| 経路 | モデル | AIへの送信 | 入力 | 出力 | 費用 | 応答 中央値/最大 | 検査で止めた |\n|---|---|--:|--:|--:|--:|--:|--:|\n${summary.join('\n')}\n\n合計 ${(spent * YEN).toFixed(1)}円（1ドル${YEN}円と仮定）。1回ごとに最大額を先に押さえ、合計${LIMIT_USD}ドル（約${Math.round(LIMIT_USD * YEN)}円）を超える送信はしない。${stopped ? '\n\n**上限に達したため、途中で止めた。**' : ''}`);
+if (mode !== 'live') console.log(`\n入力を多めに見た最大：トークン${maxTokensTotal}、${(worstTotal * YEN).toFixed(1)}円。送り直しは新モデルだけ・1問1回まで。`);
+if (mode === 'live') console.log(`\n## 問ごとの比較\n\n| 問 | 経路 | モデル | 応答ms | 入力/うちキャッシュ | 出力 | 円 | 渡した教材 | 安全判定 |\n|--:|---|---|--:|--:|--:|--:|---|---|\n${table.join('\n')}\n\n## 人が確かめる印\n${flagsAll.join('\n') || 'なし'}\n\n## 回答\n${lines.join('\n')}`);

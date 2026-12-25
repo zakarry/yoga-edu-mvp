@@ -1,5 +1,7 @@
 # 新旧AIモデルの比較。費用がかかるので、PRに「ai-compare」の札を付けたときだけ動く。
 # 鍵は比較専用の OPENAI_API_KEY_COMPARE。本番の鍵・DB・LINEは使わない。
+# 鍵は「ai-compare」という環境（Environment）に置く。持ち主が毎回承認しないと、鍵は渡らない。
+# 外部のforkから来たPRでは動かない。
 name: AI compare
 on:
   pull_request:
@@ -11,9 +13,12 @@ jobs:
   compare:
     if: github.event.label.name == 'ai-compare' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    environment: ai-compare
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.9.6
@@ -23,6 +28,8 @@ jobs:
           OPENAI_API_KEY_COMPARE: ${{ secrets.OPENAI_API_KEY_COMPARE }}
         run: |
           deno run --node-modules-dir=none --allow-env --allow-read --allow-net=api.openai.com --allow-import tests/ai-compare/run.ts live | grep -v '^line-webhook' > result.md
+          # 万一にも鍵の形の文字が混ざっていたら、結果を出さずに止める。
+          if grep -qE 'sk-[A-Za-z0-9_-]{16,}' result.md; then echo '鍵の形の文字が見つかったため中止'; rm result.md; exit 1; fi
           head -c 60000 result.md > comment.md
           cat result.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
