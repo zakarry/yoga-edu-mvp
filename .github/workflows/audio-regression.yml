@@ -3,6 +3,16 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  ai-consent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.6
+      # 同意がOFFの会員の記録がAIへ渡らないことを、送る中身で確かめる。通信はすべて偽物。
+      - run: deno test --node-modules-dir=none --allow-env --allow-read tests/ai-teacher-consent.test.ts
   audio:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -25,7 +35,7 @@ jobs:
         with:
           deno-version: v2.9.6
       # Actual production/preview entrypoints, local auth stubs. No provider/DB or deploy credentials.
-      - run: deno test --node-modules-dir=none --allow-env --allow-read tests/ai-teacher-release.test.ts tests/ai-teacher-diagnosis-context.test.ts tests/ai-teacher-consent.test.ts
+      - run: deno test --node-modules-dir=none --allow-env --allow-read tests/ai-teacher-release.test.ts tests/ai-teacher-diagnosis-context.test.ts
   browser-practice:
     runs-on: ubuntu-latest
     timeout-minutes: 15
