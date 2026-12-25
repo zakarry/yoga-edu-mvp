@@ -31,6 +31,8 @@ export interface ConversationTurn {
 }
 
 export interface AITeacherLLMRequest {
+  /** 同じ依頼が2回届いたときに、2回送らないための番号。内容は含まない。 */
+  requestId?: string;
   userMessage: string;
   persona: LLMPersona;
   sessionContext: LLMSessionContext;

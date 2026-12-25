@@ -3,14 +3,15 @@
 import data from './questions.json' with { type: 'json' };
 
 export type Provider = (body: Record<string, any>, init: RequestInit) => Promise<Response>;
-export interface Loaded { call: (req: Request) => Promise<Response>; replies: string[]; restore: () => void }
+export interface Loaded { call: (req: Request) => Promise<Response>; replies: string[]; finished: Record<string, any>[]; claims: Record<string, any>[]; restore: () => void }
 
 const BASE = 'https://ai-compare.invalid';
 const FAKE = '00000000-0000-4000-8000-000000000001';
 const SECRET = 'fixture-channel-secret';
 let seq = 0;
 
-export async function load(name: string, provider: Provider, env: Record<string, string | undefined> = {}, tier = 'free'): Promise<Loaded> {
+export async function load(name: string, provider: Provider, env: Record<string, string | undefined> = {}, tier = 'free', claim: unknown = { allowed: true, call_id: 'fixture', mode: 'normal', limit: 5, remaining: 4 }): Promise<Loaded> {
+  const finished: Record<string, any>[] = []; const claims: Record<string, any>[] = [];
   const all: Record<string, string | undefined> = {
     SUPABASE_URL: BASE, SUPABASE_ANON_KEY: 'fixture', SUPABASE_SERVICE_ROLE_KEY: 'fixture', OPENAI_API_KEY: 'fixture',
     LINE_MESSAGING_CHANNEL_SECRET: SECRET, LINE_CHANNEL_ACCESS_TOKEN: 'fixture',
@@ -33,6 +34,8 @@ export async function load(name: string, provider: Provider, env: Record<string,
     if (url.includes('/auth/v1/user')) return Response.json({ id: FAKE });
     if (url.includes('/rpc/lookup_teacher_explanation')) return Response.json(data.knowledge);
     if (url.includes('/rpc/claim_ai_teacher_llm_call')) return Response.json({ allowed: true });
+    if (url.includes('/rpc/claim_ai_call')) { claims.push(JSON.parse(String(init.body))); return Response.json(claim); }
+    if (url.includes('/rpc/finish_ai_call')) { finished.push(JSON.parse(String(init.body))); return Response.json(null); }
     if (url.includes('/rest/v1/profiles')) return Response.json({ membership_tier: tier });
     if (url.includes('/rest/v1/line_identities')) return Response.json({ user_id: FAKE });
     if (url.includes('/rest/v1/line_ai_messages')) return new Response(null, { status: init.method === 'POST' ? 201 : 200, headers: { 'content-range': '*/0' } });
@@ -40,7 +43,7 @@ export async function load(name: string, provider: Provider, env: Record<string,
   };
   await import(`../../supabase/functions/${name}/index.ts?run=${++seq}`);
   if (!handler) throw new Error('入口が登録されていない');
-  return { call: async (r) => await handler!(r), replies, restore: () => { Deno.serve = serve; globalThis.fetch = realFetch; put(before); } };
+  return { call: async (r) => await handler!(r), replies, finished, claims, restore: () => { Deno.serve = serve; globalThis.fetch = realFetch; put(before); } };
 }
 
 export function webRequest(text: string, knowledge: string[] = []): Request {

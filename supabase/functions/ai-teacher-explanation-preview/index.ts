@@ -86,13 +86,13 @@ export function buildChatBody(options: {
 }
 
 /** 送る。temperature を理由に断られたときだけ、それを外して1回送り直す。ほかの失敗は再試行しない。 */
-export async function postChatCompletion(apiKey: string, body: Record<string, unknown>, signal: AbortSignal): Promise<Response> {
-  const send = (payload: Record<string, unknown>) => fetch('https://api.openai.com/v1/chat/completions', {
+export async function postChatCompletion(apiKey: string, body: Record<string, unknown>, signal: AbortSignal, onSend: () => void = () => {}): Promise<Response> {
+  const send = (payload: Record<string, unknown>) => (onSend(), fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
     body: JSON.stringify(payload),
     signal,
-  });
+  }));
   const res = await send(body);
   if (res.status !== 400 || !('temperature' in body)) return res;
   const reason = await res.clone().text();

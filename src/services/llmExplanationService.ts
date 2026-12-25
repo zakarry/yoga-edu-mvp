@@ -6,6 +6,9 @@ const LLM_ENABLED = import.meta.env.VITE_AI_TEACHER_LLM_ENABLED === 'true';
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_CALLS = 5;
 
+/** 画面の文を変える必要がある理由だけ、そのまま渡す。 */
+const PASSED_REASONS = new Set(['rate_limited', 'daily_limit', 'budget_stopped']);
+
 let callTimestamps: number[] = [];
 
 function checkRateLimit(): boolean {
@@ -62,7 +65,7 @@ export async function fetchLLMExplanation(
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${accessToken}`,
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, requestId: crypto.randomUUID() }),
     });
 
     if (!res.ok) {
@@ -75,7 +78,7 @@ export async function fetchLLMExplanation(
     }
 
     if (data.fallback || typeof data.text !== 'string' || !data.text.trim()) {
-      return { text: null, fallback: true, model: data.model, reason: data.reason === 'rate_limited' ? 'rate_limited' : 'llm_unavailable', httpStatus: res.status };
+      return { text: null, fallback: true, model: data.model, reason: PASSED_REASONS.has(data.reason) ? data.reason : 'llm_unavailable', httpStatus: res.status };
     }
 
     return {
@@ -91,4 +94,13 @@ export async function fetchLLMExplanation(
 
 export function isLLMExplanationEnabled(): boolean {
   return LLM_ENABLED;
+}
+
+/** 答えられなかったときの文。上限のときも、ほかの機能と安全の案内は残す。 */
+export function unavailableMessage(reason: string | undefined): string {
+  const others = '今日の実践、図鑑、カルテは、このまま使えます。痛みや息苦しさなど体の異変があるときは、実践を中止し、すぐに医療機関へ相談してください。';
+  if (reason === 'daily_limit') return `今日のAI先生への相談は、ここまでです。日付が変わると、また相談できます。${others}`;
+  if (reason === 'budget_stopped') return `AI先生は、今日はお休みしています。日付が変わると、また相談できます。${others}`;
+  if (reason === 'rate_limited') return '少し時間をおいてから、続けてお話しください。';
+  return '今、先生との通信がうまくいきませんでした。少し時間をおいて、もう一度お試しください。';
 }

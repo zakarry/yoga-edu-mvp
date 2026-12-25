@@ -3,7 +3,7 @@ import type { TeacherContext } from './teacherContextService';
 import type { ConversationContext, TeacherResponse } from './teacherResponseService';
 import { buildSourceLabel, choiceFromPreviousQuestion, CHOICE_PRACTICE_WORDS, GENERAL_EXPLANATION_LABEL, type ConversationTurn } from './conversationHistory';
 import type { AITeacherLLMRequest, LLMKnowledgeItem, LLMPersona, LLMSessionContext } from '../types/aiTeacherLLM';
-import { fetchLLMExplanation } from './llmExplanationService';
+import { fetchLLMExplanation, unavailableMessage } from './llmExplanationService';
 import { classifyIntent, resolveEntity, isConversationRepair } from './safetyAndIntent';
 import { assessCurrentTurn, safetyMessage } from '../../supabase/functions/_shared/currentTurnPolicy';
 import { retrieveConversationKnowledge, clearRetrievalTrace } from './conversationKnowledge';
@@ -162,9 +162,7 @@ export async function generateConversationResponse(
 
   updateConversationTrace({ outcome: 'unavailable', reason: llmResult.reason, httpStatus: llmResult.httpStatus });
   return {
-    text: llmResult.reason === 'rate_limited'
-      ? '少し時間をおいてから、続けてお話しください。'
-      : '今、先生との通信がうまくいきませんでした。少し時間をおいて、もう一度お試しください。',
+    text: unavailableMessage(llmResult.reason),
     responseSource: 'error',
     updatedContext: prevContext,
   };
