@@ -31,7 +31,8 @@ test('プライバシーポリシーに作業メモを残さない。問い合�
 
 test('フッターの3つのリンクは、それぞれ別の行き先', () => {
   const urls = ['FEDERATION_ABOUT_URL', 'FEDERATION_NEWS_URL', 'FEDERATION_CONTACT_FORM_URL'].map((name) => {
-    const m = app.match(new RegExp(`const ${name} = '([^']+)'`));
+    // 2026-12-26: お問い合わせの行き先は、学び・検定でも使うので membershipOffers.ts に移した。
+    const m = (app + readFileSync('src/lib/membershipOffers.ts', 'utf8')).match(new RegExp(`const ${name} = '([^']+)'`));
     assert.ok(m, `${name} が無い`);
     return m![1];
   });
