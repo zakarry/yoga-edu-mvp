@@ -42,7 +42,7 @@ export async function load(name: string, provider: Provider, env: Record<string,
       seen.add(id); return new Response(null, { status: 201 });
     }
     if (url.includes('/rest/v1/line_identities')) return Response.json({ user_id: FAKE });
-    if (url.includes('/rest/v1/line_ai_messages')) return new Response(null, { status: init.method === 'POST' ? 201 : 200, headers: { 'content-range': '*/0' } });
+    if (url.includes('/rest/v1/line_ai_messages')) return new Response(null, { status: init.method === 'POST' ? 201 : 200, headers: { 'content-range': env.FIXTURE_RATE_LIMITED ? '*/5' : '*/0' } });
     return Response.json(null);
   };
   await import(`../../supabase/functions/${name}/index.ts?run=${++seq}`);

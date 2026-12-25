@@ -2,6 +2,7 @@ import { trainYogaContext, trainYogaReplyFor, TRAIN_YOGA_ACTION } from './trainY
 import type { TeacherContext } from './teacherContextService';
 import { getKnowledgeRanking, rankKnowledgeCandidates, getSafeExplanationCandidates, type KnowledgeExplanation, type RankedCandidate } from './teacherKnowledgeService';
 import { sanitizeKnowledgePayload, MAX_KNOWLEDGE_ITEMS } from './knowledgeGuardService';
+import { assessCurrentTurn, cureAnswer, normalizePain } from '../../supabase/functions/_shared/currentTurnPolicy';
 import { detectSafetyKeyword, isExplanationIntent, isPracticeRequest, isBeginnerStartQuestion, isLikelyKnowledgeQuery, extractExplanationKeyword, classifyIntent, isClarificationIntent, isPrescriptionRequest, isContextualFollowup, isGeneralInfoRequest, isRedFlag, classifyQuestionType, extractPoseId, extractBreathworkId, extractMeditationId, extractSequenceId, detectPracticeDomain, resolveEntity, normalizeInput, classifyKnowledgeDomain, routeConversation, type ConversationIntent, type QuestionType, type PracticeDomain, type KnowledgeDomain, type ResponseSource } from './safetyAndIntent';
 import { getCatalogEntry, getCatalogEntryByName, type PoseCatalogEntry } from '../lib/poseCatalog';
 import { getBreathworkEntry, type BreathworkCatalogEntry } from '../lib/breathworkCatalog';
@@ -1519,7 +1520,7 @@ interface SafetySignalDef {
 }
 
 const SAFETY_SIGNALS: SafetySignalDef[] = [
-  { category: 'pain', keywords: ['痛い', '痛み', 'いたい', '痛'], negations: ['痛くない', '痛みはない', '痛みはありません', '痛くありません', 'いたくない'] },
+  { category: 'pain', keywords: ['痛い', '痛み', 'いたくない', '痛'], negations: ['痛くない', '痛みはない', '痛みはありません', '痛くありません', 'いたくない'] },
   { category: 'numbness', keywords: ['しびれ', '痺れ', 'しびれる', '痺れる'], negations: ['しびれはない', 'しびれはありません', 'しびれない', '痺れない'] },
   { category: 'dizziness', keywords: ['めまい', 'めまいが', 'ふらつく', 'ふらつき'], negations: ['めまいはない', 'めまいはありません', 'めまいも今はありません', 'めまいもありません'] },
   { category: 'breathing_difficulty', keywords: ['息苦しい', '呼吸が苦しい', '息が苦しい'], negations: ['息苦しくない', '息苦しくありません'] },
@@ -1527,7 +1528,7 @@ const SAFETY_SIGNALS: SafetySignalDef[] = [
 ];
 
 function extractPositiveSafetySignals(userMessage: string): string[] {
-  const segments = userMessage.split(/けど|けれど|けれども|が、|が,|でも|ただ|しかし/);
+  const segments = normalizePain(userMessage).split(/けど|けれど|けれども|が、|が,|でも|ただ|しかし/);
   const positives: string[] = [];
   for (const seg of segments) {
     for (const sig of SAFETY_SIGNALS) {
@@ -1627,6 +1628,10 @@ async function generateTeacherResponseInner(
   prevContext?: ConversationContext,
   route?: { intent: ConversationIntent; safetyHit: string | null },
 ): Promise<TeacherResponse> {
+  if (assessCurrentTurn(userMessage).intent === 'cure_question') {
+    const text = `${context.persona?.name ?? 'AI先生'}です。${cureAnswer()}`;
+    return { text, responseSource: 'conversation_template', updatedContext: { ...prevContext, lastUserMessage: userMessage, lastTeacherText: text } };
+  }
   const safetyHit = route?.safetyHit ?? detectSafetyKeyword(userMessage);
   const intent = route?.intent ?? classifyIntent(userMessage);
   const name = context.persona?.name ?? 'AI先生';

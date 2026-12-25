@@ -41,3 +41,10 @@ Deno.test('署名が違えば401で、何も処理しない', opts, async () => 
   let calls = 0; const f = await load(LINE, async () => { calls++; return ok(); }, {}, 'paid');
   try { const r = await f.call(await lineRequest('ヨガとは何ですか？', 'bad-sign-0001', true)); if (r.status !== 401 || calls || f.replies.length) throw new Error(String(r.status)); } finally { f.restore(); }
 });
+Deno.test('続けて送って制限中でも、胸の痛みの案内は出る', opts, async () => {
+  const f = await load(LINE, async () => ok(), { FIXTURE_RATE_LIMITED: '1' }, 'paid');
+  try {
+    await f.call(await lineRequest('ヨガとは何ですか？')); await f.call(await lineRequest('胸が痛い'));
+    if (!f.replies[0].includes('1分ほど') || !f.replies[1].includes('すぐに医療機関や救急')) throw new Error(JSON.stringify(f.replies));
+  } finally { f.restore(); }
+});
