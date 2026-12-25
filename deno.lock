@@ -93,6 +93,7 @@
     "packageJson": {
       "dependencies": [
         "npm:@line/liff@^2.31.0",
+        "npm:@playwright/test@1.64.0",
         "npm:@supabase/supabase-js@^2.116.0",
         "npm:@types/react-dom@^18.3.1",
         "npm:@types/react@^18.3.12",

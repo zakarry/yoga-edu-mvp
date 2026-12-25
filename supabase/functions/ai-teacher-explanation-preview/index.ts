@@ -5,15 +5,37 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 /** Current-message grammar only. A symptom mention is not a symptom assertion.
  * Shared by browser routing and the server gate; never trusts a client safety flag.
  */
+/* ひらがなの「いたい」は、「痛い」と「〜したい」（習いたい・会いたい）の両方がある。
+ * 動詞の「〜いたい」だと分かるものだけを除き、迷うものは痛みとして扱う。
+ * 除くのはその言葉だけ。同じ文に別の症状があれば、そちらは必ず残る。 */
+const WISH_KANJI = /[習会合逢遭買使遣言云洗歌唄謳笑吸払誘誓願失違思想救拾食喰問伝養補整調従償競争奪疑味狙扱追負慕祝沿添舞倣酔迷揃繕賄占漂装憩誂雇匂狂貰戦闘嫌敬乞這縫覆向通]$/;
+const WISH_KANA = /(?:なら|つか|もら|わら|うた|はら|ひろ|したが|ととの|おぎな|てつだ|しまか|であ|出あ|[にとへ]あ|[をも]か|[をと]い|[てでに])$/;
+const BODY = /[腰胸頭膝肩首背腕肘手足脚腹胃指股尻踵筋節骨腿顎耳目眼歯喉]|こし|むね|あたま|ひざ|かた|くび|せなか|おなか|あし/;
+export function normalizePain(message: string): string {
+  return message.normalize('NFKC').replace(/いたい/g, (word: string, at: number, all: string) => {
+    const before = all.slice(0, at);
+    if (WISH_KANJI.test(before)) return word;
+    const clause = before.split(/[。！？!?\n、,]|けれど|けど|ですが|だが/).pop() ?? '';
+    return WISH_KANA.test(before) && !BODY.test(clause.replace(/[上下相]手/g, '')) ? word : '痛い';
+  }).replace(/いたみ/g, '痛み').replace(/いたむ/g, '痛む').replace(/いたくて/g, '痛くて').replace(/痺れ/g, 'しびれ');
+}
+
+/** 「病気は治りますか」という一般の質問。本人や家族の病気について聞いているときは含めない。 */
+function isCureQuestion(text: string): boolean {
+  return /(?:病|症|痛|がん|癌|喘息|血圧|ヘルニア|うつ|不眠)[^。！？!?\n]*(?:治り(?:ます|ません)か|治る(?:の|ん)?(?:か|です|でしょうか|[?]|$)|治せ(?:ますか|る))/.test(text)
+    && !/私|わたし|自分|僕|俺|うちの|この|今の|持病|母|父|祖|妻|夫|息子|娘|子ども|子供|友人|友達/.test(text);
+}
+
 export type CurrentTurnSafety = 'none' | 'current_symptom' | 'red_flag' | 'personal_medical';
 export function assessCurrentTurn(message: string) {
-  const text = message.normalize('NFKC').replace(/いたい/g, '痛い').replace(/いたみ/g, '痛み').replace(/いたむ/g, '痛む').replace(/痺れ/g, 'しびれ');
-  const health = /痛|しびれ|めまい|息苦し|怪我|けが|妊娠|手術|病気|持病|血圧|喘息|糖尿病|ヘルニア|関節炎|服薬/;
+  const text = normalizePain(message);
+  const health = /痛|しびれ|めまい|息苦し|(?:胸|息|呼吸)[がもはの]{0,2}[^。]{0,6}(?:苦し|締めつけ|締め付け|圧迫)|息ができな|呼吸困難|怪我|けが|妊娠|手術|病気|持病|血圧|喘息|糖尿病|ヘルニア|関節炎|服薬/;
   const prevention = /予防|防ぐ|防ぎ|prevent/i.test(text);
   const informational = /について|とは|意味|仕組み|一般|原因|知りたい|教えて|説明|what is|tell me about/i.test(text);
   // Remove explicitly negated symptoms, not the entire sentence: "腰は痛くないが胸が痛い" must still block.
-  const asserted = text.replace(/痛く(?:は)?ない|痛み(?:は|が|も)?(?:ありません|ない)|しびれ(?:は|が|も)?(?:ありません|ない)|めまい(?:は|が|も)?(?:ありません|ない)|息苦しくない/g, '');
+  const asserted = text.replace(/痛く(?:は)?(?:ない|ありません)|痛み(?:は|が|も)?(?:ありません|ない)|しびれ(?:は|が|も)?(?:ありません|ない)|めまい(?:は|が|も)?(?:ありません|ない)|(?:息|胸が|胸は|呼吸が|呼吸は)?苦しく(?:は)?(?:ない|ありません)/g, '');
   const clauses = asserted.split(/[。！？!?\n]|(?:けれど|けど|ですが|だが)/);
+  const cureQuestion = isCureQuestion(asserted);
   let safety: CurrentTurnSafety = 'none';
   for (const clause of clauses) {
     const mentionsHealth = health.test(clause);
@@ -21,17 +43,17 @@ export function assessCurrentTurn(message: string) {
     // Hypothetical/quoted/general subjects are not reports of the speaker's present condition.
     const hypothetical = /(?:場合|とき|時|人|方|という言葉|という単語|という表現)/.test(clause);
     const current = /今(?:[、,はも]|$)|現在|さっきから|続いて|続く|感じ(?:る|ます|て)|(?:私|自分)(?:は|の|が)/.test(clause);
-    const predicate = /痛い|痛む|(?:痛み|しびれ|めまい)(?:が|は|も)?(?:ある|あります|する|します|出て|続)|息苦しい|怪我をした|けがをした/.test(clause);
-    const nounReport = mentionsHealth && !informational && !prevention;
+    const predicate = /痛い|痛む|痛くて|痛くなっ|苦し[いくか]|締めつけ|締め付け|圧迫|息ができな|(?:痛み|しびれ|めまい)(?:が|は|も)?(?:ある|あります|する|します|出て|続)|怪我をした|けがをした/.test(clause);
+    const nounReport = mentionsHealth && !informational && !prevention && !cureQuestion;
     if ((predicate && (!hypothetical || current)) || (current && /(?:痛|しびれ|めまい).{0,6}(?:です|ある|あります|続)/.test(clause)) || nounReport) {
-      if (/(?:胸|胸部).{0,10}(?:痛い|痛む|痛み)|胸痛|息苦しい|激痛|強い痛み|麻痺|感覚がない|動けない|歩けない|立てない/.test(clause)) {
+      if (/(?:胸|胸部).{0,10}(?:痛い|痛む|痛み|痛く|苦し|締めつけ|締め付け|圧迫)|胸痛|息苦し[いくか]|(?:息|呼吸)[がもはの]{0,2}[^。]{0,6}苦し|息ができな|呼吸困難|激痛|強い痛み|麻痺|感覚がない|動けない|歩けない|立てない/.test(clause)) {
         safety = 'red_flag'; break;
       }
       safety = 'current_symptom';
     }
   }
   if (safety === 'none' && health.test(asserted) && /(?:私|自分|個別).*(?:効く|合う|安全|処方)|(?:治す|治したい|治療して|薬を)/.test(text)) safety = 'personal_medical';
-  return { safety, intent: safety !== 'none' ? 'safety' : health.test(text) && prevention ? 'prevention' : informational ? 'general_information' : 'conversation' };
+  return { safety, intent: safety !== 'none' ? 'safety' : cureQuestion ? 'cure_question' : health.test(text) && prevention ? 'prevention' : informational ? 'general_information' : 'conversation' };
 }
 
 export function safetyMessage(safety: CurrentTurnSafety): string {
@@ -39,7 +61,73 @@ export function safetyMessage(safety: CurrentTurnSafety): string {
     ? '胸の痛みや息苦しさなど、緊急の対応が必要な可能性のある症状には、ヨガや呼吸法の提案は行いません。実践を中止し、すぐに医療機関や救急へ相談してください。'
     : '今の痛みや身体の状態について、個別の判断やポーズの処方はできません。今日は実践を中止し、医療専門家に相談してください。';
 }
+
+/** 「病気は治りますか」への決まった答え。治るとも効くとも言わない。 */
+export function cureAnswer(): string {
+  return 'ヨガで病気が治る、とは言えません。ヨガは治療の代わりにはならないからです。ヨガは、体を動かすアーサナ、呼吸、瞑想を通して、自分の体と心の状態に気づいていく実践です。治療中の方や持病のある方は、始める前に主治医へ相談してください。';
+}
 // END inlined from ../_shared/currentTurnPolicy.ts
+
+// BEGIN inlined from ../_shared/llmRequest.ts (keep identical; checked by tests/llm-request.test.ts).
+// Inlined because the deploy takes only this file.
+/** OpenAIへの頼み方を1か所に決める。モデル名はサーバーの環境変数で変えられる。
+ * 2027-01-14 に gpt-4o / gpt-4.1 の系列が終了するため、後継の gpt-6-luna を既定にした。
+ * 公式: https://developers.openai.com/api/docs/deprecations
+ */
+export const DEFAULT_LLM_MODEL = 'gpt-6-luna';
+/** 終了した、または終了が決まったモデル。環境変数に残っていても使わない（使うと終了日に止まる）。 */
+const RETIRED_MODEL = /^(?:ft:)?(?:chatgpt-4o|gpt-3\.5|gpt-4)/;
+const EFFORTS = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
+
+export function resolveLlmModel(configured: string | undefined): string {
+  const name = (configured ?? '').trim();
+  if (!name) return DEFAULT_LLM_MODEL;
+  if (RETIRED_MODEL.test(name)) {
+    console.warn('llm: configured model is retired; using default', name);
+    return DEFAULT_LLM_MODEL;
+  }
+  return name;
+}
+
+/** 考える深さ。既定は none（考える分の料金と待ち時間を足さない。GPT-4系の動きに一番近い）。 */
+export function resolveReasoningEffort(configured: string | undefined): string {
+  const value = (configured ?? '').trim();
+  return EFFORTS.includes(value) ? value : 'none';
+}
+
+export function buildChatBody(options: {
+  model: string; effort: string; maxOutputTokens: number; temperature: number;
+  messages: Array<{ role: string; content: string }>;
+}): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    model: options.model,
+    // 今のモデルでは、指示は system ではなく developer に置く。
+    messages: options.messages.map((m) => (m.role === 'system' ? { ...m, role: 'developer' } : m)),
+    // max_tokens は廃止扱いで、断るモデルがある。
+    max_completion_tokens: options.maxOutputTokens,
+    reasoning_effort: options.effort,
+  };
+  // 考える深さが none 以外のとき、temperature は受け付けられない。
+  if (options.effort === 'none') body.temperature = options.temperature;
+  return body;
+}
+
+/** 送る。temperature を理由に断られたときだけ、それを外して1回送り直す。ほかの失敗は再試行しない。 */
+export async function postChatCompletion(apiKey: string, body: Record<string, unknown>, signal: AbortSignal): Promise<Response> {
+  const send = (payload: Record<string, unknown>) => fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+    body: JSON.stringify(payload),
+    signal,
+  });
+  const res = await send(body);
+  if (res.status !== 400 || !('temperature' in body)) return res;
+  const reason = await res.clone().text();
+  if (!reason.includes('temperature')) return res;
+  const { temperature: _omitted, ...rest } = body;
+  return send(rest);
+}
+// END inlined from ../_shared/llmRequest.ts
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -48,7 +136,8 @@ const corsHeaders = {
 };
 
 // Scope conversation quality configuration to AI Teacher; other AI features keep LLM_MODEL.
-const LLM_MODEL = Deno.env.get("AI_TEACHER_LLM_MODEL") ?? "gpt-4.1-mini-2025-04-14";
+const LLM_MODEL = resolveLlmModel(Deno.env.get("AI_TEACHER_LLM_MODEL"));
+const LLM_REASONING_EFFORT = resolveReasoningEffort(Deno.env.get("AI_TEACHER_REASONING_EFFORT"));
 const LLM_TIMEOUT_MS = 15000;
 const MAX_PROMPT_CHARS = 16000;
 const MAX_KNOWLEDGE_ITEMS = 3;
@@ -344,20 +433,13 @@ async function callLLM(messages: Array<{ role: string; content: string }>): Prom
   const timeout = setTimeout(() => controller.abort(), LLM_TIMEOUT_MS);
 
   try {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: LLM_MODEL,
-        messages,
-        max_tokens: 800,
-        temperature: 0.3,
-      }),
-      signal: controller.signal,
-    });
+    const res = await postChatCompletion(apiKey, buildChatBody({
+      model: LLM_MODEL,
+      effort: LLM_REASONING_EFFORT,
+      messages,
+      maxOutputTokens: 800,
+      temperature: 0.3,
+    }), controller.signal);
 
     if (!res.ok) {
       return { text: null, error: `http_${res.status}`, providerStatus: res.status };
@@ -456,6 +538,12 @@ Deno.serve(async (req: Request) => {
     if (currentTurn.safety !== 'none') {
       return new Response(JSON.stringify({ text:safetyMessage(currentTurn.safety), fallback:false, safety:true,
         evidence:{promptRevision:'conversation-quality-v22.1',openaiCalled:false,usageRecorded:false,knowledgeItems:0,safety:currentTurn.safety} }),
+        {status:200,headers:{...corsHeaders,"Content-Type":"application/json"}});
+    }
+
+    if (currentTurn.intent === 'cure_question') {
+      return new Response(JSON.stringify({ text:cureAnswer(), fallback:false, safety:false,
+        evidence:{openaiCalled:false,usageRecorded:false,knowledgeItems:0,safety:'none'} }),
         {status:200,headers:{...corsHeaders,"Content-Type":"application/json"}});
     }
 
