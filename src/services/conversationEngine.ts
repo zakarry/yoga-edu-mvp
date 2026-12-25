@@ -5,7 +5,7 @@ import { buildSourceLabel, choiceFromPreviousQuestion, CHOICE_PRACTICE_WORDS, GE
 import type { AITeacherLLMRequest, LLMKnowledgeItem, LLMPersona, LLMSessionContext } from '../types/aiTeacherLLM';
 import { fetchLLMExplanation, unavailableMessage } from './llmExplanationService';
 import { classifyIntent, resolveEntity, isConversationRepair } from './safetyAndIntent';
-import { assessCurrentTurn, safetyMessage } from '../../supabase/functions/_shared/currentTurnPolicy';
+import { assessCurrentTurn, cureAnswer, safetyMessage } from '../../supabase/functions/_shared/currentTurnPolicy';
 import { retrieveConversationKnowledge, clearRetrievalTrace } from './conversationKnowledge';
 import { sanitizeKnowledgePayload } from './knowledgeGuardService';
 import { startConversationTrace, updateConversationTrace } from './conversationTrace';
@@ -50,6 +50,10 @@ export async function generateConversationResponse(
       safetyHoldActive:true, safetyHoldReason:assessment.safety, safetyActiveSignals:[assessment.safety],
       lastAssistantMode:'safety_red_flag', lastTeacherSuggestion:undefined,
     }};
+  }
+  if (assessment.intent === 'cure_question') {
+    const text = `${name}です。${cureAnswer()}`;
+    return { text, responseSource: 'conversation_template', updatedContext: { ...prevContext, lastUserMessage: userMessage, lastTeacherText: text } };
   }
   const legacyIntent = classifyIntent(userMessage);
   const pickedChoice = choiceFromPreviousQuestion(userMessage, turns);

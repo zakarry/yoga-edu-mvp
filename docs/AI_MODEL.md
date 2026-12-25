@@ -26,8 +26,8 @@
 
 `deno run --node-modules-dir=none --allow-env --allow-read --allow-import tests/ai-compare/run.ts estimate`
 
-実際の比較は、GitHub の Secrets に比較専用の `OPENAI_API_KEY_COMPARE` を入れ、PRに `ai-compare` の札を付ける。
-本番の鍵・DB・LINEは使わない。1回の見積もりは約12円、80円で止まる。
+実際の比較は、GitHub の環境 `ai-compare` に比較専用の鍵 `OPENAI_API_KEY_COMPARE` を入れ、PRに `ai-compare` の札を付け、持ち主が承認すると動く。
+本番の鍵・DB・LINEは使わない。1回送るごとに最大額を先に押さえ、合計0.45ドル（80円以内）で止まる。
 
 ## 公開と切り戻し
 

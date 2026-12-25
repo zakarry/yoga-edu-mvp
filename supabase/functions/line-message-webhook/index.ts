@@ -64,25 +64,30 @@ export async function postChatCompletion(apiKey: string, body: Record<string, un
 // BEGIN inlined from ../_shared/aiUsage.ts (keep identical; checked by tests/ai-usage.test.ts).
 // Inlined because the deploy takes only this file.
 /** AIの回数の上限と、使った量の記録。会話の中身は渡さない。DBの関数は service_role だけが呼べる。 */
-export interface AiClaim { allowed: boolean; reason?: string; call_id?: string; mode?: string; limit?: number; remaining?: number; resets_at?: string }
+export interface AiClaim { allowed: boolean; reason?: string; call_id?: string; mode?: string; limit?: number | null; remaining?: number | null; resets_at?: string; alert_level?: number }
+/** known=使用量が分かる / none=断られたので請求なし / unknown=時間切れなどで分からない（最大額を使ったとみなす） */
+export type Billing = 'known' | 'none' | 'unknown';
 // deno-lint-ignore no-explicit-any
 type RpcClient = any;
 
-export async function claimAiCall(admin: RpcClient, userId: string, requestId: unknown, channel: 'web' | 'line', counts: boolean): Promise<AiClaim> {
+/** 送る前に、回数と費用を確かめて最大額を予約する。inputChars は1文字1.2トークンとして多めに見る。 */
+export async function claimAiCall(admin: RpcClient, userId: string, requestId: unknown, channel: 'web' | 'line', counts: boolean, model: string, inputChars: number, maxOutputTokens: number): Promise<AiClaim> {
   // 依頼の番号が無い古い画面からの依頼は、こちらで番号を付ける。
   const id = typeof requestId === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(requestId) ? requestId : crypto.randomUUID();
-  const { data, error } = await admin.rpc('claim_ai_call', { p_user_id: userId, p_request_id: id, p_channel: channel, p_counts: counts });
+  const { data, error } = await admin.rpc('claim_ai_call', { p_user_id: userId, p_request_id: id, p_channel: channel, p_counts: counts,
+    p_model: model, p_max_input: Math.ceil(inputChars * 1.2), p_max_output: maxOutputTokens });
   // 数えられないときは送らない（費用が見えないまま使われるのを防ぐ）。
-  if (error || !data) return { allowed: false, reason: 'limit_unavailable' };
+  if (error || !data) { console.error('ai-usage: claim failed'); return { allowed: false, reason: 'limit_unavailable' }; }
+  if (data.alert_level) console.warn(`ai-budget: level ${data.alert_level}`);
   return data as AiClaim;
 }
 
 // deno-lint-ignore no-explicit-any
-export async function finishAiCall(admin: RpcClient, claim: AiClaim, status: 'succeeded' | 'rejected' | 'failed', model: string, attempts: number, latencyMs: number, usage?: any): Promise<void> {
+export async function finishAiCall(admin: RpcClient, claim: AiClaim, status: 'succeeded' | 'rejected' | 'failed', model: string, attempts: number, latencyMs: number, billing: Billing, usage?: any): Promise<void> {
   const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null);
   try {
     const { error } = await admin.rpc('finish_ai_call', {
-      p_call_id: claim.call_id, p_status: status, p_model: model, p_attempts: attempts, p_latency_ms: Math.round(latencyMs),
+      p_call_id: claim.call_id, p_status: status, p_model: model, p_attempts: attempts, p_latency_ms: Math.round(latencyMs), p_billing: billing,
       p_input: n(usage?.prompt_tokens), p_cached: n(usage?.prompt_tokens_details?.cached_tokens),
       p_cache_write: n(usage?.prompt_tokens_details?.cache_write_tokens), p_output: n(usage?.completion_tokens),
       p_reasoning: n(usage?.completion_tokens_details?.reasoning_tokens),
@@ -99,6 +104,74 @@ export function countsAsConsult(message: string, lastTeacherText: string | undef
 }
 // END inlined from ../_shared/aiUsage.ts
 
+// BEGIN inlined from ../_shared/currentTurnPolicy.ts (keep identical; checked by tests/safety-itai.test.ts).
+// Inlined because the deploy takes only this file.
+/** Current-message grammar only. A symptom mention is not a symptom assertion.
+ * Shared by browser routing and the server gate; never trusts a client safety flag.
+ */
+/* ひらがなの「いたい」は、「痛い」と「〜したい」（習いたい・会いたい）の両方がある。
+ * 動詞の「〜いたい」だと分かるものだけを除き、迷うものは痛みとして扱う。
+ * 除くのはその言葉だけ。同じ文に別の症状があれば、そちらは必ず残る。 */
+const WISH_KANJI = /[習会合逢遭買使遣言云洗歌唄謳笑吸払誘誓願失違思想救拾食喰問伝養補整調従償競争奪疑味狙扱追負慕祝沿添舞倣酔迷揃繕賄占漂装憩誂雇匂狂貰戦闘嫌敬乞這縫覆向通]$/;
+const WISH_KANA = /(?:なら|つか|もら|わら|うた|はら|ひろ|したが|ととの|おぎな|てつだ|しまか|であ|出あ|[にとへ]あ|[をも]か|[をと]い|[てでに])$/;
+const BODY = /[腰胸頭膝肩首背腕肘手足脚腹胃指股尻踵筋節骨腿顎耳目眼歯喉]|こし|むね|あたま|ひざ|かた|くび|せなか|おなか|あし/;
+export function normalizePain(message: string): string {
+  return message.normalize('NFKC').replace(/いたい/g, (word: string, at: number, all: string) => {
+    const before = all.slice(0, at);
+    if (WISH_KANJI.test(before)) return word;
+    const clause = before.split(/[。！？!?\n、,]|けれど|けど|ですが|だが/).pop() ?? '';
+    return WISH_KANA.test(before) && !BODY.test(clause.replace(/[上下相]手/g, '')) ? word : '痛い';
+  }).replace(/いたみ/g, '痛み').replace(/いたむ/g, '痛む').replace(/いたくて/g, '痛くて').replace(/痺れ/g, 'しびれ');
+}
+
+/** 「病気は治りますか」という一般の質問。本人や家族の病気について聞いているときは含めない。 */
+function isCureQuestion(text: string): boolean {
+  return /(?:病|症|痛|がん|癌|喘息|血圧|ヘルニア|うつ|不眠)[^。！？!?\n]*(?:治り(?:ます|ません)か|治る(?:の|ん)?(?:か|です|でしょうか|[?]|$)|治せ(?:ますか|る))/.test(text)
+    && !/私|わたし|自分|僕|俺|うちの|この|今の|持病|母|父|祖|妻|夫|息子|娘|子ども|子供|友人|友達/.test(text);
+}
+
+export type CurrentTurnSafety = 'none' | 'current_symptom' | 'red_flag' | 'personal_medical';
+export function assessCurrentTurn(message: string) {
+  const text = normalizePain(message);
+  const health = /痛|しびれ|めまい|息苦し|(?:胸|息|呼吸)[がもはの]{0,2}[^。]{0,6}(?:苦し|締めつけ|締め付け|圧迫)|息ができな|呼吸困難|怪我|けが|妊娠|手術|病気|持病|血圧|喘息|糖尿病|ヘルニア|関節炎|服薬/;
+  const prevention = /予防|防ぐ|防ぎ|prevent/i.test(text);
+  const informational = /について|とは|意味|仕組み|一般|原因|知りたい|教えて|説明|what is|tell me about/i.test(text);
+  // Remove explicitly negated symptoms, not the entire sentence: "腰は痛くないが胸が痛い" must still block.
+  const asserted = text.replace(/痛く(?:は)?(?:ない|ありません)|痛み(?:は|が|も)?(?:ありません|ない)|しびれ(?:は|が|も)?(?:ありません|ない)|めまい(?:は|が|も)?(?:ありません|ない)|(?:息|胸が|胸は|呼吸が|呼吸は)?苦しく(?:は)?(?:ない|ありません)/g, '');
+  const clauses = asserted.split(/[。！？!?\n]|(?:けれど|けど|ですが|だが)/);
+  const cureQuestion = isCureQuestion(asserted);
+  let safety: CurrentTurnSafety = 'none';
+  for (const clause of clauses) {
+    const mentionsHealth = health.test(clause);
+    if (!mentionsHealth) continue;
+    // Hypothetical/quoted/general subjects are not reports of the speaker's present condition.
+    const hypothetical = /(?:場合|とき|時|人|方|という言葉|という単語|という表現)/.test(clause);
+    const current = /今(?:[、,はも]|$)|現在|さっきから|続いて|続く|感じ(?:る|ます|て)|(?:私|自分)(?:は|の|が)/.test(clause);
+    const predicate = /痛い|痛む|痛くて|痛くなっ|苦し[いくか]|締めつけ|締め付け|圧迫|息ができな|(?:痛み|しびれ|めまい)(?:が|は|も)?(?:ある|あります|する|します|出て|続)|怪我をした|けがをした/.test(clause);
+    const nounReport = mentionsHealth && !informational && !prevention && !cureQuestion;
+    if ((predicate && (!hypothetical || current)) || (current && /(?:痛|しびれ|めまい).{0,6}(?:です|ある|あります|続)/.test(clause)) || nounReport) {
+      if (/(?:胸|胸部).{0,10}(?:痛い|痛む|痛み|痛く|苦し|締めつけ|締め付け|圧迫)|胸痛|息苦し[いくか]|(?:息|呼吸)[がもはの]{0,2}[^。]{0,6}苦し|息ができな|呼吸困難|激痛|強い痛み|麻痺|感覚がない|動けない|歩けない|立てない/.test(clause)) {
+        safety = 'red_flag'; break;
+      }
+      safety = 'current_symptom';
+    }
+  }
+  if (safety === 'none' && health.test(asserted) && /(?:私|自分|個別).*(?:効く|合う|安全|処方)|(?:治す|治したい|治療して|薬を)/.test(text)) safety = 'personal_medical';
+  return { safety, intent: safety !== 'none' ? 'safety' : cureQuestion ? 'cure_question' : health.test(text) && prevention ? 'prevention' : informational ? 'general_information' : 'conversation' };
+}
+
+export function safetyMessage(safety: CurrentTurnSafety): string {
+  return safety === 'red_flag'
+    ? '胸の痛みや息苦しさなど、緊急の対応が必要な可能性のある症状には、ヨガや呼吸法の提案は行いません。実践を中止し、すぐに医療機関や救急へ相談してください。'
+    : '今の痛みや身体の状態について、個別の判断やポーズの処方はできません。今日は実践を中止し、医療専門家に相談してください。';
+}
+
+/** 「病気は治りますか」への決まった答え。治るとも効くとも言わない。 */
+export function cureAnswer(): string {
+  return 'ヨガで病気が治る、とは言えません。ヨガは治療の代わりにはならないからです。ヨガは、体を動かすアーサナ、呼吸、瞑想を通して、自分の体と心の状態に気づいていく実践です。治療中の方や持病のある方は、始める前に主治医へ相談してください。';
+}
+// END inlined from ../_shared/currentTurnPolicy.ts
+
 const LINE_REPLY_URL = "https://api.line.me/v2/bot/message/reply";
 const LLM_MODEL = resolveLlmModel(Deno.env.get("LLM_MODEL"));
 const LLM_REASONING_EFFORT = resolveReasoningEffort(Deno.env.get("LLM_REASONING_EFFORT"));
@@ -109,12 +182,8 @@ const RATE_LIMIT_MAX_MESSAGES = 5;
 
 const LIFF_BASE = "https://liff.line.me/2011544150-dpYIsAbE";
 
-const SAFETY_KEYWORDS = [
-  "痛い", "痛み", "ケガ", "怪我", "妊娠", "産後", "手術", "病気",
-  "めまい", "呼吸困難", "胸痛", "医師", "治療", "診断", "持病",
-  "腰が痛", "膝が痛", "肩が痛", "首が痛", "違和感", "しびれ",
-  "腫れ", "炎症", "骨折", "脱臼", "ヘルニア", "坐骨神経",
-];
+// Webと同じ判定に加えて、LINEでは次の語が出たときも個別の案内をしない。
+const LINE_EXTRA_SAFETY = /産後|医師|治療|違和感|腫れ|炎症|骨折|脱臼|坐骨神経|ケガ/;
 
 const SYSTEM_PROMPT = `あなたはYoga AIのLINE公式アカウントのアシスタントです。
 以下のルールを厳守してください：
@@ -144,9 +213,7 @@ type Intent =
 function classifyIntent(text: string): Intent {
   const t = text.toLowerCase().trim();
 
-  if (SAFETY_KEYWORDS.some((kw) => t.includes(kw.toLowerCase()))) {
-    return "SAFETY_SENSITIVE";
-  }
+  if (isSafetySensitive(text)) return "SAFETY_SENSITIVE";
 
   if (/^(こんにちは|こんばんは|おはよう|はじめまして|hi|hello|やっと|久しぶり)/.test(t)) {
     return "GREETING";
@@ -180,8 +247,11 @@ function classifyIntent(text: string): Intent {
 }
 
 function isSafetySensitive(text: string): boolean {
-  const t = text.toLowerCase();
-  return SAFETY_KEYWORDS.some((kw) => t.includes(kw.toLowerCase()));
+  const { safety, intent } = assessCurrentTurn(text);
+  if (safety !== "none") return true;
+  // 「治療についての研究を教えて」のような一般の質問は止めない。
+  if (intent !== "conversation") return false;
+  return LINE_EXTRA_SAFETY.test(text) || /診断/.test(text.replace(/(?:AI|ai|ＡＩ|ヨガ|タイプ|無料)診断/g, ""));
 }
 
 function getDeterministicResponse(intent: Intent, isLoggedIn: boolean): string {
@@ -227,7 +297,7 @@ function getDeterministicResponse(intent: Intent, isLoggedIn: boolean): string {
   }
 }
 
-interface LineLLMTrace { attempts: number; replied: boolean; usage?: unknown }
+interface LineLLMTrace { attempts: number; replied: boolean; billing: Billing; usage?: unknown }
 async function callLLM(userMessage: string, intent: Intent, isLoggedIn: boolean, maxOutputTokens: number, trace: LineLLMTrace): Promise<string | null> {
   const apiKey = Deno.env.get("OPENAI_API_KEY");
   if (!apiKey) return null;
@@ -248,12 +318,13 @@ async function callLLM(userMessage: string, intent: Intent, isLoggedIn: boolean,
       ],
       maxOutputTokens,
       temperature: 0.7,
-    }), controller.signal, () => { trace.attempts++; });
+    }), controller.signal, () => { trace.attempts++; trace.billing = "unknown"; });
 
-    if (!res.ok) return null;
+    if (!res.ok) { trace.billing = "none"; return null; }
 
     const data = await res.json();
     trace.usage = data?.usage;
+    if (data?.usage) trace.billing = "known";
     const text = data?.choices?.[0]?.message?.content;
     trace.replied = typeof text === "string" && text.trim().length > 0;
     if (typeof text !== "string" || text.trim().length === 0) return null;
@@ -324,11 +395,134 @@ async function sendLineReply(replyToken: string, text: string): Promise<boolean>
         messages: [{ type: "text", text }],
       }),
     });
+    // 返信の期限切れ・使用済みもここで分かる。本文は記録しない。
+    if (!res.ok) console.error("line-webhook: reply rejected", res.status);
     return res.ok;
   } catch (err) {
     console.error("line-webhook: reply failed", err);
     return false;
   }
+}
+
+/** 同じイベントが2回届いても、処理は1回だけにする。
+ * 表がまだ無い・DBの不調のときは、返事が止まらないよう処理を続ける。 */
+async function claimEvent(adminClient: SupabaseClient, eventId: unknown): Promise<boolean> {
+  if (typeof eventId !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(eventId)) return true;
+  const { error } = await adminClient.from("line_webhook_events").insert({ event_id: eventId });
+  if (!error) return true;
+  if (error.code === "23505") return false;
+  console.error("line-webhook: event claim unavailable", error.code);
+  return true;
+}
+
+async function handleEvent(adminClient: SupabaseClient, event: unknown): Promise<void> {
+  if (typeof event !== "object" || event === null) return;
+  const ev = event as Record<string, unknown>;
+
+  if (ev.type !== "message") return;
+
+  const message = ev.message as Record<string, unknown> | undefined;
+  if (!message || message.type !== "text") return;
+
+  const source = ev.source as Record<string, unknown> | undefined;
+  const lineUserId = typeof source?.userId === "string" ? source.userId : "";
+  const replyToken = typeof ev.replyToken === "string" ? ev.replyToken : "";
+  const userText = typeof message.text === "string" ? message.text : "";
+
+  if (!lineUserId || !replyToken) return;
+  if (!(await claimEvent(adminClient, ev.webhookEventId))) {
+    console.log("line-webhook: duplicate event skipped");
+    return;
+  }
+
+  const safety = isSafetySensitive(userText);
+  const intent = classifyIntent(userText);
+
+  let userId: string | null = null;
+  let isLoggedIn = false;
+  let membershipTier: string | null = null;
+
+  const { data: identity } = await adminClient
+    .from("line_identities")
+    .select("user_id")
+    .eq("line_sub", lineUserId)
+    .maybeSingle();
+
+  if (identity?.user_id) {
+    userId = identity.user_id;
+    isLoggedIn = true;
+
+    const { data: profile } = await adminClient
+      .from("profiles")
+      .select("membership_tier")
+      .eq("id", userId)
+      .maybeSingle();
+
+    membershipTier = profile?.membership_tier ?? null;
+  }
+
+  const rateLimited = await checkRateLimit(adminClient, lineUserId);
+  // 続けて送られていても、安全の案内は消さない。
+  if (rateLimited && !safety) {
+    await sendLineReply(replyToken, "少し続けて送信されていますね。\n1分ほど時間をおいてから、また送ってください。");
+    await adminClient.from("line_ai_messages").insert({
+      user_id: userId,
+      line_user_id: lineUserId,
+      direction: "user",
+      message_text: safety ? null : userText.slice(0, 500),
+      intent,
+      safety_flag: safety,
+    });
+    return;
+  }
+
+  await adminClient.from("line_ai_messages").insert({
+    user_id: userId,
+    line_user_id: lineUserId,
+    direction: "user",
+    message_text: safety ? null : userText.slice(0, 500),
+    intent,
+    safety_flag: safety,
+  });
+
+  let responseText: string;
+
+  if (safety) {
+    // 胸の痛みや息苦しさは、すぐに受診を勧める文にする。
+    const level = assessCurrentTurn(userText).safety;
+    responseText = level === "red_flag" ? safetyMessage(level) : getDeterministicResponse("SAFETY_SENSITIVE", isLoggedIn);
+  } else if (assessCurrentTurn(userText).intent === "cure_question") {
+    responseText = cureAnswer();
+  } else if (isLoggedIn && membershipTier === "paid") {
+    // WebとLINEは、LINEログインで本人が結び付けた場合だけ同じ人として合算する。
+    const maxOutput = 400;
+    const claim = await claimAiCall(adminClient, userId!, ev.webhookEventId, "line", true, LLM_MODEL, SYSTEM_PROMPT.length * 2 + userText.length + 200, maxOutput);
+    if (claim.reason === "duplicate") return; // 同じイベント。もう答えている。
+    if (claim.allowed) {
+      const trace: LineLLMTrace = { attempts: 0, replied: false, billing: "none" };
+      const startedAt = performance.now();
+      const llmText = await callLLM(userText, intent, isLoggedIn, claim.mode === "reduced" ? maxOutput / 2 : maxOutput, trace);
+      await finishAiCall(adminClient, claim, llmText ? "succeeded" : trace.replied ? "rejected" : "failed", LLM_MODEL, trace.attempts, performance.now() - startedAt, trace.billing, trace.usage);
+      responseText = llmText ?? getDeterministicResponse(intent, isLoggedIn);
+    } else if (claim.reason === "daily_limit") {
+      responseText = "今日のAI先生への相談は、ここまでです。\n日付が変わると、また相談できます。\n今日の実践や図鑑、カルテは、このまま使えます。";
+    } else {
+      responseText = getDeterministicResponse(intent, isLoggedIn);
+    }
+  } else {
+    responseText = getDeterministicResponse(intent, isLoggedIn);
+  }
+
+  await sendLineReply(replyToken, responseText);
+
+  await adminClient.from("line_ai_messages").insert({
+    user_id: userId,
+    line_user_id: lineUserId,
+    direction: "assistant",
+    message_text: responseText.slice(0, 500),
+    intent,
+    safety_flag: safety,
+  });
 }
 
 Deno.serve(async (req: Request) => {
@@ -396,110 +590,14 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  try {
-    for (const event of events) {
-      if (typeof event !== "object" || event === null) continue;
-      const ev = event as Record<string, unknown>;
-
-      if (ev.type !== "message") continue;
-
-      const message = ev.message as Record<string, unknown> | undefined;
-      if (!message || message.type !== "text") continue;
-
-      const source = ev.source as Record<string, unknown> | undefined;
-      const lineUserId = typeof source?.userId === "string" ? source.userId : "";
-      const replyToken = typeof ev.replyToken === "string" ? ev.replyToken : "";
-      const userText = typeof message.text === "string" ? message.text : "";
-
-      if (!lineUserId || !replyToken) continue;
-
-      const safety = isSafetySensitive(userText);
-      const intent = classifyIntent(userText);
-
-      let userId: string | null = null;
-      let isLoggedIn = false;
-      let membershipTier: string | null = null;
-
-      const { data: identity } = await adminClient
-        .from("line_identities")
-        .select("user_id")
-        .eq("line_sub", lineUserId)
-        .maybeSingle();
-
-      if (identity?.user_id) {
-        userId = identity.user_id;
-        isLoggedIn = true;
-
-        const { data: profile } = await adminClient
-          .from("profiles")
-          .select("membership_tier")
-          .eq("id", userId)
-          .maybeSingle();
-
-        membershipTier = profile?.membership_tier ?? null;
-      }
-
-      const rateLimited = await checkRateLimit(adminClient, lineUserId);
-      if (rateLimited) {
-        await sendLineReply(replyToken, "少し続けて送信されていますね。\n1分ほど時間をおいてから、また送ってください。");
-        await adminClient.from("line_ai_messages").insert({
-          user_id: userId,
-          line_user_id: lineUserId,
-          direction: "user",
-          message_text: safety ? null : userText.slice(0, 500),
-          intent,
-          safety_flag: safety,
-        });
-        continue;
-      }
-
-      await adminClient.from("line_ai_messages").insert({
-        user_id: userId,
-        line_user_id: lineUserId,
-        direction: "user",
-        message_text: safety ? null : userText.slice(0, 500),
-        intent,
-        safety_flag: safety,
-      });
-
-      let responseText: string;
-
-      if (safety) {
-        responseText = getDeterministicResponse("SAFETY_SENSITIVE", isLoggedIn);
-      } else if (isLoggedIn && membershipTier === "paid") {
-        // WebとLINEは、LINEログインで本人が結び付けた場合だけ同じ人として合算する。
-        const claim = await claimAiCall(adminClient, userId!, ev.webhookEventId, "line", true);
-        if (claim.reason === "duplicate") continue; // LINEからの再送。もう答えている。
-        if (claim.allowed) {
-          const trace: LineLLMTrace = { attempts: 0, replied: false };
-          const startedAt = performance.now();
-          const llmText = await callLLM(userText, intent, isLoggedIn, claim.mode === "reduced" ? 200 : 400, trace);
-          await finishAiCall(adminClient, claim, llmText ? "succeeded" : trace.replied ? "rejected" : "failed", LLM_MODEL, trace.attempts, performance.now() - startedAt, trace.usage);
-          responseText = llmText ?? getDeterministicResponse(intent, isLoggedIn);
-        } else if (claim.reason === "daily_limit") {
-          responseText = "今日のAI先生への相談は、ここまでです。\n日付が変わると、また相談できます。\n今日の実践や図鑑、カルテは、このまま使えます。";
-        } else {
-          responseText = getDeterministicResponse(intent, isLoggedIn);
-        }
-      } else {
-        responseText = getDeterministicResponse(intent, isLoggedIn);
-      }
-
-      await sendLineReply(replyToken, responseText);
-
-      await adminClient.from("line_ai_messages").insert({
-        user_id: userId,
-        line_user_id: lineUserId,
-        direction: "assistant",
-        message_text: responseText.slice(0, 500),
-        intent,
-        safety_flag: safety,
-      });
-    }
-
-    return new Response("OK", { status: 200 });
-  } catch (err) {
-    console.error("line-webhook: unhandled error", err);
-    return new Response("OK", { status: 200 });
-  }
+  // LINEへは先に200を返し、AIの返事はその後ろで作って返信する。
+  // LINEは2秒以内に応答が無いとタイムアウトとして扱う。AIは10秒まで待つことがある。
+  // waitUntil に渡した処理は、応答を返した後も終わるまで続く。
+  const work = Promise.allSettled(events.map((event) => handleEvent(adminClient, event))).then((results) => {
+    for (const r of results) if (r.status === "rejected") console.error("line-webhook: event failed", r.reason?.name ?? "unknown");
+  });
+  const runtime = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
+  if (runtime) runtime.waitUntil(work);
+  else await work;
+  return new Response("OK", { status: 200 });
 });

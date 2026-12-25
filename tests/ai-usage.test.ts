@@ -22,6 +22,13 @@ for (const name of [WEB, LINE]) {
     eq((await run(name, async () => new Response('', { status: 500 }))).finished[0].p_status, 'failed');
     eq((await run(name, say('病気は治ります。'))).finished[0].p_status, 'rejected');
   });
+  Deno.test(`${name}: 請求の有無を分けて伝え、送る前に最大額を渡す`, opts, async () => {
+    const r = await run(name, say('はい')); eq(r.finished[0].p_billing, 'known');
+    eq(r.claims[0].p_model, 'gpt-6-luna'); eq(r.claims[0].p_max_output, name === WEB ? 800 : 400);
+    if (!(r.claims[0].p_max_input > (name === WEB ? 4000 : 400))) throw new Error('入力の見積もりが小さすぎる');
+    eq((await run(name, async () => new Response('', { status: 429 }))).finished[0].p_billing, 'none');
+    eq((await run(name, async () => { throw new Error('切断'); })).finished[0].p_billing, 'unknown');
+  });
   Deno.test(`${name}: 送り直しは1回の相談のまま、送信回数を2と記録する`, opts, async () => {
     const r = await run(name, async (b) => 'temperature' in b ? Response.json({ error: { param: 'temperature' } }, { status: 400 }) : Response.json({ choices: [{ message: { content: 'はい' } }], usage }));
     eq(r.claims.length, 1); eq(r.finished[0].p_attempts, 2);
@@ -36,7 +43,7 @@ for (const name of [WEB, LINE]) {
     const r = await run(name, say('x'), { allowed: false, reason: 'daily_limit' }, '胸が痛いけどヨガをしてもいいですか？');
     eq(r.claims.length, 0); if (!(name === WEB ? r.body.text : r.replies[0]).includes('医療')) throw new Error('案内が無い');
   });
-  Deno.test(`${name}: 警告額を超えたら、回答の長さを半分にする`, opts, async () => {
+  Deno.test(`${name}: 9ドルを超えたら（reduced）、回答の長さを半分にする`, opts, async () => {
     let max = 0; await run(name, async (b, i) => { max = b.max_completion_tokens; return say('はい')(b, i); }, { allowed: true, call_id: 'x', mode: 'reduced' });
     eq(max, name === WEB ? 400 : 200);
   });

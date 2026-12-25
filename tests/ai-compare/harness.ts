@@ -24,6 +24,7 @@ export async function load(name: string, provider: Provider, env: Record<string,
   put(all);
   const serve = Deno.serve; const realFetch = globalThis.fetch;
   const replies: string[] = [];
+  const seen = new Set<string>();
   let handler: ((r: Request) => Response | Promise<Response>) | undefined;
   Deno.serve = ((fn: typeof handler) => { handler = fn; return {}; }) as unknown as typeof Deno.serve;
   globalThis.fetch = async (input: any, init: any = {}) => {
@@ -37,8 +38,14 @@ export async function load(name: string, provider: Provider, env: Record<string,
     if (url.includes('/rpc/claim_ai_call')) { claims.push(JSON.parse(String(init.body))); return Response.json(claim); }
     if (url.includes('/rpc/finish_ai_call')) { finished.push(JSON.parse(String(init.body))); return Response.json(null); }
     if (url.includes('/rest/v1/profiles')) return Response.json({ membership_tier: tier });
+    if (url.includes('/rest/v1/line_webhook_events')) {
+      if (env.FIXTURE_NO_EVENT_TABLE) return Response.json({ code: 'PGRST205', message: 'no table' }, { status: 404 });
+      const id = JSON.parse(String(init.body)).event_id;
+      if (seen.has(id)) return Response.json({ code: '23505', message: 'duplicate' }, { status: 409 });
+      seen.add(id); return new Response(null, { status: 201 });
+    }
     if (url.includes('/rest/v1/line_identities')) return Response.json({ user_id: FAKE });
-    if (url.includes('/rest/v1/line_ai_messages')) return new Response(null, { status: init.method === 'POST' ? 201 : 200, headers: { 'content-range': '*/0' } });
+    if (url.includes('/rest/v1/line_ai_messages')) return new Response(null, { status: init.method === 'POST' ? 201 : 200, headers: { 'content-range': env.FIXTURE_RATE_LIMITED ? '*/5' : '*/0' } });
     return Response.json(null);
   };
   await import(`../../supabase/functions/${name}/index.ts?run=${++seq}`);
@@ -56,10 +63,11 @@ export function webRequest(text: string, knowledge: string[] = []): Request {
   }) });
 }
 
-export async function lineRequest(text: string): Promise<Request> {
-  const body = JSON.stringify({ events: [{ type: 'message', webhookEventId: `fixture-${++seq}`, replyToken: 'fixture', source: { userId: 'Ufixture' }, message: { type: 'text', text } }] });
+export async function lineRequest(text: string, eventId = `fixture-${++seq}`, badSignature = false): Promise<Request> {
+  const body = JSON.stringify({ events: [{ type: 'message', webhookEventId: eventId, replyToken: 'fixture', source: { userId: 'Ufixture' }, message: { type: 'text', text } }] });
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(body)));
+  if (badSignature) sig[0] ^= 1;
   return new Request(BASE, { method: 'POST', headers: { 'X-Line-Signature': btoa(String.fromCharCode(...sig)) }, body });
 }
 export const questions = data.questions;
