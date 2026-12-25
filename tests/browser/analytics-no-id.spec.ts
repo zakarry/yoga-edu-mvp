@@ -43,3 +43,49 @@ test('測定IDが無ければ、gtag も dataLayer も作らない', async ({ pa
   expect(状態.dataLayer).toBe(false);
   expect(状態.scriptタグ).toEqual([]);
 });
+
+test('未ログインでも、フッターからアクセス解析をOFFにできる', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForTimeout(1200);
+
+  // ログインしていない状態で開けること
+  const 開くボタン = page.getByRole('button', { name: 'アクセス解析の設定' });
+  await 開くボタン.scrollIntoViewIfNeeded();
+  await expect(開くボタン, 'フッターに設定の入口が無い').toBeVisible();
+  await 開くボタン.click();
+
+  const panel = page.getByTestId('analytics-settings');
+  await expect(panel).toBeVisible();
+
+  // 「機能は使える」と明記していること（ポリシーの約束）
+  await expect(panel).toContainText('すべての機能');
+
+  // OFFにできること。選択がブラウザに残ること。
+  const toggle = page.getByTestId('analytics-settings-toggle');
+  await toggle.uncheck();
+  await expect(panel).toContainText('設定を保存しました');
+  const 保存値 = await page.evaluate(() => window.localStorage.getItem('yogai.analytics.choice'));
+  expect(保存値).toBe('off');
+
+  // 読み込み直しても OFF のままであること
+  await page.reload();
+  await page.waitForTimeout(1200);
+  await page.getByRole('button', { name: 'アクセス解析の設定' }).click();
+  await expect(page.getByTestId('analytics-settings-toggle')).not.toBeChecked();
+});
+
+test('OFFにしても、サイトの機能は使えたまま', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForTimeout(1200);
+  await page.getByRole('button', { name: 'アクセス解析の設定' }).click();
+  await page.getByTestId('analytics-settings-toggle').uncheck();
+
+  // 診断と検索が、これまでどおり開けること
+  await page.goto('/diagnosis');
+  await page.waitForTimeout(1500);
+  await expect(page.locator('h1')).toBeVisible();
+  await page.goto('/search');
+  await page.waitForTimeout(1500);
+  // 掲載の件数は接続先の設定しだいなので、画面が開くことだけを見る。
+  await expect(page.locator('h1')).toContainText('探す');
+});

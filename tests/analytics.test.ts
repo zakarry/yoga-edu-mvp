@@ -6,6 +6,8 @@ import {
   DB_METRICS,
   GA_EVENTS,
   isValidMeasurementId,
+  safePageLocation,
+  safeReferrer,
   sanitizeParams,
 } from '../src/lib/analyticsEvents.ts';
 
@@ -75,11 +77,12 @@ test('測定IDは G- で始まる形だけを受け付ける', () => {
 });
 
 test('測定IDが無ければ、スクリプトを読み込まない作りになっている', () => {
-  // isAnalyticsEnabled が false のとき、initAnalytics は何もせずに戻る。
-  assert.match(src, /if \(!isAnalyticsEnabled \|\| started\) return;/);
-  // 送信側も同じ条件で止める。
-  assert.match(src, /export function trackPageView[\s\S]{0,200}if \(!isAnalyticsEnabled \|\| !window\.gtag\) return;/);
-  assert.match(src, /export function trackEvent[\s\S]{0,200}if \(!isAnalyticsEnabled \|\| !window\.gtag\) return;/);
+  // 測定IDが無ければ initAnalytics は何もせずに戻る。
+  assert.match(src, /if \(!isAnalyticsConfigured \|\| started\) return;/);
+  // 送信側は canSend() を通す。canSend は測定IDの有無と利用者のON/OFFの両方を見る。
+  assert.match(src, /function canSend\(\): boolean \{[\s\S]{0,160}isAnalyticsConfigured[\s\S]{0,60}isAnalyticsAllowed\(\)/);
+  assert.match(src, /export function trackPageView[\s\S]{0,200}if \(!canSend\(\) \|\| !window\.gtag\) return;/);
+  assert.match(src, /export function trackEvent[\s\S]{0,200}if \(!canSend\(\) \|\| !window\.gtag\) return;/);
 });
 
 test('画面表示の二重計測を止めている', () => {
@@ -118,4 +121,65 @@ test('送るイベントと、DBで数えるものが分かれている', () => 
 test('イベント名が重複していない', () => {
   const names = Object.values(GA_EVENTS);
   assert.equal(new Set(names).size, names.length);
+});
+
+/*
+  2026-12-25 追記: gtag は page_location と page_referrer を自動で付ける。
+  こちらが渡さなくても、そのときのURLと参照元がまるごと送られる。
+  許可リストは「こちらが渡す値」しか見ないので、ここが素通りになっていた。
+  Googleも「URLパスとパラメータのいずれにも個人情報が含まれていないことを
+  確認してください」と求めている。送るURLはこちらで組み立て直す。
+*/
+
+test('URLは、決めたクエリ以外を落とす', () => {
+  const got = safePageLocation(
+    'https://yogai.net/diagnosis?utm_source=google&utm_medium=cpc&email=a@example.com&token=abc123&q=腰が痛い',
+  );
+  assert.equal(got, 'https://yogai.net/diagnosis?utm_source=google&utm_medium=cpc');
+});
+
+test('URLのフラグメント（#以降）を落とす', () => {
+  assert.equal(safePageLocation('https://yogai.net/mudra#a@example.com'), 'https://yogai.net/mudra');
+});
+
+test('クエリの値も英数字等に限定し、長さを切る', () => {
+  const got = safePageLocation('https://yogai.net/?utm_campaign=' + encodeURIComponent('新年@test.com'));
+  // 日本語と @ は落ち、安全な文字だけが残る
+  assert.match(got, /utm_campaign=test\.com$/);
+  const long = safePageLocation('https://yogai.net/?utm_content=' + 'a'.repeat(200));
+  assert.equal(new URL(long).searchParams.get('utm_content')!.length, 50);
+});
+
+test('このサイトの画面名（entry・section）は残す', () => {
+  const got = safePageLocation('https://yogai.net/?entry=mudra&section=intro');
+  assert.equal(new URL(got).searchParams.get('entry'), 'mudra');
+  assert.equal(new URL(got).searchParams.get('section'), 'intro');
+});
+
+test('壊れたURLでも落ちない', () => {
+  assert.equal(safePageLocation('ちがう'), '');
+  assert.equal(safePageLocation(''), '');
+});
+
+test('参照元は、どこのサイトから来たかだけにする', () => {
+  // 受信箱や検索結果のURLには個人情報が入りうるので、パスとクエリを落とす。
+  assert.equal(safeReferrer('https://mail.google.com/mail/u/0/#inbox/abc'), 'https://mail.google.com');
+  assert.equal(safeReferrer('https://www.google.com/search?q=' + encodeURIComponent('腰痛 ヨガ')), 'https://www.google.com');
+  assert.equal(safeReferrer(''), '');
+  assert.equal(safeReferrer('ちがう'), '');
+});
+
+test('gtagが自動で付ける値を、こちらで差し替えている', () => {
+  // config と set の両方で page_location を渡していること。
+  assert.match(src, /function safeContext\(\)/);
+  assert.match(src, /page_location: safePageLocation\(window\.location\.href\)/);
+  assert.match(src, /gtag\('set', \{ \.\.\.safeContext\(\), page_title: safeTitle \}\)/);
+  assert.match(src, /\.\.\.safeContext\(\),/);
+});
+
+test('拡張計測機能の注意が、コードに書かれている', () => {
+  // send_page_view: false だけでは履歴変更のpage_viewが止まらない。
+  // 管理画面側の設定が要ることを、コードを読む人に伝える。
+  assert.match(src, /拡張計測機能/);
+  assert.match(src, /ブラウザの履歴イベントに基づくページの変更/);
 });

@@ -80,6 +80,7 @@ import { getActiveSequences, getSequenceEntry } from './lib/sequenceCatalog';
 import { saveDiagnosis, getDiagnosisHistory, type DiagnosisRecord } from './services/diagnosisService';
 import { type ListingContactInput, submitListing } from './services/directoryService';
 import { GA_EVENTS, initAnalytics, trackEvent, trackPageView } from './lib/analytics';
+import { AnalyticsSettings } from './components/AnalyticsSettings';
 import { toStorableDiagnosisInput } from './lib/healthData';
 import { explainScores, SCORE_GROW_HINTS } from './lib/scoreExplain';
 import { recordConsentEvent, hasConsentDecision } from './lib/consentService';
@@ -3029,7 +3030,7 @@ export default function App() {
               },
               {
                 heading: '3の2. アクセス解析（外部送信）について',
-                body: '本サービスは、Google LLCが提供するGoogle Analyticsを利用して、サイトの利用状況を把握しています。これに伴い、閲覧したページ、参照元（広告・検索・SNS等）、端末やブラウザの種類、おおよその地域といった情報が、Cookieを通じてGoogleへ送信されます。\n送信しない情報を、あらかじめ明示します。氏名、メールアドレス、電話番号、住所、会員ID、健康に関する情報、AI診断の回答内容、AI先生とのやり取り、自由記述、myYOGAカルテの内容は、Google Analyticsへ送信しません。送信してよい項目をあらかじめ限定し、それ以外は送信されない仕組みにしています。\n利用目的は、広告やお知らせがどの程度届いているかを確かめること、および画面の使いやすさを改善することです。\n送信を望まない場合は、Googleが提供する「Google アナリティクス オプトアウト アドオン」をブラウザに導入するか、ブラウザの設定でCookieを無効にすることで停止できます。\nこの仕組みは、第7項の「統計・サービス改善への利用」の設定とは別のものです。「統計・サービス改善への利用」は、本サービス内に保存された診断・実践の記録を、個人を特定できない形に加工して当会が用いるかどうかの設定であり、Google Analyticsへの送信可否を定めるものではありません。',
+                body: '本サービスは、Google LLC（以下「Google」）が提供するGoogle Analyticsを利用して、サイトの利用状況を把握しています。\n【送信される情報】閲覧したページのアドレス、ページの題名、どこから来たか（広告・検索・SNS等のサイト名）、端末やブラウザの種類、画面の大きさ、言語、おおよその地域。これらはCookie等を通じてGoogleへ送信されます。\n【送信しない情報】氏名、メールアドレス、電話番号、住所、会員ID、健康に関する情報、AI診断の回答内容および結果の個別内容、ご相談の内容、AI先生とのやり取り、myYOGAカルテの内容、認証に用いる情報、自由記述。送信してよい項目をあらかじめ限定し、それ以外は送信されない仕組みにしています。送信するアドレスについても、当会が定めた項目以外を取り除いたうえで送信します。\n【当会の利用目的】広告やお知らせがどの程度届いているかを確かめること、および画面の使いやすさを改善すること。\n【Googleにおける利用目的】Googleは、受け取った情報を同社のサービス提供のために利用します。詳細は同社の定めをご確認ください。Googleによる情報の取り扱い：https://policies.google.com/technologies/partner-sites\n【停止する方法】本サービスの画面下部にある「アクセス解析の設定」から、このアクセス解析をいつでも停止できます。会員登録は不要で、停止した場合でも本サービスのすべての機能をご利用いただけます。設定はご利用の端末のブラウザに保存されるため、別の端末やブラウザでは改めて設定してください。このほか、Googleが提供する「Google アナリティクス オプトアウト アドオン」（https://tools.google.com/dlpage/gaoptout）を導入する方法もあります。なお、ブラウザのCookieの設定は、ブラウザや設定内容によって効果が異なるため、確実な停止方法としてはご案内しておりません。\n【第7項の設定との違い】第7項の「統計・サービス改善への利用」は、本サービスの中に保存されたお客様ご自身の診断・実践の記録を、個人を特定できない形に加工して当会が用いるかどうかの設定です。本項のアクセス解析は、サイトの閲覧の動きをGoogleへ送るかどうかの設定です。保存済みの記録を当会が使うか（第7項）と、閲覧の動きを外部へ送るか（本項）という別々のことであり、一方をOFFにしても他方は変わりません。',
               },
               {
                 heading: '4. 情報の保存・安全管理',
@@ -3142,6 +3143,7 @@ export default function App() {
           <div className="footer-legal-links">
             <button type="button" className="footer-link" onClick={() => moveTo('terms')}>利用規約</button>
             <button type="button" className="footer-link" onClick={() => moveTo('privacy')}>プライバシーポリシー</button>
+            <AnalyticsSettings />
             {auth.profile?.is_admin && (
               <button type="button" className="footer-link" onClick={() => moveTo('admin')} style={{ fontSize: 11, opacity: 0.5 }}>管理</button>
             )}

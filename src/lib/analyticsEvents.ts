@@ -96,3 +96,64 @@ export const MEASUREMENT_ID_PATTERN = /^G-[A-Z0-9]{6,}$/;
 export function isValidMeasurementId(id: string | undefined | null): boolean {
   return MEASUREMENT_ID_PATTERN.test((id ?? '').trim());
 }
+
+/**
+ * URLのうち、GA4へ送ってよいクエリの名前。
+ *
+ * 2026-12-25: gtag は page_location を自動で付ける。こちらが渡さなくても、
+ * そのときのURLがまるごと送られる。URLに個人情報が混じれば、許可リストは効かない。
+ * Googleも「URLパスとパラメータのいずれにも個人情報が含まれていないことを確認」と
+ * 求めている。そこで、送るURLはこちらで組み立て直す。
+ *
+ * entry と section はこのサイトが作る画面名（固定の語）。
+ * utm_* と gclid は広告の流入元。どれも個人にたどり着かない。
+ */
+export const SAFE_QUERY_KEYS = new Set([
+  'entry',
+  'section',
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'utm_content',
+  'utm_term',
+  'gclid',
+]);
+
+/** クエリの値に許す文字。英数字と - _ . のみ。日本語や記号、@ は落とす。 */
+const SAFE_VALUE = /[^A-Za-z0-9._-]/g;
+
+/**
+ * GA4へ送るURLを組み立て直す。
+ * ・パスはそのまま（このサイトの画面名のみで、IDは載らない）
+ * ・クエリは SAFE_QUERY_KEYS のものだけ。値も英数字等に限定し、50字で切る
+ * ・フラグメント（#以降）は落とす
+ */
+export function safePageLocation(href: string): string {
+  let u: URL;
+  try {
+    u = new URL(href);
+  } catch {
+    return '';
+  }
+  const out = new URL(u.origin + u.pathname);
+  for (const [key, value] of u.searchParams) {
+    if (!SAFE_QUERY_KEYS.has(key)) continue;
+    const cleaned = value.replace(SAFE_VALUE, '').slice(0, 50);
+    if (cleaned) out.searchParams.set(key, cleaned);
+  }
+  return out.toString();
+}
+
+/**
+ * 参照元は、どこのサイトから来たかだけを送る（スキームとホストまで）。
+ * パスとクエリは落とす。受信箱や検索結果のURLに個人情報が入りうるため。
+ */
+export function safeReferrer(referrer: string): string {
+  if (!referrer) return '';
+  try {
+    const u = new URL(referrer);
+    return `${u.protocol}//${u.host}`;
+  } catch {
+    return '';
+  }
+}
