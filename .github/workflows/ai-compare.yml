@@ -1,0 +1,34 @@
+# 新旧AIモデルの比較。費用がかかるので、PRに「ai-compare」の札を付けたときだけ動く。
+# 鍵は比較専用の OPENAI_API_KEY_COMPARE。本番の鍵・DB・LINEは使わない。
+name: AI compare
+on:
+  pull_request:
+    types: [labeled]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  compare:
+    if: github.event.label.name == 'ai-compare' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.6
+      - name: Compare
+        shell: bash
+        env:
+          OPENAI_API_KEY_COMPARE: ${{ secrets.OPENAI_API_KEY_COMPARE }}
+        run: |
+          deno run --node-modules-dir=none --allow-env --allow-read --allow-net=api.openai.com --allow-import tests/ai-compare/run.ts live | grep -v '^line-webhook' > result.md
+          head -c 60000 result.md > comment.md
+          cat result.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-compare
+          path: result.md
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment ${{ github.event.pull_request.number }} --body-file comment.md
