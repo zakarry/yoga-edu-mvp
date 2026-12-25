@@ -283,11 +283,116 @@ async function sendLineReply(replyToken: string, text: string): Promise<boolean>
         messages: [{ type: "text", text }],
       }),
     });
+    // 返信の期限切れ・使用済みもここで分かる。本文は記録しない。
+    if (!res.ok) console.error("line-webhook: reply rejected", res.status);
     return res.ok;
   } catch (err) {
     console.error("line-webhook: reply failed", err);
     return false;
   }
+}
+
+/** 同じイベントが2回届いても、処理は1回だけにする。
+ * 表がまだ無い・DBの不調のときは、返事が止まらないよう処理を続ける。 */
+async function claimEvent(adminClient: SupabaseClient, eventId: unknown): Promise<boolean> {
+  if (typeof eventId !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(eventId)) return true;
+  const { error } = await adminClient.from("line_webhook_events").insert({ event_id: eventId });
+  if (!error) return true;
+  if (error.code === "23505") return false;
+  console.error("line-webhook: event claim unavailable", error.code);
+  return true;
+}
+
+async function handleEvent(adminClient: SupabaseClient, event: unknown): Promise<void> {
+  if (typeof event !== "object" || event === null) return;
+  const ev = event as Record<string, unknown>;
+
+  if (ev.type !== "message") return;
+
+  const message = ev.message as Record<string, unknown> | undefined;
+  if (!message || message.type !== "text") return;
+
+  const source = ev.source as Record<string, unknown> | undefined;
+  const lineUserId = typeof source?.userId === "string" ? source.userId : "";
+  const replyToken = typeof ev.replyToken === "string" ? ev.replyToken : "";
+  const userText = typeof message.text === "string" ? message.text : "";
+
+  if (!lineUserId || !replyToken) return;
+  if (!(await claimEvent(adminClient, ev.webhookEventId))) {
+    console.log("line-webhook: duplicate event skipped");
+    return;
+  }
+
+  const safety = isSafetySensitive(userText);
+  const intent = classifyIntent(userText);
+
+  let userId: string | null = null;
+  let isLoggedIn = false;
+  let membershipTier: string | null = null;
+
+  const { data: identity } = await adminClient
+    .from("line_identities")
+    .select("user_id")
+    .eq("line_sub", lineUserId)
+    .maybeSingle();
+
+  if (identity?.user_id) {
+    userId = identity.user_id;
+    isLoggedIn = true;
+
+    const { data: profile } = await adminClient
+      .from("profiles")
+      .select("membership_tier")
+      .eq("id", userId)
+      .maybeSingle();
+
+    membershipTier = profile?.membership_tier ?? null;
+  }
+
+  const rateLimited = await checkRateLimit(adminClient, lineUserId);
+  if (rateLimited) {
+    await sendLineReply(replyToken, "少し続けて送信されていますね。\n1分ほど時間をおいてから、また送ってください。");
+    await adminClient.from("line_ai_messages").insert({
+      user_id: userId,
+      line_user_id: lineUserId,
+      direction: "user",
+      message_text: safety ? null : userText.slice(0, 500),
+      intent,
+      safety_flag: safety,
+    });
+    return;
+  }
+
+  await adminClient.from("line_ai_messages").insert({
+    user_id: userId,
+    line_user_id: lineUserId,
+    direction: "user",
+    message_text: safety ? null : userText.slice(0, 500),
+    intent,
+    safety_flag: safety,
+  });
+
+  let responseText: string;
+
+  if (safety) {
+    responseText = getDeterministicResponse("SAFETY_SENSITIVE", isLoggedIn);
+  } else if (isLoggedIn && membershipTier === "paid") {
+    const llmText = await callLLM(userText, intent, isLoggedIn);
+    responseText = llmText ?? getDeterministicResponse(intent, isLoggedIn);
+  } else {
+    responseText = getDeterministicResponse(intent, isLoggedIn);
+  }
+
+  await sendLineReply(replyToken, responseText);
+
+  await adminClient.from("line_ai_messages").insert({
+    user_id: userId,
+    line_user_id: lineUserId,
+    direction: "assistant",
+    message_text: responseText.slice(0, 500),
+    intent,
+    safety_flag: safety,
+  });
 }
 
 Deno.serve(async (req: Request) => {
@@ -355,98 +460,16 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  try {
-    for (const event of events) {
-      if (typeof event !== "object" || event === null) continue;
-      const ev = event as Record<string, unknown>;
-
-      if (ev.type !== "message") continue;
-
-      const message = ev.message as Record<string, unknown> | undefined;
-      if (!message || message.type !== "text") continue;
-
-      const source = ev.source as Record<string, unknown> | undefined;
-      const lineUserId = typeof source?.userId === "string" ? source.userId : "";
-      const replyToken = typeof ev.replyToken === "string" ? ev.replyToken : "";
-      const userText = typeof message.text === "string" ? message.text : "";
-
-      if (!lineUserId || !replyToken) continue;
-
-      const safety = isSafetySensitive(userText);
-      const intent = classifyIntent(userText);
-
-      let userId: string | null = null;
-      let isLoggedIn = false;
-      let membershipTier: string | null = null;
-
-      const { data: identity } = await adminClient
-        .from("line_identities")
-        .select("user_id")
-        .eq("line_sub", lineUserId)
-        .maybeSingle();
-
-      if (identity?.user_id) {
-        userId = identity.user_id;
-        isLoggedIn = true;
-
-        const { data: profile } = await adminClient
-          .from("profiles")
-          .select("membership_tier")
-          .eq("id", userId)
-          .maybeSingle();
-
-        membershipTier = profile?.membership_tier ?? null;
-      }
-
-      const rateLimited = await checkRateLimit(adminClient, lineUserId);
-      if (rateLimited) {
-        await sendLineReply(replyToken, "少し続けて送信されていますね。\n1分ほど時間をおいてから、また送ってください。");
-        await adminClient.from("line_ai_messages").insert({
-          user_id: userId,
-          line_user_id: lineUserId,
-          direction: "user",
-          message_text: safety ? null : userText.slice(0, 500),
-          intent,
-          safety_flag: safety,
-        });
-        continue;
-      }
-
-      await adminClient.from("line_ai_messages").insert({
-        user_id: userId,
-        line_user_id: lineUserId,
-        direction: "user",
-        message_text: safety ? null : userText.slice(0, 500),
-        intent,
-        safety_flag: safety,
-      });
-
-      let responseText: string;
-
-      if (safety) {
-        responseText = getDeterministicResponse("SAFETY_SENSITIVE", isLoggedIn);
-      } else if (isLoggedIn && membershipTier === "paid") {
-        const llmText = await callLLM(userText, intent, isLoggedIn);
-        responseText = llmText ?? getDeterministicResponse(intent, isLoggedIn);
-      } else {
-        responseText = getDeterministicResponse(intent, isLoggedIn);
-      }
-
-      await sendLineReply(replyToken, responseText);
-
-      await adminClient.from("line_ai_messages").insert({
-        user_id: userId,
-        line_user_id: lineUserId,
-        direction: "assistant",
-        message_text: responseText.slice(0, 500),
-        intent,
-        safety_flag: safety,
-      });
-    }
-
-    return new Response("OK", { status: 200 });
-  } catch (err) {
-    console.error("line-webhook: unhandled error", err);
-    return new Response("OK", { status: 200 });
+  // LINEへは先に200を返し、AIの返事はその後ろで作って返信する。
+  // LINEは2秒以内に応答が無いとタイムアウトとして扱う。AIは10秒まで待つことがある。
+  // waitUntil に渡した処理は、応答を返した後も終わるまで続く。
+  const work = Promise.allSettled(events.map((event) => handleEvent(adminClient, event))).then((results) => {
+    for (const r of results) if (r.status === "rejected") console.error("line-webhook: event failed", r.reason?.name ?? "unknown");
+  });
+  const runtime = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
+  if (runtime) runtime.waitUntil(work);
+  else await work;
+  return new Response("OK", { status: 200 });
+});
   }
 });
