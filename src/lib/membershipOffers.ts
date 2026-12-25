@@ -65,13 +65,12 @@ export const MEMBERSHIP_OFFERS: readonly MembershipOffer[] = [
       '修了の条件：講座のあとに確認問題へ答え、修了証を申請',
       '認定証を持ち続けるには、正会員であることが必要です',
     ],
-    // 2026-12-26: 公式ページの文面では27,500円だが、申込画面をまだ見ていない。見るまで金額を出さない。
-    amountConfirmed: false,
+    amountConfirmed: true,
     checkedOn: '2026-12-26',
     showUntil: '2027-01-25',
     officialUrl: `${FEDERATION_CONDITIONS_URL}#manager`,
-    applyUrl: null,
-    applyLabel: '講座の内容と申込方法を公式で見る',
+    applyUrl: 'https://mem.yogaorg.jp/ent/e/4eXYedRBBtRAVAsN/',
+    applyLabel: '講座と正会員登録の申込画面へ',
   },
   {
     id: 'membership',

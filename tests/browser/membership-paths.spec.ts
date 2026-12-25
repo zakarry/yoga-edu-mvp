@@ -30,7 +30,10 @@ for (const width of [320, 360, 390, 768, 1280]) {
       expect(b.y + b.height, sel).toBeLessThanOrEqual(a.y + 1);
     }
     expect(a.height).toBeGreaterThanOrEqual(44);
-    await expect(page.locator('#offer-manager').locator(APPLY)).toHaveCount(0);
+    await expect(page.locator('#offer-manager')).toContainText('27,500円');
+    await expect(page.locator('#offer-manager').locator(APPLY)).toHaveCount(1);
+    await page.getByText('退会の方法と、会費の返還').click();
+    await expect(page.locator('.membership-cancel')).toContainText('一度納めた会費は、退会しても返還されません');
   });
 }
 
@@ -52,7 +55,7 @@ test('既存会員を選ぶと申込が消え、再読込しても戻らない�
 test('掲載の期限が切れたら、金額と申込を隠して公式の条件だけを案内する', async ({ page }) => {
   await openLearn(page, '2027-01-26T00:00:00+09:00');
   await expect(page.locator(APPLY)).toHaveCount(0);
-  for (const id of ['exam3', 'membership']) {
+  for (const id of ['exam3', 'manager', 'membership']) {
     await expect(page.locator(`#offer-${id}`)).toHaveAttribute('data-state', 'expired');
     await expect(page.locator(`#offer-${id}`)).not.toContainText(/[0-9]円/);
     await expect(page.locator(`#offer-${id} .offer-official`)).toBeVisible();

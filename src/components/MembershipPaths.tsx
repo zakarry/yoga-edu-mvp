@@ -144,8 +144,8 @@ export function MembershipPaths({ focusOffer = null, entry = 'learn' }: Props) {
           <>
             <div className="offer-grid">{MEMBERSHIP_OFFERS.map(card)}</div>
             <details className="membership-cancel">
-              <summary>退会の方法</summary>
-              <p>連盟の会員サイトにログインし、「ライセンス一覧」から進みます。先にPayPalの毎月の支払いを止め、そのあと会員サイトの退会をします。退会すると、合格証や認定証は維持できません。</p>
+              <summary>退会の方法と、会費の返還</summary>
+              <p>連盟の会員サイトにログインし、「ライセンス一覧」から進みます。先にPayPalの毎月の支払いを止め、そのあと会員サイトの退会をします。退会すると、合格証や認定証は維持できません。一度納めた会費は、退会しても返還されません（連盟の会員規約）。</p>
             </details>
           </>
         )}
