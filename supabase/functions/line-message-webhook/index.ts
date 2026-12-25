@@ -45,13 +45,13 @@ export function buildChatBody(options: {
 }
 
 /** 送る。temperature を理由に断られたときだけ、それを外して1回送り直す。ほかの失敗は再試行しない。 */
-export async function postChatCompletion(apiKey: string, body: Record<string, unknown>, signal: AbortSignal): Promise<Response> {
-  const send = (payload: Record<string, unknown>) => fetch('https://api.openai.com/v1/chat/completions', {
+export async function postChatCompletion(apiKey: string, body: Record<string, unknown>, signal: AbortSignal, onSend: () => void = () => {}): Promise<Response> {
+  const send = (payload: Record<string, unknown>) => (onSend(), fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
     body: JSON.stringify(payload),
     signal,
-  });
+  }));
   const res = await send(body);
   if (res.status !== 400 || !('temperature' in body)) return res;
   const reason = await res.clone().text();
@@ -60,6 +60,49 @@ export async function postChatCompletion(apiKey: string, body: Record<string, un
   return send(rest);
 }
 // END inlined from ../_shared/llmRequest.ts
+
+// BEGIN inlined from ../_shared/aiUsage.ts (keep identical; checked by tests/ai-usage.test.ts).
+// Inlined because the deploy takes only this file.
+/** AIの回数の上限と、使った量の記録。会話の中身は渡さない。DBの関数は service_role だけが呼べる。 */
+export interface AiClaim { allowed: boolean; reason?: string; call_id?: string; mode?: string; limit?: number | null; remaining?: number | null; resets_at?: string; alert_level?: number }
+/** known=使用量が分かる / none=断られたので請求なし / unknown=時間切れなどで分からない（最大額を使ったとみなす） */
+export type Billing = 'known' | 'none' | 'unknown';
+// deno-lint-ignore no-explicit-any
+type RpcClient = any;
+
+/** 送る前に、回数と費用を確かめて最大額を予約する。inputChars は1文字1.2トークンとして多めに見る。 */
+export async function claimAiCall(admin: RpcClient, userId: string, requestId: unknown, channel: 'web' | 'line', counts: boolean, model: string, inputChars: number, maxOutputTokens: number): Promise<AiClaim> {
+  // 依頼の番号が無い古い画面からの依頼は、こちらで番号を付ける。
+  const id = typeof requestId === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(requestId) ? requestId : crypto.randomUUID();
+  const { data, error } = await admin.rpc('claim_ai_call', { p_user_id: userId, p_request_id: id, p_channel: channel, p_counts: counts,
+    p_model: model, p_max_input: Math.ceil(inputChars * 1.2), p_max_output: maxOutputTokens });
+  // 数えられないときは送らない（費用が見えないまま使われるのを防ぐ）。
+  if (error || !data) { console.error('ai-usage: claim failed'); return { allowed: false, reason: 'limit_unavailable' }; }
+  if (data.alert_level) console.warn(`ai-budget: level ${data.alert_level}`);
+  return data as AiClaim;
+}
+
+// deno-lint-ignore no-explicit-any
+export async function finishAiCall(admin: RpcClient, claim: AiClaim, status: 'succeeded' | 'rejected' | 'failed', model: string, attempts: number, latencyMs: number, billing: Billing, usage?: any): Promise<void> {
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null);
+  try {
+    const { error } = await admin.rpc('finish_ai_call', {
+      p_call_id: claim.call_id, p_status: status, p_model: model, p_attempts: attempts, p_latency_ms: Math.round(latencyMs), p_billing: billing,
+      p_input: n(usage?.prompt_tokens), p_cached: n(usage?.prompt_tokens_details?.cached_tokens),
+      p_cache_write: n(usage?.prompt_tokens_details?.cache_write_tokens), p_output: n(usage?.completion_tokens),
+      p_reasoning: n(usage?.completion_tokens_details?.reasoning_tokens),
+    });
+    if (error) console.error('ai-usage: finish failed');
+  } catch {
+    console.error('ai-usage: finish failed');
+  }
+}
+
+/** 先生の確認の質問への短い返事は、相談の回数に入れない（内部の安全上限には入る）。 */
+export function countsAsConsult(message: string, lastTeacherText: string | undefined): boolean {
+  return !(message.trim().length <= 15 && /[？?]\s*$/.test(lastTeacherText ?? ''));
+}
+// END inlined from ../_shared/aiUsage.ts
 
 // BEGIN inlined from ../_shared/currentTurnPolicy.ts (keep identical; checked by tests/safety-itai.test.ts).
 // Inlined because the deploy takes only this file.
@@ -254,7 +297,8 @@ function getDeterministicResponse(intent: Intent, isLoggedIn: boolean): string {
   }
 }
 
-async function callLLM(userMessage: string, intent: Intent, isLoggedIn: boolean): Promise<string | null> {
+interface LineLLMTrace { attempts: number; replied: boolean; billing: Billing; usage?: unknown }
+async function callLLM(userMessage: string, intent: Intent, isLoggedIn: boolean, maxOutputTokens: number, trace: LineLLMTrace): Promise<string | null> {
   const apiKey = Deno.env.get("OPENAI_API_KEY");
   if (!apiKey) return null;
 
@@ -272,14 +316,17 @@ async function callLLM(userMessage: string, intent: Intent, isLoggedIn: boolean)
         { role: "system", content: SYSTEM_PROMPT },
         { role: "user", content: prompt },
       ],
-      maxOutputTokens: 400,
+      maxOutputTokens,
       temperature: 0.7,
-    }), controller.signal);
+    }), controller.signal, () => { trace.attempts++; trace.billing = "unknown"; });
 
-    if (!res.ok) return null;
+    if (!res.ok) { trace.billing = "none"; return null; }
 
     const data = await res.json();
+    trace.usage = data?.usage;
+    if (data?.usage) trace.billing = "known";
     const text = data?.choices?.[0]?.message?.content;
+    trace.replied = typeof text === "string" && text.trim().length > 0;
     if (typeof text !== "string" || text.trim().length === 0) return null;
 
     if (text.length > 1000) return null;
@@ -447,8 +494,21 @@ async function handleEvent(adminClient: SupabaseClient, event: unknown): Promise
   } else if (assessCurrentTurn(userText).intent === "cure_question") {
     responseText = cureAnswer();
   } else if (isLoggedIn && membershipTier === "paid") {
-    const llmText = await callLLM(userText, intent, isLoggedIn);
-    responseText = llmText ?? getDeterministicResponse(intent, isLoggedIn);
+    // WebとLINEは、LINEログインで本人が結び付けた場合だけ同じ人として合算する。
+    const maxOutput = 400;
+    const claim = await claimAiCall(adminClient, userId!, ev.webhookEventId, "line", true, LLM_MODEL, SYSTEM_PROMPT.length * 2 + userText.length + 200, maxOutput);
+    if (claim.reason === "duplicate") return; // 同じイベント。もう答えている。
+    if (claim.allowed) {
+      const trace: LineLLMTrace = { attempts: 0, replied: false, billing: "none" };
+      const startedAt = performance.now();
+      const llmText = await callLLM(userText, intent, isLoggedIn, claim.mode === "reduced" ? maxOutput / 2 : maxOutput, trace);
+      await finishAiCall(adminClient, claim, llmText ? "succeeded" : trace.replied ? "rejected" : "failed", LLM_MODEL, trace.attempts, performance.now() - startedAt, trace.billing, trace.usage);
+      responseText = llmText ?? getDeterministicResponse(intent, isLoggedIn);
+    } else if (claim.reason === "daily_limit") {
+      responseText = "今日のAI先生への相談は、ここまでです。\n日付が変わると、また相談できます。\n今日の実践や図鑑、カルテは、このまま使えます。";
+    } else {
+      responseText = getDeterministicResponse(intent, isLoggedIn);
+    }
   } else {
     responseText = getDeterministicResponse(intent, isLoggedIn);
   }

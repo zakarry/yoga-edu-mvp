@@ -176,13 +176,13 @@ export function buildChatBody(options: {
 }
 
 /** 送る。temperature を理由に断られたときだけ、それを外して1回送り直す。ほかの失敗は再試行しない。 */
-export async function postChatCompletion(apiKey: string, body: Record<string, unknown>, signal: AbortSignal): Promise<Response> {
-  const send = (payload: Record<string, unknown>) => fetch('https://api.openai.com/v1/chat/completions', {
+export async function postChatCompletion(apiKey: string, body: Record<string, unknown>, signal: AbortSignal, onSend: () => void = () => {}): Promise<Response> {
+  const send = (payload: Record<string, unknown>) => (onSend(), fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
     body: JSON.stringify(payload),
     signal,
-  });
+  }));
   const res = await send(body);
   if (res.status !== 400 || !('temperature' in body)) return res;
   const reason = await res.clone().text();
@@ -191,6 +191,49 @@ export async function postChatCompletion(apiKey: string, body: Record<string, un
   return send(rest);
 }
 // END inlined from ../_shared/llmRequest.ts
+
+// BEGIN inlined from ../_shared/aiUsage.ts (keep identical; checked by tests/ai-usage.test.ts).
+// Inlined because the deploy takes only this file.
+/** AIの回数の上限と、使った量の記録。会話の中身は渡さない。DBの関数は service_role だけが呼べる。 */
+export interface AiClaim { allowed: boolean; reason?: string; call_id?: string; mode?: string; limit?: number | null; remaining?: number | null; resets_at?: string; alert_level?: number }
+/** known=使用量が分かる / none=断られたので請求なし / unknown=時間切れなどで分からない（最大額を使ったとみなす） */
+export type Billing = 'known' | 'none' | 'unknown';
+// deno-lint-ignore no-explicit-any
+type RpcClient = any;
+
+/** 送る前に、回数と費用を確かめて最大額を予約する。inputChars は1文字1.2トークンとして多めに見る。 */
+export async function claimAiCall(admin: RpcClient, userId: string, requestId: unknown, channel: 'web' | 'line', counts: boolean, model: string, inputChars: number, maxOutputTokens: number): Promise<AiClaim> {
+  // 依頼の番号が無い古い画面からの依頼は、こちらで番号を付ける。
+  const id = typeof requestId === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(requestId) ? requestId : crypto.randomUUID();
+  const { data, error } = await admin.rpc('claim_ai_call', { p_user_id: userId, p_request_id: id, p_channel: channel, p_counts: counts,
+    p_model: model, p_max_input: Math.ceil(inputChars * 1.2), p_max_output: maxOutputTokens });
+  // 数えられないときは送らない（費用が見えないまま使われるのを防ぐ）。
+  if (error || !data) { console.error('ai-usage: claim failed'); return { allowed: false, reason: 'limit_unavailable' }; }
+  if (data.alert_level) console.warn(`ai-budget: level ${data.alert_level}`);
+  return data as AiClaim;
+}
+
+// deno-lint-ignore no-explicit-any
+export async function finishAiCall(admin: RpcClient, claim: AiClaim, status: 'succeeded' | 'rejected' | 'failed', model: string, attempts: number, latencyMs: number, billing: Billing, usage?: any): Promise<void> {
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null);
+  try {
+    const { error } = await admin.rpc('finish_ai_call', {
+      p_call_id: claim.call_id, p_status: status, p_model: model, p_attempts: attempts, p_latency_ms: Math.round(latencyMs), p_billing: billing,
+      p_input: n(usage?.prompt_tokens), p_cached: n(usage?.prompt_tokens_details?.cached_tokens),
+      p_cache_write: n(usage?.prompt_tokens_details?.cache_write_tokens), p_output: n(usage?.completion_tokens),
+      p_reasoning: n(usage?.completion_tokens_details?.reasoning_tokens),
+    });
+    if (error) console.error('ai-usage: finish failed');
+  } catch {
+    console.error('ai-usage: finish failed');
+  }
+}
+
+/** 先生の確認の質問への短い返事は、相談の回数に入れない（内部の安全上限には入る）。 */
+export function countsAsConsult(message: string, lastTeacherText: string | undefined): boolean {
+  return !(message.trim().length <= 15 && /[？?]\s*$/.test(lastTeacherText ?? ''));
+}
+// END inlined from ../_shared/aiUsage.ts
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -365,6 +408,7 @@ interface LLMSessionContext {
 }
 
 interface AITeacherLLMRequest {
+  requestId?: string;
   userMessage: string;
   persona: LLMPersona;
   sessionContext: LLMSessionContext;
@@ -501,9 +545,11 @@ function postCheckResponse(text: string): boolean {
   return true;
 }
 
-async function callLLM(messages: Array<{ role: string; content: string }>): Promise<{ text: string | null; error?: string; providerStatus?: number; completionId?: string }> {
+// deno-lint-ignore no-explicit-any
+async function callLLM(messages: Array<{ role: string; content: string }>, maxOutputTokens: number): Promise<{ text: string | null; error?: string; providerStatus?: number; completionId?: string; attempts: number; usage?: any }> {
   const apiKey = Deno.env.get("OPENAI_API_KEY");
-  if (!apiKey) return { text: null, error: "no_api_key" };
+  if (!apiKey) return { text: null, error: "no_api_key", attempts: 0 };
+  let attempts = 0;
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), LLM_TIMEOUT_MS);
@@ -513,20 +559,20 @@ async function callLLM(messages: Array<{ role: string; content: string }>): Prom
       model: LLM_MODEL,
       effort: LLM_REASONING_EFFORT,
       messages,
-      maxOutputTokens: 800,
+      maxOutputTokens,
       temperature: 0.3,
-    }), controller.signal);
+    }), controller.signal, () => { attempts++; });
 
     if (!res.ok) {
-      return { text: null, error: `http_${res.status}`, providerStatus: res.status };
+      return { text: null, error: `http_${res.status}`, providerStatus: res.status, attempts };
     }
 
     const data = await res.json();
     const text = data?.choices?.[0]?.message?.content;
-    if (typeof text !== "string") return { text: null, error: "no_content" };
-    return { text, providerStatus: res.status, completionId: typeof data.id === "string" ? data.id : undefined };
+    if (typeof text !== "string") return { text: null, error: "no_content", attempts, usage: data?.usage };
+    return { text, providerStatus: res.status, completionId: typeof data.id === "string" ? data.id : undefined, attempts, usage: data?.usage };
   } catch {
-    return { text: null, error: controller.signal.aborted ? 'timeout' : 'network_error' };
+    return { text: null, error: controller.signal.aborted ? 'timeout' : 'network_error', attempts };
   } finally {
     clearTimeout(timeout);
   }
@@ -644,20 +690,6 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // Server-side rate limit
-    const { data: claim, error: claimError } = await supabase.rpc("claim_ai_teacher_llm_call");
-    if (claimError || !claim || claim.allowed !== true) {
-      return new Response(JSON.stringify({
-        text: null,
-        fallback: true,
-        reason: "rate_limited",
-        model: LLM_MODEL,
-      }), {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
     // AI診断: only with the member's own 「AI先生への利用」 consent, read here from the database (never from the request).
     let diagnosisSection = '';
     try {
@@ -682,7 +714,23 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ text: null, fallback: true, reason: 'prompt_too_large' }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const llmResult = await callLLM(messages);
+    // 回数の上限と費用の確認。送る直前に1件押さえる。
+    const admin = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      { auth: { persistSession: false, autoRefreshToken: false } });
+    const lastTeacherText = Array.isArray(body.turns) ? [...body.turns].reverse().find((t) => t?.role === "teacher")?.text : undefined;
+    const claim = await claimAiCall(admin, user.id, body.requestId, "web", countsAsConsult(body.userMessage, lastTeacherText),
+      LLM_MODEL, messages.reduce((sum, m) => sum + m.content.length, 0), 800);
+    const quota = { limit: claim.limit ?? null, remaining: claim.remaining ?? null, resetsAt: claim.resets_at ?? null };
+    if (!claim.allowed) {
+      return new Response(JSON.stringify({ text: null, fallback: true, reason: claim.reason ?? "rate_limited", quota, model: LLM_MODEL }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
+    const startedAt = performance.now();
+    const llmResult = await callLLM(messages, claim.mode === "reduced" ? 400 : 800);
+    const accepted = !!llmResult.text && postCheckResponse(llmResult.text);
+    await finishAiCall(admin, claim, accepted ? "succeeded" : llmResult.text ? "rejected" : "failed", LLM_MODEL, llmResult.attempts, performance.now() - startedAt,
+      llmResult.usage ? "known" : llmResult.attempts === 0 || llmResult.error?.startsWith("http_") ? "none" : "unknown", llmResult.usage);
 
     // Request-local evidence, with no token, account ID, prompt or secret.
     const evidence = {
@@ -691,7 +739,7 @@ Deno.serve(async (req: Request) => {
       openaiCalled: llmResult.providerStatus !== undefined,
       openaiStatus: llmResult.providerStatus ?? null,
       completionId: llmResult.completionId ?? null,
-      usageRecorded: true, // claim_ai_teacher_llm_call allowed=true above inserted a row.
+      usageRecorded: true, // claim_ai_call allowed=true above inserted a row.
       historyTurns: messages.length - 2,
       knowledgeItems: approvedKnowledge.length,
       knowledgeSources: approvedKnowledge.map(k=>k.title),
@@ -703,7 +751,7 @@ Deno.serve(async (req: Request) => {
       console.error("ai-teacher-explanation: llm call failed", llmResult.error);
     }
 
-    if (!llmResult.text || !postCheckResponse(llmResult.text)) {
+    if (!accepted) {
       return new Response(JSON.stringify({
         text: null,
         fallback: true,
@@ -720,6 +768,7 @@ Deno.serve(async (req: Request) => {
       text: llmResult.text,
       fallback: false,
       evidence,
+      quota,
       model: LLM_MODEL,
     }), {
       status: 200,

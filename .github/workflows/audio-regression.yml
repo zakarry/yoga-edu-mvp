@@ -25,8 +25,25 @@ jobs:
         with:
           deno-version: v2.9.6
       # Actual production/preview entrypoints, local auth stubs. No provider/DB or deploy credentials.
-      - run: deno test --node-modules-dir=none --allow-env --allow-read tests/ai-teacher-release.test.ts tests/ai-teacher-diagnosis-context.test.ts tests/llm-request.test.ts tests/line-webhook.test.ts
+      - run: deno test --node-modules-dir=none --allow-env --allow-read tests/ai-teacher-release.test.ts tests/ai-teacher-diagnosis-context.test.ts tests/llm-request.test.ts tests/line-webhook.test.ts tests/ai-usage.test.ts
       - run: deno test --unstable-sloppy-imports --no-check --node-modules-dir=none --allow-env --allow-read tests/safety-itai.test.ts
+  ai-limits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: throwaway
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: tests/ai-limits/run.sh
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: throwaway
   browser-practice:
     runs-on: ubuntu-latest
     timeout-minutes: 15
