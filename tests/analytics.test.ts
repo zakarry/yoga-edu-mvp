@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { ENTRY_VALUES, PAGE_TITLES, SECTION_VALUES } from '../src/lib/analyticsCodes.ts';
+import { MUDRAS } from '../src/data/mudras.ts';
+import { SPORTS_YOGA_PAGES } from '../src/data/sportsYoga.ts';
 import {
   ALLOWED_PARAMS,
   DB_METRICS,
@@ -56,9 +59,17 @@ test('許可した名前でも、形が違う値は落とす', () => {
   assert.deepEqual(out, { duration_sec: 12, listing_type: 'teacher' });
 });
 
-test('長い文字列は100字で切る', () => {
-  const out = sanitizeParams({ page_title: 'あ'.repeat(300) });
-  assert.equal((out.page_title as string).length, 100);
+test('名前が合っていても、決めた値でなければ落とす', () => {
+  assert.deepEqual(sanitizeParams({
+    page_key: 'depression', page_title: '大橋さんのカルテ', listing_type: '09012345678',
+    diagnosis_type: 'insomnia', practice_type: 'mental_health', drill_id: 'user123',
+    method: 'a@example.com', outcome: 'diabetes', duration_sec: 9012345678, step: 1.5,
+    page_location: 'https://yogai.net/?email=a@example.com',
+  }), {});
+});
+
+test('診断結果の分類名は送れない', () => {
+  assert.equal(ALLOWED_PARAMS.has('result_type'), false);
 });
 
 test('params が無くても落ちない', () => {
@@ -81,7 +92,7 @@ test('測定IDが無ければ、スクリプトを読み込まない作りにな
   assert.match(src, /if \(!isAnalyticsConfigured \|\| started\) return;/);
   // 送信側は canSend() を通す。canSend は測定IDの有無と利用者のON/OFFの両方を見る。
   assert.match(src, /function canSend\(\): boolean \{[\s\S]{0,160}isAnalyticsConfigured[\s\S]{0,60}isAnalyticsAllowed\(\)/);
-  assert.match(src, /export function trackPageView[\s\S]{0,200}if \(!canSend\(\) \|\| !window\.gtag\) return;/);
+  assert.match(src, /function sendCurrentPage[\s\S]{0,120}!canSend\(\) \|\| !window\.gtag\) return;/);
   assert.match(src, /export function trackEvent[\s\S]{0,200}if \(!canSend\(\) \|\| !window\.gtag\) return;/);
 });
 
@@ -142,18 +153,48 @@ test('URLのフラグメント（#以降）を落とす', () => {
   assert.equal(safePageLocation('https://yogai.net/mudra#a@example.com'), 'https://yogai.net/mudra');
 });
 
-test('クエリの値も英数字等に限定し、長さを切る', () => {
-  const got = safePageLocation('https://yogai.net/?utm_campaign=' + encodeURIComponent('新年@test.com'));
-  // 日本語と @ は落ち、安全な文字だけが残る
-  assert.match(got, /utm_campaign=test\.com$/);
-  const long = safePageLocation('https://yogai.net/?utm_content=' + 'a'.repeat(200));
-  assert.equal(new URL(long).searchParams.get('utm_content')!.length, 50);
+test('形が英数字でも、登録の無い値は元の文字を送らない', () => {
+  const got = new URL(safePageLocation('https://yogai.net/?entry=diabetes&section=mental_health'
+    + '&utm_source=09012345678&utm_medium=pain&utm_campaign=depression&utm_content=insomnia')).searchParams;
+  assert.equal(got.has('entry'), false);
+  assert.equal(got.has('section'), false);
+  for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content']) assert.equal(got.get(k), 'unregistered');
+});
+
+test('utm_term と gclid は送らない', () => {
+  assert.equal(safePageLocation('https://yogai.net/?utm_term=insomnia&gclid=Cj0abc'), 'https://yogai.net/');
+});
+
+test('登録した管理コードは通す', () => {
+  const url = 'https://yogai.net/diagnosis?utm_source=instagram&utm_medium=paid_social&utm_campaign=iyd2027&utm_content=a1';
+  assert.equal(safePageLocation(url), url);
+});
+
+test('知らないパスは /other にする', () => {
+  assert.equal(safePageLocation('https://yogai.net/a@example.com'), 'https://yogai.net/other');
+  assert.equal(safePageLocation('https://yogai.net/sacred/kudaka-island'), 'https://yogai.net/sacred/kudaka-island');
 });
 
 test('このサイトの画面名（entry・section）は残す', () => {
-  const got = safePageLocation('https://yogai.net/?entry=mudra&section=intro');
-  assert.equal(new URL(got).searchParams.get('entry'), 'mudra');
-  assert.equal(new URL(got).searchParams.get('section'), 'intro');
+  const got = new URL(safePageLocation('https://yogai.net/?entry=sports&section=soccer')).searchParams;
+  assert.equal(got.get('entry'), 'sports');
+  assert.equal(got.get('section'), 'soccer');
+});
+
+test('許可する画面名・項目名・題名が、実際のサイトと一致している', () => {
+  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const map = app.slice(app.indexOf('const ENTRY_PAGE_MAP'), app.indexOf('const PAGE_ENTRY_KEY'));
+  const keys = [...map.matchAll(/^  '?([a-z/-]+)'?: '/gm)].map((m) => m[1]);
+  assert.deepEqual([...ENTRY_VALUES].sort(), keys.sort());
+  assert.deepEqual([...SECTION_VALUES].sort(),
+    [...SPORTS_YOGA_PAGES.map((p) => p.id), ...MUDRAS.map((m) => m.id)].sort());
+  assert.ok(PAGE_TITLES.size > 20);
+});
+
+test('gtag には配列ではなく arguments を積む', () => {
+  // 配列を積むと gtag.js が命令として読まず、何も記録されない。
+  assert.match(src, /dataLayer!\.push\(arguments\)/);
+  assert.doesNotMatch(src, /dataLayer!\.push\(args\)/);
 });
 
 test('壊れたURLでも落ちない', () => {
@@ -173,7 +214,7 @@ test('gtagが自動で付ける値を、こちらで差し替えている', () =
   // config と set の両方で page_location を渡していること。
   assert.match(src, /function safeContext\(\)/);
   assert.match(src, /page_location: safePageLocation\(window\.location\.href\)/);
-  assert.match(src, /gtag\('set', \{ \.\.\.safeContext\(\), page_title: safeTitle \}\)/);
+  assert.match(src, /gtag\('set', safeContext\(\)\)/);
   assert.match(src, /\.\.\.safeContext\(\),/);
 });
 

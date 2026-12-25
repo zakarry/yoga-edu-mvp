@@ -11,16 +11,16 @@
  *   ・既存の同意設定（privacy_settings）とは別物。こちらを触っても向こうは変わらない
  *
  * 初期値について
- *   いまは「既定でON（オプトアウト方式）」。
- *   事前同意方式（既定でOFF）に切り替えるときは、下の DEFAULT_ENABLED を false にする。
- *   それだけで、同意するまで一切送らない動きになる。法令や対象地域の判断で
- *   切り替えられるよう、1か所にまとめてある。
+ *   既定でOFF（事前同意方式）。「協力する」を選ぶまで、Googleのスクリプトを
+ *   読み込まず、Cookieを使わない計測も含めて何も送らない。
+ *   選ぶ場所は、画面下の小さな案内（AnalyticsConsentBar）とフッターの設定の2つ。
+ *   適用法令・対象地域・Googleの利用条件の整理が済むまで、true に戻さない。
  */
 
-/** 既定でアクセス解析を有効にするか。false にすると事前同意方式になる。 */
-export const DEFAULT_ENABLED = true;
+/** 既定でアクセス解析を有効にするか。false は事前同意方式。 */
+export const DEFAULT_ENABLED: boolean = false;
 
-const STORAGE_KEY = 'yogai.analytics.choice';
+export const STORAGE_KEY = 'yogai.analytics.choice';
 
 export type AnalyticsChoice = 'on' | 'off' | 'unset';
 

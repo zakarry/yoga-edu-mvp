@@ -38,7 +38,8 @@ beforeEach(() => {
 
 test('未選択のときは、既定の値に従う', () => {
   assert.equal(readAnalyticsChoice(), 'unset');
-  assert.equal(isAnalyticsAllowed(), DEFAULT_ENABLED);
+  assert.equal(DEFAULT_ENABLED, false, '既定はOFF（事前同意方式）');
+  assert.equal(isAnalyticsAllowed(), false);
 });
 
 test('OFFにすると、止まる', () => {
@@ -66,11 +67,11 @@ test('測定IDが無いときに停止スイッチを立てようとしても、
   assert.ok(true);
 });
 
-test('事前同意方式へ切り替えられる形になっている', () => {
-  // DEFAULT_ENABLED を false にするだけで、同意するまで送らない動きになる。
-  const src = readFileSync(new URL('../src/lib/analyticsConsent.ts', import.meta.url), 'utf8');
-  assert.match(src, /export const DEFAULT_ENABLED/);
-  assert.match(src, /事前同意方式/);
+test('協力と拒否を、同じ手数・同じ見た目で選べる', () => {
+  const bar = readFileSync(new URL('../src/components/AnalyticsConsentBar.tsx', import.meta.url), 'utf8');
+  assert.match(bar, /<button type="button" onClick=\{\(\) => chooseAnalytics\('on'\)\}>協力する/);
+  assert.match(bar, /<button type="button" onClick=\{\(\) => chooseAnalytics\('off'\)\}>許可しない/);
+  assert.match(bar, /詳しく見る/);
 });
 
 test('OFFのときはスクリプトを読み込まない作りになっている', () => {
@@ -79,7 +80,7 @@ test('OFFのときはスクリプトを読み込まない作りになってい�
   assert.match(src, /if \(!isAnalyticsAllowed\(\)\) \{/);
   // 送信側も、毎回 canSend() を通す（途中でOFFにされた場合に効く）。
   assert.match(src, /function canSend\(\): boolean \{[\s\S]{0,160}isAnalyticsAllowed\(\)/);
-  assert.match(src, /export function trackPageView[\s\S]{0,200}if \(!canSend\(\)/);
+  assert.match(src, /function sendCurrentPage[\s\S]{0,120}!canSend\(\)/);
   assert.match(src, /export function trackEvent[\s\S]{0,200}if \(!canSend\(\)/);
 });
 

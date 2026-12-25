@@ -32,6 +32,8 @@ test('測定IDが無ければ、計測先へ一切通信しない', async ({ pag
 test('測定IDが無ければ、gtag も dataLayer も作らない', async ({ page }) => {
   await page.goto('/');
   await page.waitForTimeout(1500);
+  // 測定IDが無い間は、協力をたずねる案内も出さない。
+  await expect(page.getByTestId('analytics-consent-bar')).toHaveCount(0);
   const 状態 = await page.evaluate(() => ({
     gtag: typeof (window as unknown as { gtag?: unknown }).gtag,
     dataLayer: Array.isArray((window as unknown as { dataLayer?: unknown }).dataLayer),
@@ -60,8 +62,10 @@ test('未ログインでも、フッターからアクセス解析をOFFにで�
   // 「機能は使える」と明記していること（ポリシーの約束）
   await expect(panel).toContainText('すべての機能');
 
-  // OFFにできること。選択がブラウザに残ること。
+  // 既定はOFF。ONにもOFFにもでき、選択がブラウザに残ること。
   const toggle = page.getByTestId('analytics-settings-toggle');
+  await expect(toggle).not.toBeChecked();
+  await toggle.check();
   await toggle.uncheck();
   await expect(panel).toContainText('設定を保存しました');
   const 保存値 = await page.evaluate(() => window.localStorage.getItem('yogai.analytics.choice'));
@@ -78,6 +82,7 @@ test('OFFにしても、サイトの機能は使えたまま', async ({ page }) 
   await page.goto('/');
   await page.waitForTimeout(1200);
   await page.getByRole('button', { name: 'アクセス解析の設定' }).click();
+  await page.getByTestId('analytics-settings-toggle').check();
   await page.getByTestId('analytics-settings-toggle').uncheck();
 
   // 診断と検索が、これまでどおり開けること

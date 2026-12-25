@@ -10,7 +10,7 @@
  * 1. 測定IDが無い・形が違うときは、スクリプトを読み込まない。外部へ1バイトも送らない。
  *    手元のビルドとGitHubのCIは常にこの状態になる。
  *
- * 2. 送ってよい値の名前は analyticsEvents.ts の ALLOWED_PARAMS だけ。
+ * 2. 送ってよい名前と値は analyticsEvents.ts の PARAM_RULES だけ。
  *    氏名・メール・電話・健康情報・診断の回答・AI先生との会話・自由記述・
  *    カルテの中身は、そこを通れない。
  *
@@ -19,10 +19,19 @@
  *
  * 4. 画面の切り替えは自分で送る。gtag の自動送信（send_page_view）は切る。
  *    切らないと、最初の1画面がGA4の自動送信とこちらの送信で二重に数えられる。
+ *
+ * 5. 利用者が「協力する」を選ぶまでは、読み込みも送信もしない（既定OFF）。
  */
 
-import { applyGaDisableFlag, isAnalyticsAllowed } from './analyticsConsent';
 import {
+  STORAGE_KEY,
+  applyGaDisableFlag,
+  clearGaCookies,
+  isAnalyticsAllowed,
+  setAnalyticsChoice,
+} from './analyticsConsent';
+import {
+  GA_EVENTS,
   isValidMeasurementId,
   safePageLocation,
   safeReferrer,
@@ -42,7 +51,7 @@ export const ANALYTICS_MEASUREMENT_ID = MEASUREMENT_ID;
 /** 測定IDが入っているか。利用者のON/OFFとは別。 */
 export const isAnalyticsConfigured = MEASUREMENT_ID !== '';
 
-/** いま送ってよいか。測定IDがあり、かつ利用者がOFFにしていないこと。 */
+/** いま送ってよいか。測定IDがあり、かつ利用者が協力を選んでいること。 */
 function canSend(): boolean {
   return isAnalyticsConfigured && isAnalyticsAllowed();
 }
@@ -60,6 +69,8 @@ declare global {
 }
 
 let started = false;
+/** いま開いている画面。あとから「協力する」を選んだときに、この画面から数え始める。 */
+let current: { key: string; title: string; sent: boolean } | null = null;
 
 /**
  * gtag.js を1回だけ読み込む。測定IDが無ければ何もしない。
@@ -79,8 +90,11 @@ export function initAnalytics(): void {
   applyGaDisableFlag(MEASUREMENT_ID, true);
 
   window.dataLayer = window.dataLayer ?? [];
-  const gtag: GtagFn = (...args: unknown[]) => {
-    window.dataLayer!.push(args);
+  // Googleの公式の書き方どおり、arguments をそのまま積む。
+  // 配列（...args）を積むと gtag.js が命令として読まず、何も記録されない。
+  const gtag: GtagFn = function () {
+    // eslint-disable-next-line prefer-rest-params
+    window.dataLayer!.push(arguments);
   };
   window.gtag = gtag;
 
@@ -88,6 +102,14 @@ export function initAnalytics(): void {
   s.async = true;
   s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(MEASUREMENT_ID)}`;
   document.head.appendChild(s);
+
+  // 別のタブでOFFにされたら、このタブもすぐ止める。
+  window.addEventListener('storage', (e) => {
+    if (e.key !== STORAGE_KEY && e.key !== null) return;
+    const allowed = isAnalyticsAllowed();
+    applyGaDisableFlag(MEASUREMENT_ID, allowed);
+    if (!allowed) clearGaCookies();
+  });
 
   gtag('js', new Date());
   gtag('config', MEASUREMENT_ID, {
@@ -117,6 +139,8 @@ function safeContext(): Record<string, string> {
   const out: Record<string, string> = {
     page_location: safePageLocation(window.location.href),
   };
+  const title = sanitizeParams({ page_title: current?.title ?? document.title }).page_title;
+  if (title) out.page_title = String(title);
   const ref = safeReferrer(document.referrer);
   // 参照元が無い（直接来た）ときは空文字を送らない。項目ごと落とす。
   if (ref) out.page_referrer = ref;
@@ -130,13 +154,41 @@ function safeContext(): Record<string, string> {
  * diagnosis_start などのイベントにも安全な値が付く。
  */
 export function trackPageView(pageKey: string, pageTitle: string): void {
-  if (!canSend() || !window.gtag) return;
-  const safeTitle = sanitizeParams({ page_title: pageTitle }).page_title ?? '';
-  window.gtag('set', { ...safeContext(), page_title: safeTitle });
-  window.gtag('event', 'page_view', sanitizeParams({ page_key: pageKey, page_title: safeTitle }));
+  current = { key: pageKey, title: pageTitle, sent: false };
+  sendCurrentPage();
 }
 
-/** 出来事を1つ送る。params は ALLOWED_PARAMS の名前だけが通る。 */
+function sendCurrentPage(): void {
+  if (!current || current.sent || !canSend() || !window.gtag) return;
+  current.sent = true;
+  window.gtag('set', safeContext());
+  window.gtag('event', 'page_view', sanitizeParams({ page_key: current.key, page_title: current.title }));
+  // 診断は「始めた人」と「終えた人」の差が一番見たいので、画面に入った時点で1件数える。
+  // 診断の画面で「協力する」を選んだ人も、ここを通るので数えられる。
+  if (current.key === 'diagnosis') trackEvent(GA_EVENTS.diagnosisStart, { page_key: current.key });
+}
+
+/**
+ * 利用者の選択を保存し、その場で効かせる。
+ * 「協力する」なら、いま開いている画面から数え始める（次の画面移動を待たない）。
+ */
+export function chooseAnalytics(choice: 'on' | 'off'): void {
+  setAnalyticsChoice(choice, MEASUREMENT_ID);
+  if (choice === 'on') {
+    initAnalytics();
+    sendCurrentPage();
+  }
+  for (const listener of choiceListeners) listener();
+}
+
+const choiceListeners = new Set<() => void>();
+/** 選択が変わったことを知る（案内を消す・設定の表示を合わせる）。 */
+export function onAnalyticsChoice(listener: () => void): () => void {
+  choiceListeners.add(listener);
+  return () => { choiceListeners.delete(listener); };
+}
+
+/** 出来事を1つ送る。params は PARAM_RULES に合うものだけが通る。 */
 export function trackEvent(name: GaEventName, params?: Record<string, unknown>): void {
   if (!canSend() || !window.gtag) return;
   window.gtag('event', name, sanitizeParams(params));
@@ -145,4 +197,5 @@ export function trackEvent(name: GaEventName, params?: Record<string, unknown>):
 /** 試験用。モジュールの読み込み状態を戻す。 */
 export function __resetAnalyticsForTest(): void {
   started = false;
+  current = null;
 }

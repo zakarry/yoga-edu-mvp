@@ -2,6 +2,15 @@
 
 測定IDを入れる前に、**GA4管理画面側の設定が先**。順番を逆にすると二重計測のデータが残る。
 
+## 0. いまの動き（2026-12-25）
+
+- **既定はOFF**。画面下の案内かフッターの設定で「協力する」を選ぶまで、Googleのスクリプトを読み込まず、
+  Cookieを使わない計測も含めて何も送らない。
+- 測定IDが無い間は、案内そのものが出ない。
+- 送ってよい名前と値は `src/lib/analyticsEvents.ts` の `PARAM_RULES` と `src/lib/analyticsCodes.ts` にある。
+- 新しい広告を始める前に、`analyticsCodes.ts` の `UTM_CAMPAIGNS` に1行足して公開する。
+  足し忘れると、その広告は `unregistered` として届く。
+
 ## 1. 管理画面でやること（測定IDを入れる前に）
 
 ### 1-1. 「ブラウザの履歴イベントに基づくページの変更」をオフにする（必須）
@@ -80,21 +89,38 @@ URLに `?debug_mode=1` を付けて開く。
 
 ### 3-2. 送られている中身を確かめる
 
+架空の値だけを使う。次のURLを開いて「協力する」を選ぶ。
+
+```
+https://yogai.net/diagnosis?utm_source=instagram&utm_medium=paid_social&utm_campaign=dummy-word&utm_content=a1&utm_term=dummy-term&gclid=dummy-gclid&email=dummy@example.com
+```
+
+DebugViewに加えて、ブラウザの開発者ツール → Network で `collect` を絞り込み、実際の通信も見る。
+
+| 見る項目 | 合格の形 |
+|---|---|
+| URL（`dl`） | `utm_campaign=unregistered`。`utm_term` `gclid` `email` が無い |
+| ページの題名（`dt`） | `pageMeta.ts` の固定文 |
+| 参照元（`dr`） | サイト名まで。パスと検索語が無い |
+| 拡張計測 | `scroll` `click` `view_search_results` `form_start` `form_submit` が出ない |
+| 自動で送られるイベント（`first_visit` `session_start` `user_engagement`） | 付いてくるURL・題名・参照元が上と同じ形 |
+| 「協力する」を選ぶ前 | `googletagmanager.com` と `google-analytics.com` への通信が0件 |
+| 「許可しない」を選んだ後 | 同じく0件 |
+| 協力 → 停止 | 以降の通信が0件。`_ga` で始まるCookieが消えている |
+
 DebugViewでイベントを開き、パラメータに次が**入っていないこと**を目で見る。
 
 氏名、メールアドレス、電話番号、住所、会員ID、診断の回答、診断結果の個別内容、
 健康情報、相談内容、AI先生の会話、カルテの内容、認証トークン、自由記述。
 
-`page_location` が `https://yogai.net/診断?utm_source=...` の形で、
-それ以外のクエリが付いていないことも確認する。
 
 ### 3-3. 4つのイベントが届くことを確かめる
 
 | イベント | 起こし方 |
 |---|---|
-| `diagnosis_start` | `/diagnosis` を開く |
+| `diagnosis_start` | 協力を選んだ状態で `/diagnosis` を開く（開き直すともう1件） |
 | `diagnosis_complete` | 診断を最後まで進める |
-| `sign_up` | 新規登録する（検証用のアドレスで） |
+| `sign_up` | メールで新規登録する（検証用のアドレスで）。**LINEとGoogleでの登録は数えない**。登録数はDBで見る |
 | `listing_submit` | 掲載を登録する（検証用の内容で） |
 
 **本番データを汚さないよう、検証用の登録は後で消すか、staging で行う。**

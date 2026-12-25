@@ -2,32 +2,50 @@
  * 計測の「何を送ってよいか」だけを決める部分。
  *
  * ここは環境変数にもブラウザにも依存しないので、そのまま試験できる。
+ * 許す値の一覧は analyticsCodes.ts にある。
  * 外部へ送る値の関所なので、仕組み（analytics.ts）とは分けてある。
  */
+import { ENTRY_VALUES, PAGE_TITLES, QUERY_RULES } from './analyticsCodes';
+
+/** 決めた語だけを通す。 */
+const oneOf = (...values: string[]) => {
+  const set = new Set(values);
+  return (v: unknown): boolean => typeof v === 'string' && set.has(v);
+};
+/** 決めた範囲の整数だけを通す。 */
+const intBetween = (min: number, max: number) => (v: unknown): boolean =>
+  typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 
 /**
- * GA4へ送ってよい値の名前。ここに無い名前は捨てる。
+ * GA4へ送ってよい値の名前と、それぞれに許す値。
+ * ここに無い名前は捨てる。名前が合っていても、値が合わなければ捨てる。
  *
  * 入っていないもの（＝送れないもの）：
  *   氏名、メール、電話、住所、利用者ID、
- *   健康情報、診断の回答、AI先生との会話、自由記述、カルテの中身。
+ *   健康情報、診断の回答と結果、AI先生との会話、自由記述、カルテの中身。
  *
- * 「気をつけて送らない」ではなく「通れない」形にしてある。
+ * 2026-12-25: 名前だけでなく値も限定した。result_type（診断結果の分類名）は、
+ * プライバシーポリシーの「送信しない情報」と食い違うので外した。
  */
-export const ALLOWED_PARAMS = new Set([
-  'page_key', // 画面の識別子（固定の語。mudra など）
-  'page_title', // 画面の題名（pageMeta の固定文。人の名前は入らない）
-  'page_location', // URL（画面名とutmのみ。IDは載らない作り）
-  'listing_type', // teacher / school / event / club
-  'diagnosis_type', // 診断の種類（回答ではない）
-  'practice_type', // 実践の種類
-  'drill_id', // ドリルの識別子
-  'result_type', // 診断結果の分類名（回答ではない）
-  'duration_sec', // 所要時間（秒）
-  'step', // 何問目まで進んだか
-  'method', // ログインの方法（line / email など）
-  'outcome', // completed / abandoned など
-]);
+export const PARAM_RULES: Readonly<Record<string, (value: unknown) => boolean>> = {
+  // 画面の識別子
+  page_key: (v) => typeof v === 'string' && (v === 'home' || ENTRY_VALUES.has(v)),
+  // 画面の題名（pageMeta の固定文）
+  page_title: (v) => typeof v === 'string' && PAGE_TITLES.has(v),
+  // URL。safePageLocation で組み立て直した形と一致するものだけ
+  page_location: (v) => typeof v === 'string' && v !== '' && safePageLocation(v) === v,
+  listing_type: oneOf('teacher', 'school', 'event', 'club'),
+  diagnosis_type: oneOf('student', 'teacher'), // どの診断か（回答や結果ではない）
+  practice_type: oneOf('asana', 'pranayama', 'dhyana', 'sequence', 'program'),
+  drill_id: oneOf('pro-yoga'), // ドリルの種類
+  duration_sec: intBetween(0, 7200),
+  step: intBetween(0, 100), // 何問目まで進んだか
+  method: oneOf('email', 'line', 'google'),
+  outcome: oneOf('completed', 'abandoned'),
+};
+
+/** 送ってよい名前の一覧。 */
+export const ALLOWED_PARAMS: ReadonlySet<string> = new Set(Object.keys(PARAM_RULES));
 
 /**
  * イベントの名前。
@@ -75,17 +93,13 @@ export const DB_METRICS = {
   ai_teacher: 'AI先生とのやりとり（ai_teacher_memory / line_ai_messages）',
 } as const;
 
-/**
- * ALLOWED_PARAMS にある名前だけを残す。
- * 値は文字列（100字まで）か有限の数値だけ。空文字は落とす。
- */
+/** PARAM_RULES に合う名前と値だけを残す。 */
 export function sanitizeParams(params?: Record<string, unknown>): Record<string, string | number> {
   const out: Record<string, string | number> = {};
   if (!params) return out;
   for (const [key, value] of Object.entries(params)) {
-    if (!ALLOWED_PARAMS.has(key)) continue;
-    if (typeof value === 'number' && Number.isFinite(value)) out[key] = value;
-    else if (typeof value === 'string' && value !== '') out[key] = value.slice(0, 100);
+    if (!ALLOWED_PARAMS.has(key) || !PARAM_RULES[key](value)) continue;
+    out[key] = value as string | number;
   }
   return out;
 }
@@ -98,34 +112,13 @@ export function isValidMeasurementId(id: string | undefined | null): boolean {
 }
 
 /**
- * URLのうち、GA4へ送ってよいクエリの名前。
- *
- * 2026-12-25: gtag は page_location を自動で付ける。こちらが渡さなくても、
- * そのときのURLがまるごと送られる。URLに個人情報が混じれば、許可リストは効かない。
- * Googleも「URLパスとパラメータのいずれにも個人情報が含まれていないことを確認」と
- * 求めている。そこで、送るURLはこちらで組み立て直す。
- *
- * entry と section はこのサイトが作る画面名（固定の語）。
- * utm_* と gclid は広告の流入元。どれも個人にたどり着かない。
- */
-export const SAFE_QUERY_KEYS = new Set([
-  'entry',
-  'section',
-  'utm_source',
-  'utm_medium',
-  'utm_campaign',
-  'utm_content',
-  'utm_term',
-  'gclid',
-]);
-
-/** クエリの値に許す文字。英数字と - _ . のみ。日本語や記号、@ は落とす。 */
-const SAFE_VALUE = /[^A-Za-z0-9._-]/g;
-
-/**
  * GA4へ送るURLを組み立て直す。
- * ・パスはそのまま（このサイトの画面名のみで、IDは載らない）
- * ・クエリは SAFE_QUERY_KEYS のものだけ。値も英数字等に限定し、50字で切る
+ *
+ * gtag は page_location を自動で付ける。こちらが渡さなければ、そのときのURLが
+ * まるごと送られるので、必ずこの関数の結果で差し替える。
+ *
+ * ・パスは、このサイトにある画面だけ。知らないパスは /other にする
+ * ・クエリは QUERY_RULES にある名前と値だけ
  * ・フラグメント（#以降）は落とす
  */
 export function safePageLocation(href: string): string {
@@ -135,11 +128,14 @@ export function safePageLocation(href: string): string {
   } catch {
     return '';
   }
-  const out = new URL(u.origin + u.pathname);
-  for (const [key, value] of u.searchParams) {
-    if (!SAFE_QUERY_KEYS.has(key)) continue;
-    const cleaned = value.replace(SAFE_VALUE, '').slice(0, 50);
-    if (cleaned) out.searchParams.set(key, cleaned);
+  const path = u.pathname.replace(/^\/+|\/+$/g, '');
+  const known = path === '' || path === 'other' || ENTRY_VALUES.has(path);
+  const out = new URL(`${u.origin}/${known ? path : 'other'}`);
+  for (const [key, rule] of Object.entries(QUERY_RULES)) {
+    const raw = u.searchParams.get(key);
+    if (!raw) continue;
+    const value = rule(raw);
+    if (value) out.searchParams.set(key, value);
   }
   return out.toString();
 }

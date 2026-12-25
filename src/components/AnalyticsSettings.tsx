@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { ANALYTICS_MEASUREMENT_ID, isAnalyticsConfigured } from '../lib/analytics';
-import { DEFAULT_ENABLED, isAnalyticsAllowed, readAnalyticsChoice, setAnalyticsChoice } from '../lib/analyticsConsent';
+import { useEffect, useState } from 'react';
+import { chooseAnalytics, isAnalyticsConfigured, onAnalyticsChoice } from '../lib/analytics';
+import { isAnalyticsAllowed } from '../lib/analyticsConsent';
 
 /**
  * アクセス解析（GA4）のON/OFF。フッターから開く。
@@ -18,12 +18,13 @@ export function AnalyticsSettings() {
   const [saved, setSaved] = useState(false);
 
   const change = (next: boolean) => {
-    setAnalyticsChoice(next ? 'on' : 'off', ANALYTICS_MEASUREMENT_ID);
+    chooseAnalytics(next ? 'on' : 'off');
     setAllowed(next);
     setSaved(true);
   };
 
-  const 未選択 = readAnalyticsChoice() === 'unset';
+  // 画面下の案内で選ばれたときも、ここの表示を合わせる。
+  useEffect(() => onAnalyticsChoice(() => setAllowed(isAnalyticsAllowed())), []);
 
   return (
     <>
@@ -35,7 +36,7 @@ export function AnalyticsSettings() {
           <h3>アクセス解析の設定</h3>
           <p>
             このサイトでは、どのページがどれだけ見られているかを知るために、Google
-            Analyticsを使って閲覧の記録を集めています。氏名・メールアドレス・診断の回答・AI先生とのやり取り・カルテの内容は送信していません。
+            Analyticsを使います。協力を選ばれた場合だけ、閲覧の記録をGoogleへ送信します。初期状態では送信しません。氏名・メールアドレス・診断の回答・AI先生とのやり取り・カルテの内容は送信しません。
           </p>
           <label className="analytics-settings-row">
             <input
@@ -44,7 +45,7 @@ export function AnalyticsSettings() {
               onChange={(e) => change(e.target.checked)}
               data-testid="analytics-settings-toggle"
             />
-            <span>アクセス解析に協力する{未選択 && DEFAULT_ENABLED ? '（現在：協力中）' : ''}</span>
+            <span>アクセス解析に協力する</span>
           </label>
           <p className="analytics-settings-note">
             チェックを外すと、以降の送信を停止し、すでに保存されている解析用のCookieも削除します。
