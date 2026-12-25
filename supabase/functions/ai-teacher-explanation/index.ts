@@ -377,7 +377,7 @@ interface LLMSessionContext {
   explanationPreference: string;
   cuePreference: string;
   praisePreference: string;
-  practiceSummary: {
+  practiceSummary?: {
     totalSessions: number;
     favoriteTypes: string[];
     preferredStyle: string | null;
@@ -447,7 +447,16 @@ function detectUserLanguage(text: string): string {
   return 'ja';
 }
 
-function buildSystemContent(req: AITeacherLLMRequest, diagnosisSection = ''): string {
+/** 「AI先生に好みと診断を使わせる」がOFFの人の、好みと実践の記録（合計回数・よくする種類）をAIに渡さない。
+ * 画面から何が届いても、送る直前にここで外す。今の会話で頼まれた時間・種類と、答え方の設定は残す。 */
+export function withoutPersonalHistory(req: AITeacherLLMRequest): AITeacherLLMRequest {
+  const { memory: _memory, ...rest } = req;
+  if (!rest.sessionContext) return rest;
+  const { practiceSummary: _practice, ...sessionContext } = rest.sessionContext;
+  return { ...rest, sessionContext };
+}
+
+export function buildSystemContent(req: AITeacherLLMRequest, diagnosisSection = ''): string {
   const langMap: Record<string, string> = {
     ja: "日本語", en: "English", zh: "中文", ko: "한국어",
   };
@@ -464,7 +473,7 @@ function buildSystemContent(req: AITeacherLLMRequest, diagnosisSection = ''): st
   let sessionSection = "";
   if (req.sessionContext) {
     const ps = req.sessionContext.practiceSummary;
-    sessionSection = `\n\n【User Context】\npracticeSessions: ${ps?.totalSessions ?? 0}\nfavoriteTypes: ${(ps?.favoriteTypes ?? []).join(", ")}\nexplanationPreference: ${clampText(req.sessionContext.explanationPreference, MAX_PREFERENCE_CHARS)}\ncuePreference: ${clampText(req.sessionContext.cuePreference, MAX_PREFERENCE_CHARS)}\npraisePreference: ${clampText(req.sessionContext.praisePreference, MAX_PREFERENCE_CHARS)}`;
+    sessionSection = `\n\n【User Context】${ps ? `\npracticeSessions: ${ps.totalSessions ?? 0}\nfavoriteTypes: ${(ps.favoriteTypes ?? []).join(", ")}` : ""}\nexplanationPreference: ${clampText(req.sessionContext.explanationPreference, MAX_PREFERENCE_CHARS)}\ncuePreference: ${clampText(req.sessionContext.cuePreference, MAX_PREFERENCE_CHARS)}\npraisePreference: ${clampText(req.sessionContext.praisePreference, MAX_PREFERENCE_CHARS)}`;
     if (req.sessionContext.requestedMinutes) sessionSection += `\nrequestedMinutes: ${req.sessionContext.requestedMinutes}`;
     if (req.sessionContext.requestedType) sessionSection += `\nrequestedType: ${req.sessionContext.requestedType}`;
   }
@@ -679,10 +688,13 @@ Deno.serve(async (req: Request) => {
     }
 
     // AI診断: only with the member's own 「AI先生への利用」 consent, read here from the database (never from the request).
+    // 好みと実践の記録も同じ設定に従う。設定を確かめられないときは渡さない。
     let diagnosisSection = '';
+    let personalAllowed = false;
     try {
       const { data: privacy } = await supabase.from("privacy_settings").select("allow_ai_memory").eq("user_id", user.id).maybeSingle();
       if (privacy?.allow_ai_memory === true) {
+        personalAllowed = true;
         const { data: diagnosis } = await supabase.from("diagnoses")
           .select("result_type, safety_state, score_json, created_at")
           .eq("user_id", user.id).eq("diagnosis_type", "student")
@@ -693,7 +705,8 @@ Deno.serve(async (req: Request) => {
       diagnosisSection = '';
     }
 
-    const systemContent = buildSystemContent({ ...body, knowledge: approvedKnowledge }, diagnosisSection);
+    const consented = personalAllowed ? body : withoutPersonalHistory(body);
+    const systemContent = buildSystemContent({ ...consented, knowledge: approvedKnowledge }, diagnosisSection);
     const messages = buildMessages({ ...body, knowledge: approvedKnowledge }, systemContent);
 
     // Bound the actual request after history is assembled.
