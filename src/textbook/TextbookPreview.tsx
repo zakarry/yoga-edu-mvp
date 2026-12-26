@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import './textbook.css';
 import {
-  BOOK, PAGES, SAFETY, SOURCES, blocksFor, needsSafety, say, sourcesOf,
+  APPROVED_PAGE_IDS, BOOK, PAGES, SAFETY, SOURCES, blocksFor, needsSafety, say, sourcesOf,
   type Block, type FlowStep, type Lang, type Level, type PracticeStep,
 } from './textbook';
 import { TextbookDrill } from './TextbookDrill';
@@ -56,7 +56,8 @@ const UI = {
   check: { ja: '確認問題', en: 'Check your understanding' },
   right: { ja: '正解です。', en: 'Correct.' },
   wrong: { ja: 'もう一度考えてみましょう。', en: 'Not quite. Try another.' },
-  draft: { ja: '確認用の見本です。文章は承認前で、公開していません。', en: 'Preview only. This text is an unapproved draft. The English is also a draft.' },
+  draft: { ja: '確認用の見本です。このページの文章は承認前で、公開していません。', en: 'Preview only. The text on this page is an unapproved draft. The English is also a draft.' },
+  approved: { ja: '確認用の見本です。このページの日本語の文章は承認ずみで、まだ公開していません。', en: 'Preview only. The Japanese text on this page is approved but not yet public. The English is a draft.' },
   asana: { ja: 'アーサナ', en: 'Asana' },
   breath: { ja: '呼吸', en: 'Breath' },
   meditation: { ja: '瞑想', en: 'Meditation' },
@@ -389,7 +390,7 @@ export function TextbookPreview() {
   return (
     <main className="tb" data-theme={drill ? 'sky' : page.theme} lang={lang}>
       <div className="tb-bar">
-        <p className="tb-draft">{say(UI.draft, lang)}</p>
+        <p className="tb-draft">{say(APPROVED_PAGE_IDS.has(page.id) ? UI.approved : UI.draft, lang)}</p>
         <nav aria-label={say(BOOK, lang)}>
           {PAGES.map((p) => (
             <button key={p.id} type="button" aria-current={!drill && p.id === page.id ? 'page' : undefined} onClick={() => open(p.id)}>{p.id}</button>
