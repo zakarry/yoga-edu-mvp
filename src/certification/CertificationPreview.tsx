@@ -4,6 +4,7 @@ import {
   issueCredential, publicResult, readQuestion, saveAnswer, startAttempt, submitAttempt, verifyCredential,
   type Attempt, type PublicQuestion, type PublicResult, type Track, type Verification,
 } from '../../supabase/functions/_shared/certification';
+import { OrdersPreview } from './OrdersPreview';
 import { DEMO_POLICIES, DEMO_QUALIFICATIONS, demoEnv, demoStore } from './demoServer';
 
 const NAME = (t: Track) => DEMO_QUALIFICATIONS[t].name;
@@ -34,7 +35,23 @@ function Verify({ check, initial }: { check: (n: string) => Promise<Verification
   );
 }
 
+const VIEWS = { exam: '試験', orders: '申込と支払い', report: '経営の数字' } as const;
+/** 試作の入口。検定の流れを、場面ごとに見せる。 */
 export function CertificationPreview() {
+  const [view, setView] = useState<keyof typeof VIEWS>('exam');
+  return (
+    <main className="ct">
+      <p className="ct-draft">確認用の見本です。価格、問題数、合格点は設計用の仮の数字で、お金は動きません。入れた内容は、画面を閉じると消えます。</p>
+      <nav className="ct-views" aria-label="見本の場面">
+        {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((v) => <button key={v} type="button" aria-current={view === v ? 'page' : undefined} onClick={() => setView(v)}>{VIEWS[v]}</button>)}
+      </nav>
+      <div hidden={view !== 'exam'}><ExamPreview /></div>
+      <div hidden={view === 'exam'}><OrdersPreview view={view === 'report' ? 'report' : 'orders'} /></div>
+    </main>
+  );
+}
+
+function ExamPreview() {
   const store = useMemo(() => {
     const s = demoStore();
     // 見本の受験者に、受験権を渡しておく。本番では、申込と決済と本人確認が済んだときにサーバーが書く。
@@ -93,9 +110,9 @@ export function CertificationPreview() {
   }, [attempt, result]);
 
   return (
-    <main className="ct">
-      <p className="ct-draft">確認用の見本です。問題は足し算で、問題数や合格点は設計用の仮の数字です。答えや結果は、画面を閉じると消えます。</p>
+    <>
       <h1>試験から認定までの流れ</h1>
+      <p>問題は足し算です。本物の問題は、ここには入れていません。</p>
       <div className="ct-tabs" role="group" aria-label="資格">
         {(['kentei', 'manager'] as const).map((t) => (
           <button key={t} type="button" aria-pressed={track === t} disabled={question !== null} onClick={() => { setTrack(t); reset(); }}>{NAME(t)}</button>
@@ -182,6 +199,6 @@ export function CertificationPreview() {
         </section>
       )}
       <Verify check={(n) => verifyCredential(env, n)} initial={number} />
-    </main>
+    </>
   );
 }

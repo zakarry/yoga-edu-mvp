@@ -1,0 +1,80 @@
+import type { Entitlement } from '../../supabase/functions/_shared/certification';
+import {
+  handlePaymentEvent,
+  type Membership, type Order, type OrderEnv, type OrderStore, type Parties, type PaymentEvent, type Price, type Product, type Settings,
+} from '../../supabase/functions/_shared/orders';
+import { demoEnv, type DemoStore } from './demoServer';
+
+/*
+  見本の申込と、見本の決済。お金は動かない。決済会社にもつながない。
+  価格は 2026-12-26 の設計用の仮設定。正式な決定ではない。
+*/
+
+export const DEMO_PRODUCTS: Product[] = [
+  { id: 'kentei', kind: 'exam', track: 'kentei', name: '呼吸検定 受験料', attempts: 3, windowDays: 90 },
+  { id: 'kentei-retake', kind: 'retake', track: 'kentei', name: '呼吸検定 追加の再受験', attempts: 1, windowDays: 30 },
+  { id: 'manager', kind: 'exam', track: 'manager', name: '呼吸マネージャー 受験料', attempts: 3, windowDays: 180 },
+  { id: 'manager-retake', kind: 'retake', track: 'manager', name: '呼吸マネージャー 追加の再受験', attempts: 1, windowDays: 30 },
+  { id: 'manager-practical', kind: 'practical_retake', track: 'manager', name: '実技の再提出', attempts: 0, windowDays: 90 },
+];
+const base = (productId: string, general: number, member?: number): Price[] => [
+  { id: `${productId}-general-1`, productId, audience: 'general', kind: 'base', amount: general, startsAt: 0, endsAt: null, status: 'approved' },
+  ...(member === undefined ? [] : [{ id: `${productId}-member-1`, productId, audience: 'member', kind: 'base', amount: member, startsAt: 0, endsAt: null, status: 'approved' } as const]),
+];
+export const DEMO_PRICES: Price[] = [
+  ...base('kentei', 5500, 3300), ...base('kentei-retake', 1100), ...base('manager', 33000, 27500), ...base('manager-retake', 3300), ...base('manager-practical', 5500),
+];
+export const DEMO_SETTINGS: Settings = { memberMinPaidMonths: 3, pendingMinutes: 60 };
+const FED = '全日本ヨガ連盟（見本）';
+export const DEMO_PARTIES: Parties = { operator: FED, seller: FED, payee: FED, certifier: FED, examiner: FED, contentOwner: FED, dataController: FED };
+/** 見本の決済手数料。国内カードの公開料金 3.6% で計算する。 */
+export const DEMO_FEE_RATE = 0.036;
+
+const DAY = 86_400_000;
+export const DEMO_MEMBERS: Record<string, { label: string; membership: (now: number) => Membership }> = {
+  'demo-free': { label: '無料会員', membership: () => ({ state: 'none', paidMonths: 0, paidThrough: null }) },
+  'demo-trial': { label: '正会員（まだ無料の月）', membership: () => ({ state: 'trial', paidMonths: 0, paidThrough: null }) },
+  'demo-member': { label: '正会員（会費を3か月払った）', membership: (now) => ({ state: 'active', paidMonths: 3, paidThrough: now + 20 * DAY }) },
+};
+
+export interface DemoOrders extends OrderStore { all: Map<string, Order>; members: Map<string, Membership>; prices_: Price[]; events: Set<string>; refunds: string[] }
+
+export function demoOrders(certs: DemoStore, settings: Settings = DEMO_SETTINGS): DemoOrders {
+  const all = new Map<string, Order>();
+  const members = new Map<string, Membership>();
+  const events = new Set<string>();
+  const prices_ = structuredClone(DEMO_PRICES);
+  const byOrder = (id: string): Entitlement | undefined => [...certs.rights.values()].find((r) => r.orderId === id);
+  return {
+    all, members, prices_, events, refunds: [],
+    product: async (id) => DEMO_PRODUCTS.find((p) => p.id === id) ?? null,
+    prices: async (id) => prices_.filter((p) => p.productId === id),
+    parties: async () => ({ ...DEMO_PARTIES }),
+    settings: async () => settings,
+    membership: async (c) => members.get(c) ?? { state: 'none', paidMonths: 0, paidThrough: null },
+    orders: async (c) => structuredClone([...all.values()].filter((o) => o.candidateId === c)),
+    order: async (id) => structuredClone(all.get(id) ?? null),
+    saveOrder: async (o) => { all.set(o.id, structuredClone(o)); },
+    eventDone: async (id) => events.has(id),
+    markEvent: async (id) => { events.add(id); },
+    addEntitlement: async (e) => { if (byOrder(e.orderId!)) return false; certs.rights.set(e.id, { ...e }); return true; },
+    entitlementByOrder: async (id) => structuredClone(byOrder(id) ?? null),
+    revokeEntitlement: async (id, at) => { certs.rights.get(id)!.revokedAt = at; },
+  };
+}
+
+export function demoOrderEnv(certs: DemoStore, orders: DemoOrders): OrderEnv {
+  return {
+    ...demoEnv(certs), orders,
+    pay: {
+      checkout: async (o) => ({ url: `#demo-checkout-${o.id}` }),
+      refund: async (o) => { orders.refunds.push(o.id); },
+    },
+  };
+}
+
+let count = 0;
+/** 決済会社からの知らせのかわり。 */
+export const demoEvent = (order: Order, type: PaymentEvent['type'], at = Date.now()): PaymentEvent =>
+  ({ id: `evt_demo_${++count}`, type, orderId: order.id, ref: `pay_demo_${order.id.slice(0, 8)}`, amount: order.amount, fee: Math.round(order.amount * DEMO_FEE_RATE), at });
+export const demoPay = (env: OrderEnv, order: Order, type: PaymentEvent['type']) => handlePaymentEvent(env, demoEvent(order, type, env.now()));
