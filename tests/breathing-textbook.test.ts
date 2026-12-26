@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
-import { PAGES, SOURCES, blocksFor, needsSafety, teacherChunks } from '../src/textbook/textbook';
+import { PAGES, SAFETY, SOURCES, blocksFor, needsSafety, teacherChunks } from '../src/textbook/textbook';
 import { CHECK_REFS, textbookDrill } from '../src/textbook/drill';
 import { showTextbookPreview } from '../src/textbook/preview';
 
@@ -52,7 +52,7 @@ test('アーサナ→呼吸→瞑想の順と、やめる目安が、どのペ�
 });
 
 test('直すと決めた書き方が戻っていない', () => {
-  for (const w of ['約1分後', '正常範囲', 'Apple', 'Galaxy', 'Garmin', 'インド政府公式', '睡眠の質が上が', '免疫', '監修', '耳に手を当て', '90〜110', '考案した', '改善トレーニング', '理想型', 'とても良い', '最高のパフォーマンス', '10〜12秒']) {
+  for (const w of ['約1分後', '正常範囲', 'Apple', 'Galaxy', 'Garmin', 'インド政府公式', '睡眠の質が上が', '免疫', '監修', '耳に手を当て', '90〜110', '考案した', '改善トレーニング', '理想型', 'とても良い', '最高のパフォーマンス', '10〜12秒', '分だけお腹', 'だれにでも起こります', '医師や知識のある指導者']) {
     assert.ok(!raw.includes(w), w);
   }
   const sleep = PAGES.find((p) => p.id === '8-2')!.blocks.find((b) => b.type === 'stages');
@@ -112,4 +112,11 @@ test('ドリルには承認した問題だけを、教科書と同じ正解と�
     assert.equal(q.reasons[q.correctIndex], right.why.ja, q.entryId);
     assert.equal(q.choices.length, block.options.length);
   }
+});
+
+test('119番の目安は、どのページでも1か所から出し、意識の異常に条件を付けない', () => {
+  for (const w of ['息切れ', '胸の痛み', '唇が青い', '返事がおかしい']) assert.ok(SAFETY.emergency.ja.some((s) => s.includes(w)), w);
+  assert.doesNotMatch(raw.replace(/"safety"[\s\S]*?"pages"/, ''), /強いときは119番|痛みは119番/);
+  const view = readFileSync('src/textbook/TextbookPreview.tsx', 'utf8');
+  assert.ok(view.indexOf('tb-stopnote') < view.indexOf('className="tb-steps"'), 'やめる目安を手順より先に出す');
 });

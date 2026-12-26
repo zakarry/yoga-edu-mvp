@@ -19,7 +19,8 @@ export type FlowStep = { kind: 'asana' | 'breath' | 'meditation'; text: Text };
 export type PracticeStep = { dir: 'ready' | 'in' | 'out' | 'hold' | 'watch'; open?: 'L' | 'R'; text: Text };
 type Base = { id: string; levels: Level[]; sources: string[] };
 export type Block = Base & (
-  | { type: 'route'; heading: Text; hint: Text; media: string; alt: Text; wide?: boolean; stops: { x: number; y: number; name: Text; text: Text }[] }
+  | { type: 'route'; heading: Text; hint: Text; media: string; alt: Text; wide?: boolean; stops: { x: number; y: number; name: Text; text: Text; media?: string }[] }
+  | { type: 'emergency'; heading: Text; text: Text }
   | { type: 'note'; heading: Text; text: Text; media?: string; alt?: Text }
   | { type: 'facts'; heading: Text; text: Text; facts: { value: Text; label: Text }[] }
   | { type: 'stages'; heading: Text; hint: Text; caption: Text; stages: { key: string; name: Text; tag: Text; text: Text }[] }
@@ -37,7 +38,10 @@ export type TextbookPage = {
 export const BOOK = data.book as Text;
 export const PAGES = data.pages as unknown as TextbookPage[];
 export const SOURCES = data.sources as Record<string, { title: string; url: string | null }>;
-export const SAFETY = data.safety as unknown as { stop: { ja: string[]; en: string[] }; then: Text; ask: Text };
+export const SAFETY = data.safety as unknown as {
+  stop: { ja: string[]; en: string[] }; emergency: { ja: string[]; en: string[] };
+  then: Text; short: Text; ask: Text; call: Text; unsure: Text; source: string;
+};
 
 /** 訳が無いところは日本語を出す（空白にしない）。 */
 export const say = (t: Text, lang: Lang): string => t[lang] ?? t.ja;
@@ -48,7 +52,7 @@ export function blocksFor(page: TextbookPage, level: Level): Block[] {
 }
 
 export function sourcesOf(page: TextbookPage, level: Level): string[] {
-  return [...new Set(blocksFor(page, level).flatMap((b) => b.sources))];
+  return [...new Set([...blocksFor(page, level).flatMap((b) => b.sources), SAFETY.source])];
 }
 
 /** 体を動かして呼吸を扱うページか。注意（やめる目安）を必ず付ける。 */
@@ -74,6 +78,7 @@ export function teacherChunks(approved: ReadonlySet<string>, lang: Lang = 'ja'):
     if (b.type === 'flow' || b.type === 'practice') b.steps.forEach((s, i) => lines.push(`${i + 1}. ${say(s.text, lang)}`));
     if (b.type === 'practice') lines.push(say(b.dose, lang), say(b.avoid, lang));
     if (b.type === 'flow' || b.type === 'practice') lines.push(SAFETY.stop[lang].join('、'), say(SAFETY.then, lang), say(SAFETY.ask, lang));
+    if (b.type === 'flow' || b.type === 'practice' || b.type === 'emergency') lines.push(`${say(SAFETY.call, lang)}：${SAFETY.emergency[lang].join('、')}`);
     out.push({ ref, assetId: page.assetId, heading: say(b.heading, lang), text: lines.join('\n'), sources: b.sources });
   }
   return out;

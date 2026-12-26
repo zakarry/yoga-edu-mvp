@@ -101,7 +101,10 @@ function Route({ block, lang }: { block: Extract<Block, { type: 'route' }>; lang
               <button type="button" aria-expanded={at === i} onClick={() => setAt(i)}>
                 <span className="tb-num">{i + 1}</span>{say(s.name, lang)}
               </button>
-              <p>{say(s.text, lang)}</p>
+              <div className="tb-stop-text">
+                <p>{say(s.text, lang)}</p>
+                {s.media && <Picture className="tb-picture" name={s.media} alt="" />}
+              </div>
             </li>
           ))}
         </ol>
@@ -263,6 +266,7 @@ function Practice({ block, lang }: { block: Extract<Block, { type: 'practice' }>
         <p>{say(block.text, lang)}</p>
       </div>
       {block.visual === 'square' && <Square at={at ?? -1} steps={block.steps} lang={lang} />}
+      <div className="tb-stopnote"><b>{say(UI.stopTitle, lang)}</b><StopSigns lang={lang} /><p><b>{say(SAFETY.short, lang)}</b></p></div>
       <ol className="tb-steps">
         {block.steps.map((s, i) => (
           <li key={i} data-on={at === i || undefined}><b data-dir={s.dir}>{dirLabel(s.dir)}</b><span>{say(s.text, lang)}</span></li>
@@ -313,6 +317,26 @@ function Check({ block, lang }: { block: Extract<Block, { type: 'check' }>; lang
   );
 }
 
+/** すぐ119番へ連絡する目安。どのページでも同じ文を出す。 */
+function Emergency({ lang }: { lang: Lang }) {
+  return (
+    <div className="tb-emergency">
+      <p><b>{say(SAFETY.call, lang)}</b></p>
+      <ul>{SAFETY.emergency[lang].map((s) => <li key={s}>{s}</li>)}</ul>
+      <p>{say(SAFETY.unsure, lang)}</p>
+    </div>
+  );
+}
+
+function StopSigns({ lang }: { lang: Lang }) {
+  return (
+    <>
+      <ul className="tb-signs">{SAFETY.stop[lang].map((s) => <li key={s}>{s}</li>)}</ul>
+      <p>{say(SAFETY.then, lang)}</p>
+    </>
+  );
+}
+
 function BlockView({ block, lang }: { block: Block; lang: Lang }) {
   const heading = block.type === 'check' ? say(UI.check, lang) : say(block.heading, lang);
   return (
@@ -329,6 +353,7 @@ function BlockView({ block, lang }: { block: Block; lang: Lang }) {
           <p>{say(block.text, lang)}</p>
         </>
       )}
+      {block.type === 'emergency' && <><p>{say(block.text, lang)}</p><Emergency lang={lang} /></>}
       {block.type === 'note' && (
         <>
           {block.media && block.alt && <Picture className="tb-picture" name={block.media} alt={say(block.alt, lang)} />}
@@ -385,9 +410,9 @@ export function TextbookPreview() {
           {needsSafety(page) && (
             <aside className="tb-safety">
               <h2>{say(UI.stopTitle, lang)}</h2>
-              <ul>{SAFETY.stop[lang].map((s) => <li key={s}>{s}</li>)}</ul>
-              <p>{say(SAFETY.then, lang)}</p>
+              <StopSigns lang={lang} />
               <p>{say(SAFETY.ask, lang)}</p>
+              {!page.blocks.some((b) => b.type === 'emergency') && <Emergency lang={lang} />}
             </aside>
           )}
           <footer className="tb-sources">
