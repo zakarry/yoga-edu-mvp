@@ -133,8 +133,7 @@
     "胸の中央を締めつけられる痛みが続く",
     "唇が青い、顔色が明らかに悪い",
     "返事がおかしい、ぐったりしている",
-    "片方の手足が急にしびれる、力が入らない",
-    "練習をやめても、しびれが続く"
+    "突然のしびれ、片方の手足に急に力が入らない"
    ],
    "en": [
     "Sudden breathlessness or trouble breathing",
@@ -142,8 +141,7 @@
     "Tight, squeezing pain in the middle of the chest that goes on",
     "Blue lips or a clearly bad colour in the face",
     "Confused answers or going limp",
-    "Sudden numbness or weakness in one arm or leg",
-    "Numbness that goes on after you stop"
+    "Sudden numbness, or sudden weakness in one arm or leg"
    ]
   },
   "call": {
