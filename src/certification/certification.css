@@ -45,3 +45,15 @@
 .ct .ct-found { margin:14px 0 0; padding:12px 14px; border-radius:10px; background:#fdece7; }
 .ct .ct-found[data-status=valid] { background:#e2f4e9; }
 .ct-found b, .ct-found span { display:block; }
+.ct [hidden] { display:none; }
+.ct-views { display:flex; flex-wrap:wrap; gap:4px 18px; margin:0 0 18px; border-bottom:1px solid #c6d2e2; }
+.ct .ct-views button { border:0; background:none; border-radius:0; padding:8px 2px; }
+.ct .ct-views [aria-current] { font-weight:700; color:#1f5fb4; box-shadow:inset 0 -3px #1f5fb4; }
+.ct .ct-price { font-size:1.05rem; }
+.ct-price b { font-size:1.8rem; color:#102542; margin-right:4px; }
+.ct-price span { display:block; font-size:.92rem; }
+.ct-table { width:100%; border-collapse:collapse; margin:14px 0 20px; }
+.ct-table th { text-align:left; font-weight:400; padding:9px 8px 9px 0; border-top:1px solid #d8e0ea; }
+.ct-table td { text-align:right; font-weight:700; padding:9px 0; border-top:1px solid #d8e0ea; font-variant-numeric:tabular-nums; }
+.ct-table small { display:block; font-weight:400; font-size:.84rem; line-height:1.5; color:#53627a; }
+.ct-table em { font-style:normal; font-weight:400; font-size:.88rem; color:#53627a; }
