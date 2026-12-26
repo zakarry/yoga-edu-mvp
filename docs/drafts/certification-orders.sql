@@ -77,6 +77,16 @@ create table public.cert_orders (
 create index cert_orders_candidate on public.cert_orders (candidate_id);
 alter table public.cert_entitlements add foreign key (order_id) references public.cert_orders (id);
 
+-- 連盟が確かめた、正会員の支払いの状況。会員サイトの一覧と照らした人が、期限つきで書く。
+-- メールアドレスが同じというだけでは書かない。会員番号・氏名・メールは置かない。
+create table public.cert_member_checks (
+  candidate_id uuid primary key references auth.users (id) on delete cascade,
+  paid_months int not null check (paid_months >= 0),
+  paid_through timestamptz not null,
+  checked_by uuid not null,
+  checked_at timestamptz not null default now()
+);
+
 -- 決済会社からの知らせ。同じ番号は1回だけ処理する。中身（氏名・カードの情報）は保存しない。
 create table public.cert_payment_events (
   id text primary key,
@@ -88,7 +98,7 @@ create table public.cert_payment_events (
 do $$
 declare t text;
 begin
-  foreach t in array array['cert_parties', 'cert_products', 'cert_prices', 'cert_settings', 'cert_orders', 'cert_payment_events'] loop
+  foreach t in array array['cert_parties', 'cert_products', 'cert_prices', 'cert_settings', 'cert_orders', 'cert_member_checks', 'cert_payment_events'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public, anon, authenticated', t);
     execute format('grant select, insert, update on public.%I to service_role', t);

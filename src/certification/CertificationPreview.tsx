@@ -4,6 +4,7 @@ import {
   issueCredential, publicResult, readQuestion, saveAnswer, startAttempt, submitAttempt, verifyCredential,
   type Attempt, type PublicQuestion, type PublicResult, type Track, type Verification,
 } from '../../supabase/functions/_shared/certification';
+import { JourneyPreview } from './JourneyPreview';
 import { OrdersPreview } from './OrdersPreview';
 import { PracticalPreview } from './PracticalPreview';
 import { DEMO_POLICIES, DEMO_QUALIFICATIONS, demoEnv, demoStore } from './demoServer';
@@ -36,19 +37,20 @@ function Verify({ check, initial }: { check: (n: string) => Promise<Verification
   );
 }
 
-const VIEWS = { exam: '試験', orders: '申込と支払い', practical: '実技と資格の状態', report: '経営の数字' } as const;
+const VIEWS = { journey: '受験者の画面', exam: '試験の決まり', orders: '申込と支払い', practical: '実技と資格の状態', report: '経営の数字' } as const;
 /** 試作の入口。検定の流れを、場面ごとに見せる。 */
 export function CertificationPreview() {
-  const [view, setView] = useState<keyof typeof VIEWS>('exam');
+  const [view, setView] = useState<keyof typeof VIEWS>('journey');
   return (
     <main className="ct">
       <p className="ct-draft">確認用の見本です。価格、問題数、合格点は設計用の仮の数字で、お金は動きません。入れた内容は、画面を閉じると消えます。</p>
       <nav className="ct-views" aria-label="見本の場面">
         {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((v) => <button key={v} type="button" aria-current={view === v ? 'page' : undefined} onClick={() => setView(v)}>{VIEWS[v]}</button>)}
       </nav>
+      <div hidden={view !== 'journey'}><JourneyPreview /></div>
       <div hidden={view !== 'exam'}><ExamPreview /></div>
       <div hidden={view !== 'practical'}><PracticalPreview /></div>
-      <div hidden={view === 'exam' || view === 'practical'}><OrdersPreview view={view === 'report' ? 'report' : 'orders'} /></div>
+      <div hidden={view !== 'orders' && view !== 'report'}><OrdersPreview view={view === 'report' ? 'report' : 'orders'} /></div>
     </main>
   );
 }
@@ -92,7 +94,7 @@ function ExamPreview() {
     for (const [i, item] of a.items.entries()) {
       const q = store.bank.find((x) => x.id === item.questionId && x.version === item.version)!;
       const right = item.order.indexOf(q.answer);
-      await saveAnswer(env, a.id, ME, i, missCritical && q.critical ? (right + 1) % item.order.length : right);
+      await saveAnswer(env, a.id, ME, i, missCritical && item.must ? (right + 1) % item.order.length : right);
     }
     setAnswered(new Set(a.items.keys()));
     await show(a, a.items.length - 1);

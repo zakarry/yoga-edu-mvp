@@ -69,8 +69,10 @@ export interface Question {
   text: string;
   choices: string[];
   answer: number;
-  /** 必須問題なら、その領域。安全の分野だけに付ける。 */
+  /** 必須にできる問題なら、その領域。安全の分野だけに付ける。必須に選ばれなければ、ふつうの問題として出す。 */
   critical: CriticalTopic | null;
+  /** 互いに答えのヒントになる問題の組。1回の試験には、同じ組から1問だけ出す。 */
+  group?: string | null;
   approved: boolean;
 }
 export type PublicQuestion = { number: number; total: number; text: string; choices: string[]; picked: number | null };
@@ -87,7 +89,7 @@ export interface Attempt {
   endsAt: number;
   submittedAt: number | null;
   /** order は、その人に見せる選択肢の並び。 */
-  items: { questionId: string; version: number; order: number[]; picked: number | null }[];
+  items: { questionId: string; version: number; order: number[]; picked: number | null; must: boolean }[];
   result: Result | null;
   /** 運営側の障害で無効にした受験。回数にも、合否にも数えない。 */
   voided: { at: number; by: string; reason: string } | null;
@@ -195,24 +197,30 @@ export async function startAttempt(env: Env, candidateId: string, track: Track):
 
   const pool = (await env.store.questions(track)).filter((q) => q.approved && q.track === track);
   const seen = new Set(past.flatMap((a) => a.items.map((i) => i.questionId)));
-  const picked: Question[] = [];
+  const picked: { q: Question; must: boolean }[] = [];
+  const groups = new Set<string>();
+  const add = (q: Question, must: boolean) => { picked.push({ q, must }); if (q.group) groups.add(q.group); };
+  const has = (q: Question) => picked.some((p) => p.q.id === q.id);
   for (const [field, count] of Object.entries(policy.blueprint)) {
     const inField = shuffled(pool.filter((q) => q.field === field), env.random);
     // 前に出た問題は、後回しにする。
     const sorted = [...inField.filter((q) => !seen.has(q.id)), ...inField.filter((q) => seen.has(q.id))];
     const must = field === policy.safety.field ? policy.criticalCount : 0;
     // 必須問題は、領域が重ならないように選ぶ。
-    const critical: Question[] = [];
-    for (const q of sorted) if (critical.length < must && q.critical && !critical.some((c) => c.critical === q.critical)) critical.push(q);
-    const rest = sorted.filter((q) => !q.critical).slice(0, count - must);
-    if (critical.length < must || critical.length + rest.length < count) fail('not_enough_questions', `承認された問題が足りません（${field}）。`);
-    picked.push(...critical, ...rest);
+    const topics = new Set<string>();
+    for (const q of sorted) if (topics.size < must && q.critical && !topics.has(q.critical) && !(q.group && groups.has(q.group))) { topics.add(q.critical); add(q, true); }
+    if (topics.size < must) fail('not_enough_questions', `承認された必須の問題が足りません（${field}）。`);
+    let left = count - must;
+    for (const q of sorted) if (left > 0 && !has(q) && !(q.group && groups.has(q.group))) { add(q, false); left -= 1; }
+    // 組の決まりで足りなくなったときは、試験を止めずに、組を気にせず補う。
+    for (const q of sorted) if (left > 0 && !has(q)) { add(q, false); left -= 1; }
+    if (left > 0) fail('not_enough_questions', `承認された問題が足りません（${field}）。`);
   }
   const startedAt = env.now();
   const attempt: Attempt = {
     id: env.newId(), candidateId, track, policyVersion: policy.version, entitlementId: right.id, revision: 1, startedAt,
     endsAt: startedAt + policy.minutes * 60_000, submittedAt: null, result: null, voided: null, history: [],
-    items: shuffled(picked, env.random).map((q) => ({ questionId: q.id, version: q.version, order: shuffled(q.choices.map((_, i) => i), env.random), picked: null })),
+    items: shuffled(picked, env.random).map(({ q, must }) => ({ questionId: q.id, version: q.version, order: shuffled(q.choices.map((_, i) => i), env.random), picked: null, must })),
   };
   if (!(await env.store.saveAttempt(attempt, null))) {
     // ほとんど同時に2回押されたとき。先に始まった方を返す。
@@ -252,7 +260,7 @@ async function grade(env: Env, a: Attempt, free: ReadonlySet<string> = new Set()
     const f = (byField[q.field] ??= { correct: 0, total: 0 });
     f.total += 1;
     if (free.has(`${q.id}@${q.version}`) || (item.picked !== null && item.order[item.picked] === q.answer)) f.correct += 1;
-    else if (q.critical) criticalOk = false;
+    else if (item.must) criticalOk = false;
   }
   const correct = Object.values(byField).reduce((n, f) => n + f.correct, 0);
   const safetyCorrect = byField[policy.safety.field]?.correct ?? 0;
@@ -319,7 +327,9 @@ export interface PublicResult {
  */
 export function publicResult(r: Result, study: Qualification['study'] = {}, passRate = 1, safetyField = '安全'): PublicResult {
   const MIN = 3;
-  const all = Object.entries(r.byField).map(([name, v]) => ({ name, ...v }));
+  // DBに入れると項目の並びが変わるので、いつも同じ順（安全を最後）にそろえる。
+  const all = Object.entries(r.byField).map(([name, v]) => ({ name, correct: v.correct, total: v.total }))
+    .sort((a, b) => Number(a.name === safetyField) - Number(b.name === safetyField) || (a.name < b.name ? -1 : 1));
   const big = all.filter((g) => g.total >= MIN);
   const small = all.filter((g) => g.total < MIN);
   const groups = small.length ? [...big, small.reduce((o, g) => ({ name: 'その他', correct: o.correct + g.correct, total: o.total + g.total }), { name: 'その他', correct: 0, total: 0 })] : big;

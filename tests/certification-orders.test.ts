@@ -230,3 +230,13 @@ test('GA4に、成績・健康・会話・注文を送るコードが無い', ()
     assert.doesNotMatch(readFileSync(f, 'utf8'), /gtag|dataLayer|measurement|cardNumber|card_number/i, f);
   }
 });
+
+test('1つの注文に2回支払われたら、受験権は1つのまま知らせる。片方を返金しても受験できる', async () => {
+  const x = setup();
+  const order = await x.buy();
+  assert.equal(await handlePaymentEvent(x.env, { ...demoEvent(order, 'paid', x.clock.t), ref: 'other' }), 'attention');
+  assert.equal(x.orders.all.get(order.id)!.attention, 'duplicate_payment');
+  assert.equal(x.certs.rights.size, 1);
+  assert.equal(await handlePaymentEvent(x.env, { ...demoEvent(order, 'refunded', x.clock.t), ref: 'other' }), 'updated');
+  assert.ok(await startAttempt(x.env, 'me', 'kentei'));
+});

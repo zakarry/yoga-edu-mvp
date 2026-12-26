@@ -1,0 +1,47 @@
+import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { handleRequest, type Caller } from '../_shared/certificationApi.ts';
+import { enabled, runtime } from '../_shared/certificationRuntime.ts';
+
+/* 検定の受付（試作。配備していない）。中身は _shared/certificationApi.ts。 */
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Client-Info, Apikey',
+};
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+
+async function caller(req: Request): Promise<Caller | null> {
+  const auth = req.headers.get('Authorization') ?? '';
+  const token = auth.match(/^Bearer\s+(\S+)$/i)?.[1];
+  if (!token) return null;
+  const client = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_ANON_KEY') ?? '', { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
+  const { data: { user }, error } = await client.auth.getUser(token);
+  if (error || !user) return null;
+  const { data: profile } = await client.from('profiles').select('is_admin').eq('id', user.id).maybeSingle();
+  let mfa = false;
+  try {
+    // 本物かどうかは、上の getUser で確かめてある。ここでは追加の認証が済んだ印だけを読む。
+    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    mfa = JSON.parse(atob(part.padEnd(Math.ceil(part.length / 4) * 4, '='))).aal === 'aal2';
+  } catch { /* 読めなければ、済んでいないとする。 */ }
+  return { id: user.id, admin: profile?.is_admin === true, mfa };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+  if (!enabled()) return json({ error: '準備中です。' }, 503);
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  try {
+    const text = await req.text();
+    if (text.length > 4000) return json({ error: '送られた内容が正しくありません。' }, 400);
+    let body: unknown;
+    try { body = JSON.parse(text); } catch { return json({ error: '送られた内容が正しくありません。' }, 400); }
+    const r = await handleRequest(runtime(), await caller(req), body);
+    return json(r.body, r.status);
+  } catch (e) {
+    // 答えや会員の番号は記録に残さない。
+    console.error('certification failed', e instanceof Error ? e.name : 'unknown');
+    return json({ error: '今は受け付けられません。少し待ってから、もう一度お試しください。' }, 500);
+  }
+});

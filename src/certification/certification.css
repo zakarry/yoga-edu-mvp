@@ -68,3 +68,10 @@
 .ct-errors input { width:20px; height:20px; flex:none; }
 .ct-improve { display:block; font-weight:700; margin-bottom:14px; }
 .ct-improve textarea { display:block; width:100%; font:inherit; font-weight:400; padding:8px 12px; border:1px solid #c6d2e2; border-radius:10px; background:#fff; color:inherit; }
+.ct .ct-demo-top { margin:0 0 16px; padding:0; border:0; }
+.ct .ct-demo [aria-pressed=true] { border:2px solid #1f5fb4; background:#eaf2fb; font-weight:700; }
+.ct-map { display:grid; grid-template-columns:repeat(auto-fill, minmax(44px, 1fr)); gap:6px; margin:6px 0 14px; }
+.ct .ct-map button { min-height:44px; padding:0; background:#fff; font-variant-numeric:tabular-nums; }
+.ct .ct-map [data-done] { background:#dbe9f9; }
+.ct .ct-map [aria-current] { border:2px solid #1f5fb4; font-weight:700; }
+@media print { .ct-draft, .ct-views, .ct-demo, .ct-noprint { display:none !important; } .ct-card { border:0; } }
