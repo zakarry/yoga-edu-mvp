@@ -66,7 +66,9 @@ async function certificateOf(s: Pick<Scope, 'store'>, c: Credential, holder: Hol
 const MEMBER: Record<string, Handler> = {
   quote: async (env, b, who) => {
     const q = await quote(env, who.id, name(b.product));
-    return { product: q.product.id, name: q.product.name, amount: q.price.amount, general: q.general, member: q.memberAllowed, memberAmount: q.memberAmount, memberReason: q.memberReason, memberMonths: q.rule > 24 ? null : q.rule, attempts: q.product.attempts, days: q.product.windowDays, terms: TERMS };
+    // 販売者と認定の主体は、表の1行を変えれば、画面と新しい注文の両方が替わる。
+    const { seller, certifier } = await env.orders.parties(q.product.track);
+    return { seller, certifier, product: q.product.id, name: q.product.name, amount: q.price.amount, general: q.general, member: q.memberAllowed, memberAmount: q.memberAmount, memberReason: q.memberReason, memberMonths: q.rule > 24 ? null : q.rule, attempts: q.product.attempts, days: q.product.windowDays, terms: TERMS };
   },
   order: async (env, b, who) => {
     // 最後の確認画面を見て「申し込む」を押した人だけ。見せた金額と違えば、申し込まずに知らせる。

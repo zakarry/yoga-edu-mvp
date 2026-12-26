@@ -24,7 +24,7 @@ async function setup() {
   const db = new PGlite();
   await db.exec(`create schema auth; create table auth.users (id uuid primary key); create role anon; create role authenticated; create role service_role bypassrls;
     grant usage on schema public to anon, authenticated, service_role; alter default privileges in schema public grant all on tables to anon, authenticated;`);
-  for (const f of ['certification.sql', 'certification-orders.sql', 'certification-practical.sql', 'certification-sale.sql', 'certification-review.sql']) await db.exec(readFileSync(`docs/drafts/${f}`, 'utf8'));
+  for (const f of ['certification.sql', 'certification-orders.sql', 'certification-practical.sql', 'certification-sale.sql', 'certification-review.sql', 'certification-parties.sql']) await db.exec(readFileSync(`docs/drafts/${f}`, 'utf8'));
   await db.exec(`
     insert into auth.users values ('${ME}'), ('${OTHER}'), ('${STAFF}');
     insert into cert_qualifications (track, name, prefix, certifier, examiner, requires, study) values
@@ -72,7 +72,7 @@ async function setup() {
 
 test('申込から合格証まで、DBを通して一通り動く', async () => {
   const x = await setup();
-  assert.deepEqual(await x.ok('quote', { product: 'kentei' }), { memberReason: 'not_member', memberMonths: 1, terms: TERMS as never, product: 'kentei', name: '呼吸検定 受験料', amount: 5500, general: 5500, member: false, memberAmount: 3300, attempts: 3, days: 90 });
+  assert.deepEqual(await x.ok('quote', { product: 'kentei' }), { seller: '販売', certifier: '認定', memberReason: 'not_member', memberMonths: 1, terms: TERMS as never, product: 'kentei', name: '呼吸検定 受験料', amount: 5500, general: 5500, member: false, memberAmount: 3300, attempts: 3, days: 90 });
   assert.equal((await x.call('start', { track: 'kentei' })).status, 400, '支払いの前');
   await x.buy();
   assert.deepEqual(await x.ok('status', { track: 'kentei' }), { left: 3, until: T0 + 90 * DAY, reason: null, open: false, passed: null, supplement: 0, name: null });
@@ -502,6 +502,31 @@ test('本番の移行には入れていない。設定の行が無ければ動�
   assert.match(runtime, /return readSetup\(/);
   const entry = readFileSync('supabase/functions/certification/index.ts', 'utf8');
   assert.ok(entry.indexOf('await tester(who.id)') > 0 && entry.indexOf('await tester(who.id)') < entry.indexOf('handleRequest(runtime'));
+});
+
+test('販売者の差し替え：1回の操作で画面と新しい注文が替わる。前の注文の販売者は変わらない', async () => {
+  const x = await setup();
+  const before = await x.buy();
+  const names = ['運営', '新しい販売者', '新しい契約者', '新しい受領者', '認定', '実施', '教材', '個人情報'];
+  const swap = (n: string[]) => x.db.query('select public.cert_switch_parties($1, $2, $3, $4, $5, $6, $7, $8)', n);
+  await assert.rejects(swap(['運営', ' ', ...names.slice(2)]), /空です/);
+  await swap(names);
+  assert.equal((await x.ok('quote', { product: 'kentei' })).seller, '新しい販売者');
+  const after = await x.buy(other);
+  const sellers = await x.db.query('select o.id, p.seller, p.payment_contractor as contractor, p.payee from cert_orders o join cert_parties p on p.id = o.parties_id');
+  assert.deepEqual(Object.fromEntries((sellers.rows as { id: string; seller: string; contractor: string; payee: string }[]).map((r) => [r.id, [r.seller, r.contractor, r.payee]])), {
+    [before]: ['販売', '契約', '受領'], [after]: ['新しい販売者', '新しい契約者', '新しい受領者'],
+  });
+  await assert.rejects(x.db.query("update cert_parties set seller = '別の名前'"), /書き換えも削除もできません/);
+  await assert.rejects(x.db.query('delete from cert_parties'), /書き換えも削除もできません/);
+  for (const role of ['anon', 'authenticated']) {
+    await x.db.exec(`set role ${role}`);
+    await assert.rejects(swap(names), /permission denied/);
+    await x.db.exec('reset role');
+  }
+  // 画面に出る販売者の名前は、サーバーから受け取る。画面のコードに団体名を直書きしない。
+  assert.match(readFileSync('src/certification/ExamJourney.tsx', 'utf8'), /販売者<\/th><td>\{quote\.seller\}/);
+  for (const f of ['ExamJourney', 'Landing', 'Kentei', 'NumberCheck', 'CertificateSheet']) assert.doesNotMatch(readFileSync(`src/certification/${f}.tsx`, 'utf8'), /全日本ヨガ連盟/, f);
 });
 
 test('元に戻すSQLは、cert_ で始まるものだけを消す', () => {

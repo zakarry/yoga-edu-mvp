@@ -10,7 +10,7 @@ import { CertificateSheet, type Certificate } from './CertificateSheet';
 
 export type Call = (action: string, body?: Record<string, unknown>) => Promise<{ status: number; body: unknown }>;
 
-type Quote = { product: string; name: string; amount: number; general: number; member: boolean; memberAmount: number | null; memberReason: string; memberMonths: number | null; attempts: number; days: number; terms: typeof TERMS };
+type Quote = { seller: string; certifier: string; product: string; name: string; amount: number; general: number; member: boolean; memberAmount: number | null; memberReason: string; memberMonths: number | null; attempts: number; days: number; terms: typeof TERMS };
 type Status = { left: number; until: number | null; reason: string | null; open: boolean; passed: string | null; supplement: number; name: string | null };
 type Paid = { id: string; name: string; amount: number; status: string; paidAt: number; refunding: boolean; canCancel: boolean };
 type Started = { attempt: string; total: number; endsAt: number; now: number; answered: number[] };
@@ -180,6 +180,7 @@ export function ExamJourney({ call, track, title, facts, afterOrder, helper }: {
           <h1>申込の最後の確認</h1>
           <table className="ct-table"><tbody>
             <tr><th scope="row">商品と回数</th><td>{quote.name}<small>{quote.days}日のあいだに{quote.attempts}回まで</small></td></tr>
+            <tr><th scope="row">販売者</th><td>{quote.seller}<small>資格の認定：{quote.certifier}</small></td></tr>
             <tr><th scope="row">お支払いの額</th><td>{yen(quote.amount)}（税込）<small>ほかにかかる費用はありません</small></td></tr>
             <tr><th scope="row">お支払いの時期と方法</th><td>申込のとき<small>クレジットカード</small></td></tr>
             <tr><th scope="row">受けられる時期</th><td>お支払いのあと、すぐ</td></tr>

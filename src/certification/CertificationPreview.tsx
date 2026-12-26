@@ -7,6 +7,7 @@ import {
 import { JourneyPreview } from './JourneyPreview';
 import { NumberCheck } from './NumberCheck';
 import { Landing } from './Landing';
+import { CERTIFIER } from './facts';
 import { OrdersPreview } from './OrdersPreview';
 import { PracticalPreview } from './PracticalPreview';
 import { RuleCompare } from './RuleCompare';
@@ -57,7 +58,7 @@ export function CertificationPreview({ textbookUrl = '?entry=textbook' }: { text
         {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((v) => <button key={v} type="button" aria-current={view === v ? 'page' : undefined} onClick={() => show(v)}>{VIEWS[v]}</button>)}
       </nav>
       {view === 'landing' && <Landing open={false} onApply={() => show('journey')} onTextbook={() => { window.open(textbookUrl, '_blank', 'noopener'); }}
-        facts={{ questions: 50, minutes: p.minutes, pass: Math.round(p.passRate * 100), safety: `10問中${p.safety.min}問以上`, attempts: 3, days: 90, general: 5500, member: 3300, dues: 1100, memberMonths: 1 }} />}
+        facts={{ body: CERTIFIER, questions: 50, minutes: p.minutes, pass: Math.round(p.passRate * 100), safety: `10問中${p.safety.min}問以上`, attempts: 3, days: 90, general: 5500, member: 3300, dues: 1100, memberMonths: 1 }} />}
       <div hidden={view !== 'journey'}><JourneyPreview world={world} /></div>
       {view === 'number' && <NumberCheck call={anyone} />}
       {view === 'staff' && <StaffPreview world={world} />}
@@ -209,7 +210,7 @@ function ExamPreview() {
             <div className="ct-certificate">
               <p>認定証（見本）</p><strong>{NAME(track)}</strong>
               <p>認定番号</p><b>{number}</b>
-              <small>全日本ヨガ連盟が認定する民間の資格です。医療資格や国家資格ではありません。</small>
+              <small>{CERTIFIER}が認定する民間の資格です。医療資格や国家資格ではありません。</small>
             </div>
           )}
           <button type="button" className="ct-link" onClick={reset}>最初に戻る</button>
