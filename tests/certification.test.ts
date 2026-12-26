@@ -28,8 +28,8 @@ async function take(env: Env, who: string, track: Track, wrong: Record<string, n
   for (const [i, item] of a.items.entries()) {
     const q = (await env.store.question(item.questionId, item.version))!;
     const right = item.order.indexOf(q.answer);
-    const bad = q.critical ? critical : (miss[q.field] ?? 0) > 0;
-    if (bad && !q.critical) miss[q.field] -= 1;
+    const bad = item.must ? critical : (miss[q.field] ?? 0) > 0;
+    if (bad && !item.must) miss[q.field] -= 1;
     await saveAnswer(env, a.id, who, i, bad ? (right + 1) % 4 : right);
   }
   return a;
@@ -180,7 +180,7 @@ test('見本の問題は足し算だけ。呼吸の試験の問題をリポジ�
 
 test('まだ本番のDBと配備には入れていない', () => {
   assert.equal(readdirSync('supabase/migrations').some((f) => readFileSync(`supabase/migrations/${f}`, 'utf8').includes('cert_attempts')), false);
-  assert.equal(readdirSync('supabase/functions').some((f) => f.startsWith('cert')), false);
+  assert.doesNotMatch(readFileSync('supabase/config.toml', 'utf8'), /certification/);
 });
 
 test('救急・中止の必須問題を間違えたら、ほかが全問正解でも不合格', async () => {
@@ -194,7 +194,7 @@ test('救急・中止の必須問題を間違えたら、ほかが全問正解�
   for (let i = 0; i < 20; i += 1) {
     const s = setup(); for (let k = 0; k < i; k += 1) s.env.random();
     const b = await startAttempt(s.env, 'me', 'kentei');
-    assert.equal(b.items.filter((x) => SMALL_QUESTIONS.find((q) => q.id === x.questionId)!.critical).length, 1);
+    assert.equal(b.items.filter((x) => x.must).length, 1);
   }
 });
 
@@ -254,7 +254,7 @@ test('仮設定の数字どおりに出題する。必須問題は領域が重�
     store.rights.set(track, { id: track, candidateId: who, track, maxAttempts: 3, expiresAt: Infinity, revokedAt: null, orderId: null });
     const a = await startAttempt(env, who, track);
     assert.equal(a.items.length, total);
-    const topics = a.items.flatMap((i) => DEMO_QUESTIONS.find((q) => q.id === i.questionId)!.critical ?? []);
+    const topics = a.items.filter((i) => i.must).flatMap((i) => DEMO_QUESTIONS.find((q) => q.id === i.questionId)!.critical ?? []);
     assert.equal(new Set(topics).size, critical);
     assert.equal(topics.length, critical);
   }
@@ -337,4 +337,35 @@ test('不合格のとき、復習する分野と教科書のページを返す�
   const p = publicResult(r, DEMO_QUALIFICATIONS.kentei.study, 0.8);
   assert.deepEqual(p.review.map((x) => x.field), ['呼吸の仕組み', '安全']);
   assert.ok(p.review.every((x) => x.pages.every((y) => y.href.startsWith('?entry=textbook#'))));
+});
+
+test('安全の問題30問で、10問の試験を3回、同じ問題を出さずに受けられる', async () => {
+  // 必須にできる問題が多くても、必須に選ばれなかったものをふつうの問題として使う。
+  const bank = ['安全'].flatMap((field) => Array.from({ length: 30 }, (_, n): Question => ({ id: `s${n}`, version: 1, track: 'kentei', field, text: `${n}`, choices: ['0', '1', '2', '3'], answer: 0, critical: n < 19 ? TOPICS[n % 5] : null, approved: true })));
+  let repeats = 0;
+  for (let k = 0; k < 40; k += 1) {
+    const x = setup({ blueprint: { 安全: 10 }, criticalCount: 3, safety: { field: '安全', min: 8 } }, bank);
+    for (let i = 0; i < k; i += 1) x.env.random();
+    x.store.rights.get('me/kentei')!.maxAttempts = 3;
+    const seen = new Set<string>();
+    for (let i = 0; i < 3; i += 1) {
+      const a = await take(x.env, 'me', 'kentei', {}, true);
+      assert.equal(new Set(a.items.map((q) => q.questionId)).size, 10);
+      for (const q of a.items) { if (seen.has(q.questionId)) repeats += 1; seen.add(q.questionId); }
+      await submitAttempt(x.env, a.id, 'me');
+    }
+  }
+  assert.ok(repeats <= 40, `重なり ${repeats} / 1200`);
+});
+
+test('答えのヒントになる組の問題は、1回の試験に1問だけ', async () => {
+  const bank = SMALL_QUESTIONS.map((q) => (/^kentei-[01]-[0-4]$/.test(q.id) ? { ...q, group: '組' } : q));
+  for (let k = 0; k < 30; k += 1) {
+    const x = setup({}, bank); for (let i = 0; i < k; i += 1) x.env.random();
+    const a = await startAttempt(x.env, 'me', 'kentei');
+    assert.ok(a.items.filter((i) => bank.find((q) => q.id === i.questionId)!.group).length <= 1);
+  }
+  // 組だけで足りなくなっても、試験は始められる。
+  const y = setup({}, SMALL_QUESTIONS.map((q) => ({ ...q, group: q.field === '分野A' ? '組' : null })));
+  assert.equal((await startAttempt(y.env, 'me', 'kentei')).items.length, 8);
 });

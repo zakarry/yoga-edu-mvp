@@ -150,6 +150,8 @@ async function apply(env: OrderEnv, event: PaymentEvent): Promise<EventOutcome> 
     return 'updated';
   }
   if (event.type === 'refunded') {
+    // 二重に払われた分だけを返したとき。もとの支払いと受験権はそのまま残す。
+    if (order.providerRef !== null && order.providerRef !== event.ref) { await save({ attention: null }); return 'updated'; }
     const refundedAmount = Math.max(order.refundedAmount, event.amount);
     if (refundedAmount < order.amount) { await save({ refundedAmount, attention: 'partial_refund' }); return 'attention'; }
     const right = await env.orders.entitlementByOrder(order.id);
@@ -160,6 +162,8 @@ async function apply(env: OrderEnv, event: PaymentEvent): Promise<EventOutcome> 
   }
   // 返金のあとから「支払い済み」が届いても、受験権は作らない。
   if (order.status === 'refunded') return 'ignored';
+  // 1つの注文に、別の取引で2回支払われた。受験権は増やさず、返金の対象として人に知らせる。
+  if (order.status === 'paid' && order.providerRef !== null && order.providerRef !== event.ref) { await save({ attention: 'duplicate_payment' }); return 'attention'; }
   const paid: Partial<Order> = { status: 'paid', paidAt: order.paidAt ?? event.at, providerRef: event.ref, fee: event.fee ?? order.fee };
   if (event.amount !== order.amount) { await save({ ...paid, attention: 'amount_mismatch' }); return 'attention'; }
   const product = (await env.orders.product(order.productId)) ?? fail('no_product', '商品の記録がありません。');

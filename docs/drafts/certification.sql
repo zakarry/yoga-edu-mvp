@@ -45,6 +45,8 @@ create table public.cert_questions (
   choices text[] not null check (cardinality(choices) between 2 and 6),
   answer int not null,
   critical text check (critical in ('stop', 'emergency', 'hold', 'scope', 'refer')),
+  -- 互いに答えのヒントになる問題の組。1回の試験には、同じ組から1問だけ出す。
+  group_name text,
   -- 誤りが見つかった時刻。以後、この版を受けた人は全員正解として数える。
   freed_at timestamptz,
   evidence text[] not null default '{}',
