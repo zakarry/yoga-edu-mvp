@@ -332,7 +332,7 @@ export function publicResult(r: Result, study: Qualification['study'] = {}, pass
   };
 }
 
-function addMonths(ms: number, months: number): number {
+export function addMonths(ms: number, months: number): number {
   const d = new Date(ms);
   const day = d.getUTCDate();
   d.setUTCDate(1);
