@@ -34,7 +34,7 @@ export type World = ReturnType<typeof demoWorld>;
 
 const sample = (n: number, a: number, b: number, over: Partial<NewQuestion> = {}, details: Record<string, unknown> = {}): NewQuestion => ({
   id: uid(900 + n), track: 'kentei', field: '見本の分野', text: `見本の問題：${a} ＋ ${b} は、いくつですか。`, choices: [a + b + 1, a + b, a + b - 1, a + b + 10].map(String), answer: 1, critical: null, group: null, materialsReady: true, evidence: ['見本の資料'],
-  details: { level: '易', lane: 'easy', kind: '公的な資料と照合', reasons: ['1つ多い。', '足し算の答え。', '1つ少ない。', '10多い。'], refs: [{ title: '見本のページ', text: `${a}に${b}を足すと、${a + b}になります。`, page: null, approved: true }], sources: [{ title: '見本の資料', url: null }], ...details }, ...over,
+  details: { level: '易', lane: 'easy', tags: ['science'], mine: null, kind: '公的な資料と照合', reasons: ['1つ多い。', '足し算の答え。', '1つ少ない。', '10多い。'], refs: [{ title: '見本のページ', text: `${a}に${b}を足すと、${a + b}になります。`, page: null, approved: true }], sources: [{ title: '見本の資料', url: null }], ...details }, ...over,
 });
 /** 承認の画面の見本。足し算だけで、本物の問題は入れない。 */
 const DEMO_REVIEW: NewQuestion[] = [

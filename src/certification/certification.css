@@ -151,6 +151,20 @@
 .qr-actions { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; position:sticky; bottom:0; background:#fff; padding:10px 0; }
 .ct .qr-actions [aria-pressed=true] { outline:3px solid #102542; outline-offset:1px; }
 .qr-nav { display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-variant-numeric:tabular-nums; }
+/* まとめて承認 */
+.qr-ways { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:8px; margin:12px 0; }
+.qr-ways button[aria-pressed=true] { background:#102542; color:#fff; border-color:#102542; }
+.qr-kind { display:inline-block; margin:0 8px 6px 0; padding:1px 10px; border-radius:6px; background:#e7edf6; color:#22375c; font-size:.88rem; }
+.qr-kind[data-tag=must] { background:#fdece7; color:#8a2c14; } .qr-kind[data-tag=changed], .qr-kind[data-tag=open] { background:#fff4d6; color:#6b4c00; } .qr-kind[data-tag=science] { background:#e2f4e9; color:#19512f; }
+.qr-bar { display:flex; flex-wrap:wrap; gap:10px; position:sticky; top:0; background:#fff; padding:10px 0; z-index:1; }
+.qr-pick, .qr-read { list-style:none; margin:0; padding:0; }
+.qr-pick li { display:flex; gap:10px; align-items:flex-start; justify-content:space-between; border-top:1px solid #d8e0ea; padding:10px 0; }
+.qr-pick label { display:flex; gap:12px; flex:1; min-width:0; } .qr-pick label span { min-width:0; overflow-wrap:anywhere; }
+.qr-pick small { display:block; font-size:.9rem; color:#3d4c66; }
+.qr-pick li > button { flex:none; }
+.qr :is(.qr-pick, .qr-agree) input { width:24px; height:24px; min-height:0; flex:none; margin:3px 0 0; }
+.qr-read > li { border-top:2px solid #c6d2e2; padding:16px 0; }
+.qr-agree { display:flex; gap:12px; align-items:flex-start; margin:16px 0; font-weight:700; }
 @media (max-width:480px) { .qr-actions { grid-template-columns:1fr 1fr; } }
 .ct .ct-tabs3 { grid-template-columns:repeat(3, 1fr); } .ct .ct-tabs3 button { padding:8px 6px; }
 .ct-task { border-top:1px solid #d8e0ea; padding:12px 0; } .ct-task p { margin:2px 0 8px; }

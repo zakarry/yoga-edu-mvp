@@ -17,7 +17,7 @@ export function toReviewItem(q: BankQuestion): ReviewItem {
   return {
     id: q.id, version: q.version, field: q.field, level: d.level ?? '', text: q.text, choices: q.choices, answer: q.answer, reasons: d.reasons ?? [],
     safety: q.field === '安全', critical: q.critical, group: q.group, refs: d.refs ?? [], figures: d.figures ?? [], sources: d.sources ?? [],
-    lane: d.lane ?? 'decide', kind: d.kind ?? '', note: d.note ?? '', before: d.before ?? null, history: q.reviews,
+    lane: d.lane ?? 'decide', tags: d.tags ?? [], mine: d.mine ?? null, kind: d.kind ?? '', note: d.note ?? '', before: d.before ?? null, history: q.reviews,
   };
 }
 
