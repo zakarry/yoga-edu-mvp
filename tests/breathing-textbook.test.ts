@@ -123,8 +123,8 @@ test('119番の目安は、どのページでも1か所から出し、意識の�
   const view = readFileSync('src/textbook/TextbookPreview.tsx', 'utf8');
   // 練習・1回の流れ・数える練習の3つとも、手順の前に出す。
   assert.ok(view.indexOf('<StopNote') < view.indexOf('className="tb-steps"'));
-  assert.match(view, /<StopNote lang=\{lang\} \/><Flow /);
-  assert.match(view, /<StopNote lang=\{lang\} \/><p>\{say\(block\.text, lang\)\}<\/p><Observe /);
+  assert.match(view, /<StopNote lang=\{lang\} brief=\{brief\} \/><Flow /);
+  assert.match(view, /<StopNote lang=\{lang\} brief=\{brief\} \/><p>\{say\(block\.text, lang\)\}<\/p><Observe /);
   assert.doesNotMatch(raw, /ページの下|bottom of this page/);
 });
 
@@ -137,7 +137,8 @@ test('確認問題の正解の位置が、1か所に偏らない', () => {
 
 test('承認ずみの11ページは、変えていない', () => {
   // 直すときは、大橋さんの承認をもらってから、この値を入れ替える。
-  assert.equal(createHash('sha256').update(approved).digest('hex'), '997d2d4553549f907356761d671206a3fae77fcea796374c154963c7c98b6a6f');
+  // 2026-12-26 23:06 に承認：共通の「すぐやめる」の文だけを変えた。11ページの本文は前と同じ。
+  assert.equal(createHash('sha256').update(approved).digest('hex'), '68c9804906e089ce526373e322578883dbf8270517677c45ca99b4b23435ad31');
 });
 
 test('追加のページは、承認ずみと番号が重ならず、承認前と分かる', () => {
@@ -160,4 +161,19 @@ test('以前の図版との食い違い：21件すべてに、直した説明と
     assert.ok(PAGES.some((p) => p.id === x.page), x.old);
     assert.ok(['replace', 'exclude', 'remove'].includes(x.way) && x.was && x.now, x.old);
   }
+});
+
+test('すぐやめる欄は、承認された文のとおり、やめる→119番→それ以外の順に出す', () => {
+  assert.deepEqual(SAFETY.then.map((t) => t.ja), [
+    'まず、練習をやめます。',
+    '119番の目安に当てはまるときは、回復を待たず、すぐに119番に連絡します。',
+    'それ以外のときは、無理に深く吸わず、自然な呼吸に戻します。症状が続くときや、体調に不安があるときは、医療機関に相談してください。',
+  ]);
+  assert.equal(SAFETY.emergency.ja.length, 6);
+  for (const p of PAGES) assert.ok(needsSafety(p), p.id);
+});
+
+test('紙袋で吐いた息を吸い直す方法は、使わないと書く', () => {
+  assert.match(added, /紙袋などを口に当て、吐いた息を吸い直す方法は使いません。周りの人にもすすめません。/);
+  assert.doesNotMatch(raw, /自分の判断で行いません/);
 });

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import './textbook.css';
 import {
-  APPROVED_PAGE_IDS, BOOK, PAGES, SAFETY, SOURCES, blocksFor, needsSafety, say, sourcesOf,
+  APPROVED_PAGE_IDS, BOOK, PAGES, SAFETY, SOURCES, blocksFor, moves, needsSafety, say, sourcesOf,
   type Block, type FlowStep, type Lang, type Level, type PracticeStep,
 } from './textbook';
 import { TextbookDrill } from './TextbookDrill';
@@ -281,7 +281,7 @@ function Observe({ lang }: { lang: Lang }) {
   );
 }
 
-function Practice({ block, lang }: { block: Extract<Block, { type: 'practice' }>; lang: Lang }) {
+function Practice({ block, lang, brief }: { block: Extract<Block, { type: 'practice' }>; lang: Lang; brief: boolean }) {
   const [at, setAt] = useState<number | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const step = at === null ? null : block.steps[at];
@@ -293,7 +293,7 @@ function Practice({ block, lang }: { block: Extract<Block, { type: 'practice' }>
         <p>{say(block.text, lang)}</p>
       </div>
       {block.visual === 'square' && <Square at={at ?? -1} steps={block.steps} lang={lang} />}
-      <StopNote lang={lang} />
+      <StopNote lang={lang} brief={brief} />
       <ol className="tb-steps">
         {block.steps.map((s, i) => (
           <li key={i} data-on={at === i || undefined}><b data-dir={s.dir}>{dirLabel(s.dir)}</b><span>{say(s.text, lang)}</span></li>
@@ -355,21 +355,25 @@ function Emergency({ lang }: { lang: Lang }) {
   );
 }
 
-function StopSigns({ lang }: { lang: Lang }) {
+/**
+ * 手順のすぐ前に出す案内。印刷でも、手順と同じページに入る。
+ * 同じページの2回目からは、同じ文を短い形で出す（119番の目安の一覧は、どのページにも1つある）。
+ */
+function StopNote({ lang, brief }: { lang: Lang; brief?: boolean }) {
+  const [stop, call, rest] = SAFETY.then.map((t) => say(t, lang));
+  const space = lang === 'en' ? ' ' : '';
   return (
-    <>
+    <div className="tb-stopnote" data-brief={brief || undefined}>
+      <b>{say(UI.stopTitle, lang)}</b>
       <ul className="tb-signs">{SAFETY.stop[lang].map((s) => <li key={s}>{s}</li>)}</ul>
-      <p>{say(SAFETY.then, lang)}</p>
-    </>
+      {brief ? <p>{stop}{space}<b>{call}</b>{space}{rest}</p> : (
+        <><p><b>{stop}</b></p><p><b>{call}</b> {say(SAFETY.short, lang)}</p><p>{rest}</p></>
+      )}
+    </div>
   );
 }
 
-/** 手順のすぐ前に出す短い案内。印刷でも、手順と同じページに入る。 */
-function StopNote({ lang }: { lang: Lang }) {
-  return <div className="tb-stopnote"><b>{say(UI.stopTitle, lang)}</b><StopSigns lang={lang} /><p><b>{say(SAFETY.short, lang)}</b></p></div>;
-}
-
-function BlockView({ block, lang }: { block: Block; lang: Lang }) {
+function BlockView({ block, lang, brief }: { block: Block; lang: Lang; brief: boolean }) {
   const heading = block.type === 'check' ? say(UI.check, lang) : say(block.heading, lang);
   return (
     <section className="tb-block" data-type={block.type} data-block={block.id} data-manager={block.levels.includes(1) ? undefined : true}>
@@ -389,12 +393,13 @@ function BlockView({ block, lang }: { block: Block; lang: Lang }) {
       {block.type === 'note' && (
         <>
           {block.media && block.alt && <Picture className="tb-picture" name={block.media} alt={say(block.alt, lang)} />}
+          {block.caption && <p className="tb-caption">{say(block.caption, lang)}</p>}
           <p>{say(block.text, lang)}</p>
         </>
       )}
-      {block.type === 'flow' && <><StopNote lang={lang} /><Flow steps={block.steps} lang={lang} /></>}
-      {block.type === 'practice' && <Practice block={block} lang={lang} />}
-      {block.type === 'observe' && <><StopNote lang={lang} /><p>{say(block.text, lang)}</p><Observe lang={lang} /></>}
+      {block.type === 'flow' && <><StopNote lang={lang} brief={brief} /><Flow steps={block.steps} lang={lang} /></>}
+      {block.type === 'practice' && <Practice block={block} lang={lang} brief={brief} />}
+      {block.type === 'observe' && <><StopNote lang={lang} brief={brief} /><p>{say(block.text, lang)}</p><Observe lang={lang} /></>}
       {block.type === 'check' && <Check block={block} lang={lang} />}
     </section>
   );
@@ -439,7 +444,7 @@ export function TextbookPreview() {
           {page.hero && page.heroAlt && <Picture name={page.hero} alt={say(page.heroAlt, lang)} />}
         </header>
         <div className="tb-body">
-          {blocksFor(page, level).map((b) => <BlockView key={b.id} block={b} lang={lang} />)}
+          {blocksFor(page, level).map((b, i, all) => <BlockView key={b.id} block={b} lang={lang} brief={all.slice(0, i).some(moves)} />)}
           {needsSafety(page) && !page.blocks.some((b) => b.type === 'emergency') && (
             <aside className="tb-safety"><Emergency lang={lang} /></aside>
           )}

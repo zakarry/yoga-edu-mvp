@@ -15,15 +15,19 @@
   },
   "IAP": {
    "title": "NHS Greater Glasgow and Clyde: Abdominal pressure, measurement of",
-   "url": "https://clinicalguidelines.scot.nhs.uk/nhsggc-guidelines/nhsggc-guidelines/intensive-and-critical-care/abdominal-pressure-measurement-of/"
+   "url": "https://www.clinicalguidelines.scot.nhs.uk/nhsggc-guidelines/nhsggc-guidelines/intensive-and-critical-care/abdominal-pressure-measurement-of/"
   },
   "BAG": {
    "title": "Callaham 1989 Hypoxic hazards of paper bag rebreathing (Ann Emerg Med)",
    "url": "https://pubmed.ncbi.nlm.nih.gov/2499228/"
   },
   "ANZ": {
-   "title": "ANZCOR Guideline 9.2.8 (2022)",
-   "url": "https://rlssq.com.au/tmp/ANZCOR-GL-9.2.8.pdf"
+   "title": "ANZCOR Guideline 9.2.8 (March 2023)",
+   "url": "https://rlssq.com.au/tmp/ANZCOR-Guideline-9-2-8.pdf"
+  },
+  "SPINE": {
+   "title": "Stokes 2011 Abdominal muscle activation increases lumbar spinal stability (model study, Clin Biomech)",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/21571410/"
   },
   "S3": {
    "title": "NHLBI The Respiratory System",
@@ -128,6 +132,10 @@
      "alt": {
       "ja": "鼻と口から、のど、喉頭、気管を通り、左右の気管支が枝分かれして肺胞へ届く絵。食道は気管の後ろにある",
       "en": "The airway from nose and mouth through throat, larynx and trachea to branching bronchi and alveoli. The oesophagus lies behind the trachea"
+     },
+     "caption": {
+      "ja": "体のしくみを分かりやすく示した模式図です。位置や大きさは簡略化しています。",
+      "en": "A simplified diagram to show how the body works. Positions and sizes are not exact."
      }
     },
     {
@@ -539,6 +547,10 @@
      "alt": {
       "ja": "脳、首と胸の太い動脈、ひじとひざに丸い印を付けた、体の絵。呼吸の調節に関わるセンサーの場所のめやす",
       "en": "A body with dots at the brain, the large arteries of the neck and chest, the elbows and the knees, roughly where sensors for breathing are"
+     },
+     "caption": {
+      "ja": "体のしくみを分かりやすく示した模式図です。位置や大きさは簡略化しています。",
+      "en": "A simplified diagram to show how the body works. Positions and sizes are not exact."
      }
     },
     {
@@ -597,8 +609,8 @@
       "en": "When you breathe too much"
      },
      "text": {
-      "ja": "必要以上に速く深く呼吸を続けると、血液の中の二酸化炭素が減りすぎて、手や口のまわりのしびれ、めまいなどが出ることがあります。よくなった印ではなく、やめる目安です。初めて、理由もなく急に呼吸が速くなったときは、「呼吸しすぎ」と自分で決めず、急いで医療機関を受診します。袋を口に当てる方法は、自分の判断で行いません。",
-      "en": "If you breathe faster and deeper than you need, carbon dioxide in the blood can fall too low. You may feel tingling in the hands or around the mouth, or dizziness. This is a sign to stop, not a sign of progress. If your breathing suddenly becomes fast for the first time with no reason, do not decide for yourself that it is overbreathing. Get medical help quickly. Do not breathe into a bag on your own judgement."
+      "ja": "必要以上に速く深く呼吸を続けると、血液の中の二酸化炭素が減りすぎて、手や口のまわりのしびれ、めまいなどが出ることがあります。よくなった印ではなく、やめる目安です。初めて、理由もなく急に呼吸が速くなったときは、「呼吸しすぎ」と自分で決めず、急いで医療機関を受診します。呼吸が急に速くなったときの応急手当として、紙袋などを口に当て、吐いた息を吸い直す方法は使いません。周りの人にもすすめません。",
+      "en": "If you breathe faster and deeper than you need, carbon dioxide in the blood can fall too low. You may feel tingling in the hands or around the mouth, or dizziness. This is a sign to stop, not a sign of progress. If your breathing suddenly becomes fast for the first time with no reason, do not decide for yourself that it is overbreathing. Get medical help quickly. As first aid for suddenly fast breathing, do not use a paper bag or anything else to breathe your own air back in. Do not suggest it to others either."
      }
     },
     {
@@ -657,8 +669,8 @@
       {
        "kind": "asana",
        "text": {
-        "ja": "その場でゆっくり足踏みを10歩。ふらつくときは座ったままで。",
-        "en": "March slowly on the spot for ten steps. Stay seated if you feel unsteady."
+        "ja": "体調がよいときに、その場でゆっくり足踏みを10歩。立つことに不安がある人は、椅子に座って行います。めまいやふらつきがあるときは、行いません。",
+        "en": "When you feel well, march slowly on the spot for ten steps. If you are not confident standing, do it sitting on a chair. Do not do it if you are dizzy or unsteady."
        }
       },
       {
@@ -1966,6 +1978,7 @@
      ],
      "sources": [
       "IAP",
+      "SPINE",
       "TX"
      ],
      "heading": {
