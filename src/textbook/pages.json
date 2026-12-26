@@ -191,8 +191,8 @@
      },
      "media": "chest-hands",
      "alt": {
-      "ja": "胸の横に手を当て、肋骨が左右に広がる様子を表した絵",
-      "en": "Hands at the sides of the chest, with the ribs widening"
+      "ja": "脚を組んで座り、両手を肋骨の横に当てている人",
+      "en": "A person sitting cross-legged with both hands on the sides of the ribs"
      }
     },
     {
@@ -1749,13 +1749,13 @@
       "en": "Tap a number to read about each place."
      },
      "alt": {
-      "ja": "横から見た頭と脳の絵",
-      "en": "The head and brain seen from the side"
+      "ja": "左を向いた横顔。緑が前頭葉、赤が扁桃体、うすい色が脳幹",
+      "en": "A head facing left. Green is the frontal lobe, red the amygdala, and pale the brainstem"
      },
      "stops": [
       {
-       "x": 57,
-       "y": 62,
+       "x": 55,
+       "y": 38,
        "name": {
         "ja": "脳幹（呼吸中枢）",
         "en": "Brainstem (respiratory centre)"
@@ -1766,8 +1766,8 @@
        }
       },
       {
-       "x": 50,
-       "y": 43,
+       "x": 44.5,
+       "y": 29,
        "name": {
         "ja": "扁桃体",
         "en": "Amygdala"
@@ -1778,8 +1778,8 @@
        }
       },
       {
-       "x": 22,
-       "y": 27,
+       "x": 36,
+       "y": 16,
        "name": {
         "ja": "前頭葉",
         "en": "Frontal lobe"
@@ -2579,11 +2579,6 @@
      "avoid": {
       "ja": "観察していて不安が強くなるとき。足の裏など、呼吸以外の感覚に注意を移します。",
       "en": "If watching makes you anxious, move your attention away from the breath, for example to the soles of your feet."
-     },
-     "media": "sunrise",
-     "alt": {
-      "ja": "朝の光の中で座る人の後ろ姿",
-      "en": "A person seated in morning light, seen from behind"
      }
     },
     {
@@ -2768,7 +2763,12 @@
       }
      ]
     }
-   ]
+   ],
+   "hero": "sunrise",
+   "heroAlt": {
+    "ja": "朝の水辺で座る人の後ろ姿",
+    "en": "A person seated by the water at sunrise, seen from behind"
+   }
   },
   {
    "id": "17-3",
