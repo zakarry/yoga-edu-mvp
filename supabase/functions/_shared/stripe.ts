@@ -40,7 +40,7 @@ export function stripeProvider(key: string, site: string, pendingMinutes: number
     },
     refund: async (order) => {
       if (!order.providerRef) throw new Error('取引の番号がありません。');
-      await post('refunds', { payment_intent: order.providerRef }, `refund-${order.id}`);
+      await post('refunds', { payment_intent: order.providerRef, 'metadata[order_id]': order.id }, `refund-${order.providerRef}`);
     },
   };
 }

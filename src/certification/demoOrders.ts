@@ -24,9 +24,11 @@ const base = (productId: string, general: number, member?: number): Price[] => [
 export const DEMO_PRICES: Price[] = [
   ...base('kentei', 5500, 3300), ...base('kentei-retake', 1100), ...base('manager', 33000, 27500), ...base('manager-retake', 3300), ...base('manager-practical', 5500),
 ];
-export const DEMO_SETTINGS: Settings = { memberMinPaidMonths: 3, pendingMinutes: 60 };
+export const DEMO_SETTINGS: Settings = { memberMinPaidMonths: 1, memberOnce: true, pendingMinutes: 60 };
+/** 割引に必要な会費の月数は、資格ごとに決める。呼吸マネージャーの1か月分は、まだ決めていない仮の数。 */
+export const DEMO_RULES: Record<string, Settings> = { kentei: DEMO_SETTINGS, manager: { ...DEMO_SETTINGS, memberMinPaidMonths: 3 } };
 const FED = '全日本ヨガ連盟（見本）';
-export const DEMO_PARTIES: Parties = { operator: FED, seller: FED, payee: FED, certifier: FED, examiner: FED, contentOwner: FED, dataController: FED };
+export const DEMO_PARTIES: Parties = { operator: FED, seller: FED, paymentContractor: FED, payee: FED, certifier: FED, examiner: FED, contentOwner: FED, dataController: FED };
 /** 見本の決済手数料。国内カードの公開料金 3.6% で計算する。 */
 export const DEMO_FEE_RATE = 0.036;
 
@@ -34,12 +36,13 @@ const DAY = 86_400_000;
 export const DEMO_MEMBERS: Record<string, { label: string; membership: (now: number) => Membership }> = {
   'demo-free': { label: '無料会員', membership: () => ({ state: 'none', paidMonths: 0, paidThrough: null }) },
   'demo-trial': { label: '正会員（まだ無料の月）', membership: () => ({ state: 'trial', paidMonths: 0, paidThrough: null }) },
-  'demo-member': { label: '正会員（会費を3か月払った）', membership: (now) => ({ state: 'active', paidMonths: 3, paidThrough: now + 20 * DAY }) },
+  'demo-member': { label: '正会員（会費を1か月分払った）', membership: (now) => ({ state: 'active', paidMonths: 1, paidThrough: now + 20 * DAY, key: 'demo-key-1' }) },
 };
 
 export interface DemoOrders extends OrderStore { all: Map<string, Order>; members: Map<string, Membership>; prices_: Price[]; events: Set<string>; refunds: string[] }
 
-export function demoOrders(certs: DemoStore, settings: Settings = DEMO_SETTINGS): DemoOrders {
+export function demoOrders(certs: DemoStore, settings?: Settings): DemoOrders {
+  const uses = new Map<string, string>();
   const all = new Map<string, Order>();
   const members = new Map<string, Membership>();
   const events = new Set<string>();
@@ -50,7 +53,7 @@ export function demoOrders(certs: DemoStore, settings: Settings = DEMO_SETTINGS)
     product: async (id) => DEMO_PRODUCTS.find((p) => p.id === id) ?? null,
     prices: async (id) => prices_.filter((p) => p.productId === id),
     parties: async () => ({ ...DEMO_PARTIES }),
-    settings: async () => settings,
+    settings: async (track) => settings ?? DEMO_RULES[track],
     membership: async (c) => members.get(c) ?? { state: 'none', paidMonths: 0, paidThrough: null },
     orders: async (c) => structuredClone([...all.values()].filter((o) => o.candidateId === c)),
     order: async (id) => structuredClone(all.get(id) ?? null),
@@ -60,6 +63,9 @@ export function demoOrders(certs: DemoStore, settings: Settings = DEMO_SETTINGS)
     addEntitlement: async (e) => { if (byOrder(e.orderId!)) return false; certs.rights.set(e.id, { ...e }); return true; },
     entitlementByOrder: async (id) => structuredClone(byOrder(id) ?? null),
     revokeEntitlement: async (id, at) => { certs.rights.get(id)!.revokedAt = at; },
+    discountUsed: async (track, key) => uses.has(`${track} ${key}`),
+    useDiscount: async (track, key, orderId) => { const k = `${track} ${key}`; if (uses.has(k) && uses.get(k) !== orderId) return false; uses.set(k, orderId); return true; },
+    releaseDiscount: async (orderId) => { for (const [k, v] of uses) if (v === orderId) uses.delete(k); },
   };
 }
 

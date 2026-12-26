@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { handleRequest, type Caller } from '../_shared/certificationApi.ts';
-import { enabled, runtime } from '../_shared/certificationRuntime.ts';
+import { enabled, keyed, runtime } from '../_shared/certificationRuntime.ts';
 
 /* 検定の受付（試作。配備していない）。中身は _shared/certificationApi.ts。 */
 
@@ -25,7 +25,9 @@ async function caller(req: Request): Promise<Caller | null> {
     const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     mfa = JSON.parse(atob(part.padEnd(Math.ceil(part.length / 4) * 4, '='))).aal === 'aal2';
   } catch { /* 読めなければ、済んでいないとする。 */ }
-  return { id: user.id, admin: profile?.is_admin === true, mfa };
+  // メールやLINEの番号そのものは渡さない。登録し直したときに、24時間の待ち時間を引き継ぐためだけに使う。
+  const logins = [user.email?.trim().toLowerCase(), ...(user.identities ?? []).map((i) => `${i.provider}:${i.id}`)].filter((x): x is string => !!x);
+  return { id: user.id, admin: profile?.is_admin === true, mfa, keys: await Promise.all(logins.map((x) => keyed('login', x))) };
 }
 
 Deno.serve(async (req) => {
@@ -34,7 +36,8 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   try {
     const text = await req.text();
-    if (text.length > 4000) return json({ error: '送られた内容が正しくありません。' }, 400);
+    // 問題の登録だけは長くなる。
+    if (text.length > 24_000) return json({ error: '送られた内容が正しくありません。' }, 400);
     let body: unknown;
     try { body = JSON.parse(text); } catch { return json({ error: '送られた内容が正しくありません。' }, 400); }
     const r = await handleRequest(runtime(), await caller(req), body);

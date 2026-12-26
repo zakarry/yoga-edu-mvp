@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHmac } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
-import { handleRequest, handleWebhook, type Caller, type Deps } from '../supabase/functions/_shared/certificationApi';
-import { certificationStore, orderStore, type Query, type Row } from '../supabase/functions/_shared/certificationSql';
+import { beforeAccountDelete, handleRequest, handleWebhook, type Caller, type Deps } from '../supabase/functions/_shared/certificationApi';
+import { certificationStore, deskStore, orderStore, type Query, type Row } from '../supabase/functions/_shared/certificationSql';
+import { TERMS } from '../supabase/functions/_shared/certificationTerms';
 import { isTestKey, stripeProvider, toPaymentEvent, verifySignature } from '../supabase/functions/_shared/stripe';
 import type { PaymentEvent } from '../supabase/functions/_shared/orders';
 
@@ -22,37 +23,39 @@ async function setup() {
   const db = new PGlite();
   await db.exec(`create schema auth; create table auth.users (id uuid primary key); create role anon; create role authenticated; create role service_role bypassrls;
     grant usage on schema public to anon, authenticated, service_role; alter default privileges in schema public grant all on tables to anon, authenticated;`);
-  for (const f of ['certification.sql', 'certification-orders.sql', 'certification-practical.sql']) await db.exec(readFileSync(`docs/drafts/${f}`, 'utf8'));
+  for (const f of ['certification.sql', 'certification-orders.sql', 'certification-practical.sql', 'certification-sale.sql']) await db.exec(readFileSync(`docs/drafts/${f}`, 'utf8'));
   await db.exec(`
     insert into auth.users values ('${ME}'), ('${OTHER}'), ('${STAFF}');
     insert into cert_qualifications (track, name, prefix, certifier, examiner, requires, study) values
       ('kentei', '呼吸検定', 'BK', '連盟', '連盟', '{}', '{"安全":[{"label":"図版6-13","href":"#6-13"}]}'), ('manager', '呼吸マネージャー', 'BM', '連盟', '連盟', '{kentei}', '{}');
     insert into cert_policies (track, version, status, minutes, blueprint, pass_rate, safety_field, safety_min, critical_count, needs_review, retake_after_hours, approved_by, approved_at) values
       ('kentei', 'v1', 'approved', 45, '{"しくみ":5,"安全":3}', 0.8, '安全', 2, 1, false, 24, '${STAFF}', now());
-    insert into cert_parties values ('${uuid(2, 1)}', '運営', '販売', '受領', '認定', '実施', '教材', '個人情報', now());
+    insert into cert_parties values ('${uuid(2, 1)}', '運営', '販売', '受領', '認定', '実施', '教材', '個人情報', now(), '契約');
     insert into cert_products values ('kentei', 'exam', 'kentei', '呼吸検定 受験料', 3, 90, '${uuid(2, 1)}'), ('kentei-retake', 'retake', 'kentei', '追加の再受験', 1, 30, '${uuid(2, 1)}'), ('manager', 'exam', 'manager', '呼吸マネージャー 受験料', 3, 180, '${uuid(2, 1)}');
     insert into cert_prices (id, product_id, audience, kind, amount, starts_at, status, approved_by, approved_at) values
       ('${uuid(3, 1)}', 'kentei', 'general', 'base', 5500, '2020-01-01', 'approved', '${STAFF}', now()), ('${uuid(3, 2)}', 'kentei', 'member', 'base', 3300, '2020-01-01', 'approved', '${STAFF}', now()),
       ('${uuid(3, 3)}', 'kentei-retake', 'general', 'base', 1100, '2020-01-01', 'approved', '${STAFF}', now()), ('${uuid(3, 4)}', 'manager', 'general', 'base', 33000, '2020-01-01', 'approved', '${STAFF}', now());
-    insert into cert_settings default values;`);
+    insert into cert_settings default values;
+    insert into cert_member_rules (track, starts_at, min_paid_months) values ('kentei', '2020-01-01', 1);`);
   for (let n = 0; n < 24; n += 1) {
-    await db.query(`insert into cert_questions (id, version, track, field, body, choices, answer, critical, evidence, approved_by, approved_at) values ($1, 1, 'kentei', $2, $3, '{正しい,ちがう1,ちがう2,ちがう3}', 0, $4, '{見本}', $5, now())`,
+    await db.query(`insert into cert_questions (id, version, track, field, body, choices, answer, critical, evidence, materials_ready, approved_by, approved_at) values ($1, 1, 'kentei', $2, $3, '{正しい,ちがう1,ちがう2,ちがう3}', 0, $4, '{見本}', true, $5, now())`,
       [uuid(4, n), n < 15 ? 'しくみ' : '安全', `見本${n}`, n >= 15 ? ['stop', 'emergency', 'hold'][n % 3] : null, STAFF]);
   }
   const clock = { t: T0 };
   let n = 0; let seed = 11;
-  const checkouts: string[] = []; const refunds: string[] = [];
+  const checkouts: string[] = []; const refunds: string[] = []; const refs: (string | null)[] = [];
   const deps: Deps = {
     locked: (who, work) => db.transaction(async (tx) => {
       await tx.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [who]);
       const q: Query = async (text, params) => (await tx.query<Row>(text, params)).rows;
-      return work({ store: certificationStore(q), orders: orderStore(q), attention: () => q('select id, attention from cert_orders where attention is not null') });
+      return work({ store: certificationStore(q), orders: orderStore(q), desk: deskStore(q) });
     }) as never,
-    pay: { checkout: async (o) => { checkouts.push(o.id); return { url: `https://checkout.stripe.com/${o.id}` }; }, refund: async (o) => { refunds.push(o.id); } },
+    pay: { checkout: async (o) => { checkouts.push(o.id); return { url: `https://checkout.stripe.com/${o.id}` }; }, refund: async (o) => { refunds.push(o.id); refs.push(o.providerRef); } },
+    hash: async (kind, text) => createHash('sha256').update(`${kind} ${text}`).digest('hex'),
     now: () => clock.t, newId: () => uuid(9, ++n),
     random: () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; },
   };
-  const call = async (action: string, body: Record<string, unknown> = {}, who: Caller | null = me) => handleRequest(deps, who, { action, ...body });
+  const call = async (action: string, body: Record<string, unknown> = {}, who: Caller | null = me) => handleRequest(deps, who, { action, ...(action === 'order' || action === 'start' ? { terms: TERMS.version } : {}), ...body });
   const ok = async (action: string, body: Record<string, unknown> = {}, who: Caller | null = me) => { const r = await call(action, body, who); assert.equal(r.status, 200, `${action} ${JSON.stringify(r.body)}`); return r.body as Record<string, never>; };
   let ev = 0;
   const event = (orderId: string, type: PaymentEvent['type'] = 'paid', over: Partial<PaymentEvent> = {}): PaymentEvent => ({ id: `evt_${++ev}`, type, orderId, ref: `pi_${orderId}`, amount: 5500, at: clock.t, ...over });
@@ -63,25 +66,28 @@ async function setup() {
     const items = (await db.query<{ items: { order: number[] }[] }>('select items from cert_attempts where id = $1', [attempt])).rows[0].items;
     for (const [i, x] of items.entries()) await ok('answer', { attempt, index: i, choice: x.order.indexOf(right ? 0 : 1) });
   };
-  return { db, deps, clock, call, ok, event, buy, count, answerAll, checkouts, refunds };
+  return { db, deps, clock, call, ok, event, buy, count, answerAll, checkouts, refunds, refs };
 }
 
 test('申込から合格証まで、DBを通して一通り動く', async () => {
   const x = await setup();
-  assert.deepEqual(await x.ok('quote', { product: 'kentei' }), { product: 'kentei', name: '呼吸検定 受験料', amount: 5500, general: 5500, member: false, memberAmount: 3300, attempts: 3, days: 90 });
+  assert.deepEqual(await x.ok('quote', { product: 'kentei' }), { memberReason: 'not_member', memberMonths: 1, terms: TERMS as never, product: 'kentei', name: '呼吸検定 受験料', amount: 5500, general: 5500, member: false, memberAmount: 3300, attempts: 3, days: 90 });
   assert.equal((await x.call('start', { track: 'kentei' })).status, 400, '支払いの前');
   await x.buy();
-  assert.deepEqual(await x.ok('status', { track: 'kentei' }), { left: 3, until: T0 + 90 * DAY, reason: null, open: false, passed: null });
+  assert.deepEqual(await x.ok('status', { track: 'kentei' }), { left: 3, until: T0 + 90 * DAY, reason: null, open: false, passed: null, supplement: 0, name: null });
   const a = await x.ok('start', { track: 'kentei' });
   assert.deepEqual([a.total, a.endsAt, a.answered], [8, T0 + 45 * 60_000, []]);
   await x.answerAll(a.attempt);
   assert.equal((await x.ok('start', { track: 'kentei' })).attempt, a.attempt, '開き直すと続き');
   const r = await x.ok('submit', { attempt: a.attempt });
   assert.deepEqual([r.passed, r.correct, r.total], [true, 8, 8]);
+  assert.equal((await x.call('certificate', { attempt: a.attempt })).status, 400, '氏名の登録が先');
+  await x.ok('name', { name: '見本　花子' });
   const c = await x.ok('certificate', { attempt: a.attempt });
+  assert.deepEqual([c.holder, c.qualification, c.certifier], ['見本 花子', '呼吸検定', '連盟']);
   assert.equal((await x.ok('certificate', { attempt: a.attempt })).number, c.number);
   const v = await x.ok('verify', { number: c.number }, null);
-  assert.deepEqual(v, { status: 'valid', track: 'kentei', issuedOn: '2027-04-01', expiresOn: null, name: '呼吸検定' });
+  assert.deepEqual(v, { status: 'valid', number: c.number, track: 'kentei', issuedOn: '2027-04-01', expiresOn: null, name: '呼吸検定', certifier: '連盟' });
   assert.equal((await x.ok('status', { track: 'kentei' })).passed, a.attempt);
   await x.db.close();
 });
@@ -113,8 +119,8 @@ test('他人の受験には触れない。画面から会員の番号を送っ�
 
 test('ログインしていない人、運営でない人、追加の認証が済んでいない人を断る', async () => {
   const x = await setup();
-  for (const action of ['quote', 'order', 'status', 'start', 'question', 'answer', 'submit', 'certificate', 'staff.refund']) assert.equal((await x.call(action, {}, null)).status, 401, action);
-  for (const action of ['staff.attention', 'staff.refund', 'staff.void', 'staff.regrade']) {
+  for (const action of ['quote', 'order', 'status', 'start', 'question', 'answer', 'submit', 'certificate', 'staff.refund', 'cancel', 'name', 'orders', 'member.ask', 'supplement', 'certificate.hide', 'staff.questions']) assert.equal((await x.call(action, {}, null)).status, 401, action);
+  for (const action of ['staff.attention', 'staff.refund', 'staff.void', 'staff.regrade', 'staff.questions', 'staff.review', 'staff.addQuestion', 'staff.members', 'staff.member', 'staff.refundDuplicate', 'staff.settle', 'staff.rename', 'staff.attempts']) {
     assert.equal((await x.call(action, {}, me)).status, 403, action);
     assert.equal((await x.call(action, {}, { ...staff, mfa: false })).status, 403, action);
   }
@@ -124,7 +130,7 @@ test('ログインしていない人、運営でない人、追加の認証が�
 
 test('おかしな内容は、DBに届く前に断る', async () => {
   const x = await setup();
-  for (const b of [{ action: 'start', track: "kentei'; drop table cert_orders;--" }, { action: 'question', attempt: 'x', index: 0 }, { action: 'question', attempt: uuid(9, 1), index: -1 }, { action: 'answer', attempt: uuid(9, 1), index: 0, choice: 1.5 }, { action: 'verify', number: 'B'.repeat(99) }, null, [], 'x']) {
+  for (const b of [{ action: 'start', track: "kentei'; drop table cert_orders;--" }, { action: 'question', attempt: 'x', index: 0 }, { action: 'question', attempt: uuid(9, 1), index: -1 }, { action: 'answer', attempt: uuid(9, 1), index: 0, choice: 1.5 }, { action: 'verify', number: 'B'.repeat(99) }, { action: 'name', name: '<b>x</b>' }, { action: 'name', name: '\n' }, { action: 'name', name: '12' }, { action: 'member.ask', memberNo: "1' or" }, null, [], 'x']) {
     const r = await handleRequest(x.deps, me, b);
     assert.equal(r.status, 400, JSON.stringify(b));
   }
@@ -136,9 +142,9 @@ test('画面が見せた金額と違えば、申し込まない。会員の割�
   const x = await setup();
   assert.deepEqual(await x.ok('order', { product: 'kentei', shownAmount: 1 }), { changed: true, amount: 5500 });
   assert.equal(await x.count('cert_orders'), 0);
-  await x.db.query(`insert into cert_member_checks (candidate_id, paid_months, paid_through, checked_by) values ($1, 2, to_timestamp($2::float8 / 1000), $3)`, [ME, T0 + 20 * DAY, STAFF]);
-  assert.equal((await x.ok('quote', { product: 'kentei' })).amount, 5500, '2か月では、まだ');
-  await x.db.query('update cert_member_checks set paid_months = 3');
+  await x.db.query(`insert into cert_member_checks (candidate_id, paid_months, paid_through, checked_by) values ($1, 0, to_timestamp($2::float8 / 1000), $3)`, [ME, T0 + 20 * DAY, STAFF]);
+  assert.equal((await x.ok('quote', { product: 'kentei' })).amount, 5500, '無料の月だけでは、まだ');
+  await x.db.query('update cert_member_checks set paid_months = 1');
   assert.equal((await x.ok('quote', { product: 'kentei' })).amount, 3300);
   x.clock.t += 20 * DAY;
   assert.equal((await x.ok('quote', { product: 'kentei' })).amount, 5500, '期限のあと');
@@ -202,6 +208,205 @@ test('返金・障害の取り消し・採点のし直しは、運営の窓口�
   await x.db.close();
 });
 
+test('試験を始める前は、本人が取り消せて全額が戻る。始めたあとは取り消せない', async () => {
+  const x = await setup();
+  assert.equal((await x.call('order', { product: 'kentei', shownAmount: 5500, terms: 'old' })).status, 409, '条件を見ていない');
+  const order = await x.buy();
+  assert.equal((await x.call('start', { track: 'kentei', terms: undefined })).status, 409, '始める前の確認が無い');
+  assert.equal(await x.count('cert_attempts'), 0, '説明を見ただけでは、始まらない');
+  assert.equal((await x.call('cancel', { order }, other)).status, 400, '他人の注文');
+  assert.equal((await x.ok('orders')).orders[0].canCancel, true);
+  assert.deepEqual(await x.ok('cancel', { order }), { amount: 5500 });
+  await x.ok('cancel', { order });
+  assert.deepEqual(x.refunds, [order], '2回押しても、頼むのは1回');
+  assert.equal((await x.call('start', { track: 'kentei' })).status, 400, '返金の手続き中は始められない');
+  await handleWebhook(x.deps, x.event(order, 'refunded'));
+  assert.deepEqual([(await x.ok('orders')).orders[0].status, (await x.ok('staff.attention', {}, staff)).orders], ['refunded', []]);
+  const again = await x.buy();
+  await x.ok('start', { track: 'kentei' });
+  const late = await x.call('cancel', { order: again });
+  assert.deepEqual([late.status, (late.body as { code: string }).code], [400, 'already_started']);
+  await x.db.close();
+});
+
+test('正会員の割引：連盟が会員番号を確かめ、同じ検定では1人1回。登録し直しても使えない', async () => {
+  const x = await setup();
+  await x.ok('member.ask', { memberNo: 'zy-001' });
+  const { requests } = await x.ok('staff.members', {}, staff) as unknown as { requests: { candidate: string; memberNo: string }[] };
+  assert.deepEqual([requests[0].candidate, requests[0].memberNo], [ME, 'ZY-001']);
+  assert.equal((await x.call('staff.member', { candidate: ME, ok: true, paidMonths: 1, days: 400 }, staff)).status, 400, '長すぎる期限');
+  await x.ok('staff.member', { candidate: ME, ok: true, paidMonths: 1, days: 31 }, staff);
+  assert.equal(await x.count('cert_member_requests'), 0, '会員番号の行は消える');
+  assert.ok(!JSON.stringify((await x.db.query('select * from cert_member_checks')).rows).includes('ZY-001'));
+  const order = await x.buy(me, 3300);
+  assert.deepEqual([(await x.ok('quote', { product: 'kentei' })).memberReason, (await x.ok('quote', { product: 'kentei' })).amount], ['used', 5500]);
+  await x.ok('cancel', { order });
+  await handleWebhook(x.deps, x.event(order, 'refunded', { amount: 3300 }));
+  assert.equal((await x.ok('quote', { product: 'kentei' })).amount, 3300, '受験せずに返金したら、もう一度使える');
+  await x.buy(me, 3300);
+  // 別の登録で、同じ会員番号を使う。
+  await x.ok('member.ask', { memberNo: 'ZY-001' }, other);
+  assert.equal((await x.call('staff.member', { candidate: OTHER, ok: true, paidMonths: 5, days: 31 }, staff)).status, 400, '同じ番号が、別の登録にある');
+  // 登録を消して入り直しても、割引を使った記録は残る。
+  await x.db.query('delete from auth.users where id = $1', [ME]);
+  await x.ok('staff.member', { candidate: OTHER, ok: true, paidMonths: 5, days: 31 }, staff);
+  assert.deepEqual([(await x.ok('quote', { product: 'kentei' }, other)).memberReason, (await x.ok('quote', { product: 'kentei' }, other)).amount], ['used', 5500]);
+  await x.db.close();
+});
+
+test('割引に必要な月数は、資格ごとに、あとから変えられる。注文には、そのときの条件が残る', async () => {
+  const x = await setup();
+  await x.db.query(`insert into cert_member_checks (candidate_id, paid_months, paid_through, member_key, checked_by) values ($1, 2, to_timestamp($2::float8 / 1000), $3, $4)`, [ME, T0 + 20 * DAY, 'a'.repeat(64), STAFF]);
+  assert.equal((await x.ok('quote', { product: 'kentei' })).memberMonths, 1);
+  assert.equal((await x.ok('quote', { product: 'manager' })).memberMonths, null, '決めていない資格では、割引を出さない');
+  await x.db.exec("insert into cert_member_rules (track, starts_at, min_paid_months) values ('kentei', now() - interval '1 minute', 3)");
+  assert.deepEqual([(await x.ok('quote', { product: 'kentei' })).amount, (await x.ok('quote', { product: 'kentei' })).memberMonths], [5500, 3]);
+  await x.db.exec("insert into cert_member_rules (track, starts_at, min_paid_months) values ('kentei', now(), 2)");
+  await x.buy(me, 3300);
+  assert.deepEqual((await x.db.query('select member_rule, terms_version, audience from cert_orders')).rows, [{ member_rule: 2, terms_version: TERMS.version, audience: 'member' }]);
+  await x.db.close();
+});
+
+test('二重の支払いは、重なった分だけを返す。もとの受験権は残る', async () => {
+  const x = await setup();
+  const order = await x.buy();
+  await handleWebhook(x.deps, x.event(order, 'paid', { ref: 'pi_second' }));
+  assert.equal((await x.ok('staff.attention', {}, staff)).orders[0].attention, 'duplicate_payment');
+  assert.equal((await x.call('staff.settle', { order, reason: '確認' }, staff)).status, 400, '返金の前に、一覧から外せない');
+  await x.ok('staff.refundDuplicate', { order }, staff);
+  assert.deepEqual(x.refs, ['pi_second']);
+  await handleWebhook(x.deps, x.event(order, 'refunded', { ref: 'pi_second' }));
+  assert.deepEqual([(await x.ok('staff.attention', {}, staff)).orders, (await x.ok('status', { track: 'kentei' })).left], [[], 3]);
+  await x.db.close();
+});
+
+test('障害の取り消しで回数が戻り、期限が近くても14日は受けられる', async () => {
+  const x = await setup();
+  const order = await x.buy();
+  x.clock.t += 89 * DAY;
+  const a = await x.ok('start', { track: 'kentei' });
+  const { attempts } = await x.ok('staff.attempts', { order }, staff) as unknown as { attempts: Record<string, unknown>[] };
+  assert.deepEqual([attempts.length, attempts[0].id, Object.keys(attempts[0]).includes('items')], [1, a.attempt, false]);
+  await x.ok('staff.void', { attempt: a.attempt, reason: 'サーバーの障害' }, staff);
+  const s = await x.ok('status', { track: 'kentei' });
+  assert.deepEqual([s.left, s.until], [3, x.clock.t + 14 * DAY]);
+  assert.equal((await x.ok('orders')).orders[0].canCancel, true, '障害で無効にした受験は、開始に数えない');
+  await x.db.close();
+});
+
+test('必須の問題に誤りが見つかったら、点は付けるが、別の問題で確かめるまで合格証を出さない', async () => {
+  const x = await setup();
+  for (let n = 30; n < 42; n += 1) await x.db.query(`insert into cert_questions (id, version, track, field, body, choices, answer, critical, evidence, materials_ready, approved_by, approved_at) values ($1, 1, 'kentei', '安全', 'x', '{正しい,ちがう1,ちがう2,ちがう3}', 0, $2, '{見本}', true, $3, now())`, [uuid(4, n), ['stop', 'emergency', 'hold'][n % 3], STAFF]);
+  await x.buy(); await x.ok('name', { name: '見本 花子' });
+  const a = await x.ok('start', { track: 'kentei' });
+  await x.answerAll(a.attempt);
+  assert.equal((await x.ok('submit', { attempt: a.attempt })).passed, true);
+  const items = (await x.db.query<{ items: { questionId: string; must: boolean }[] }>('select items from cert_attempts')).rows[0].items;
+  const bad = items.find((i) => i.must)!.questionId;
+  await x.ok('staff.regrade', { question: bad, version: 1, reason: '正答の誤り' }, staff);
+  assert.deepEqual([(await x.ok('submit', { attempt: a.attempt })).passed, (await x.ok('status', { track: 'kentei' })).supplement], [true, 1]);
+  assert.equal(((await x.call('certificate', { attempt: a.attempt })).body as { code: string }).code, 'needs_supplement');
+  const topic = (await x.db.query<{ critical: string }>('select critical from cert_questions where id = $1', [bad])).rows[0].critical;
+  const pick = async (right: boolean) => {
+    const s = await x.ok('supplement', { attempt: a.attempt }) as unknown as { left: number; question: { choices: string[] } };
+    const row = (await x.db.query<{ supplement: { questionId: string }[] }>('select supplement from cert_attempts')).rows[0].supplement.at(-1)!;
+    assert.equal((await x.db.query<{ critical: string }>('select critical from cert_questions where id = $1', [row.questionId])).rows[0].critical, topic, '同じ領域');
+    assert.ok(!items.some((i) => i.questionId === row.questionId), '前に出た問題は使わない');
+    return x.ok('supplement.answer', { attempt: a.attempt, choice: s.question.choices.findIndex((c) => (c === '正しい') === right) });
+  };
+  assert.deepEqual(await pick(false), { right: false, left: 1 });
+  assert.equal((await x.call('certificate', { attempt: a.attempt })).status, 400);
+  assert.deepEqual(await pick(true), { right: true, left: 0 });
+  assert.ok((await x.ok('certificate', { attempt: a.attempt })).number);
+  await x.db.close();
+});
+
+test('合格証を出したあとで問題の誤りが見つかっても、合格と合格証はそのまま', async () => {
+  const x = await setup();
+  await x.buy(); await x.ok('name', { name: '見本 花子' });
+  const a = await x.ok('start', { track: 'kentei' });
+  await x.answerAll(a.attempt); await x.ok('submit', { attempt: a.attempt });
+  const c = await x.ok('certificate', { attempt: a.attempt });
+  const bad = (await x.db.query<{ items: { questionId: string; must: boolean }[] }>('select items from cert_attempts')).rows[0].items.find((i) => i.must)!.questionId;
+  await x.ok('staff.regrade', { question: bad, version: 1, reason: '正答の誤り' }, staff);
+  assert.equal((await x.ok('certificate', { attempt: a.attempt })).number, c.number);
+  assert.equal((await x.ok('verify', { number: c.number }, null)).status, 'valid');
+  await x.db.close();
+});
+
+test('登録を消しても合格の記録は残り、番号とコードで出し直せる。照会を止めること、氏名を消すこともできる', async () => {
+  const x = await setup();
+  await x.buy(); await x.ok('name', { name: '見本 花子' });
+  const a = await x.ok('start', { track: 'kentei' });
+  await x.answerAll(a.attempt); await x.ok('submit', { attempt: a.attempt });
+  const c = await x.ok('certificate', { attempt: a.attempt });
+  assert.match(c.code, /^([2-9A-HJ-NP-Z]{4}-){3}[2-9A-HJ-NP-Z]{4}$/);
+  assert.equal((await x.ok('certificate', { attempt: a.attempt })).code, undefined, 'コードは1回だけ見せる');
+  assert.ok(!JSON.stringify((await x.db.query('select * from cert_credential_holders')).rows).includes(c.code), 'コードそのものは残さない');
+  assert.equal((await x.call('name', { name: '別の 名前' })).status, 400, '出したあとは、自分では変えられない');
+  assert.equal((await x.call('certificate.hide', { number: c.number, on: true }, other)).status, 400);
+  await x.db.query('delete from auth.users where id = $1', [ME]);
+  assert.equal(await x.count('cert_attempts'), 0, '受験の答えと点数は消える');
+  assert.deepEqual((await x.db.query('select candidate_id, attempt_id from cert_credentials')).rows, [{ candidate_id: null, attempt_id: null }]);
+  const v = await x.ok('verify', { number: c.number }, null);
+  assert.equal(v.status, 'valid');
+  assert.ok(!JSON.stringify(v).includes('花子'), '照会に氏名は出さない');
+  assert.equal((await x.ok('recover', { number: c.number, code: c.code }, null)).holder, '見本 花子');
+  assert.equal((await x.ok('recover', { number: c.number, code: c.code, hide: true }, null)).hidden, true);
+  assert.deepEqual(await x.ok('verify', { number: c.number }, null), { status: 'not_found' }, '止めた番号は、無い番号と同じ答え');
+  assert.equal((await x.ok('recover', { number: c.number, code: c.code, hide: false, forgetName: true }, null)).holder, null);
+  assert.equal((await x.ok('verify', { number: c.number }, null)).status, 'valid');
+  for (let i = 0; i < 5; i += 1) assert.equal((await x.call('recover', { number: c.number, code: '2222-2222-2222-2222' }, null)).status, 400);
+  assert.equal((await x.call('recover', { number: c.number, code: c.code }, null)).status, 400, '5回違うと、正しくても1日待つ');
+  x.clock.t += DAY;
+  assert.equal((await x.call('recover', { number: c.number, code: c.code }, null)).status, 200);
+  await x.db.close();
+});
+
+test('登録を消して入り直しても、24時間の待ち時間は残る。終わった記録は消える', async () => {
+  const x = await setup();
+  const key = 'b'.repeat(64);
+  await x.buy();
+  const a = await x.ok('start', { track: 'kentei' });
+  await x.ok('submit', { attempt: a.attempt });
+  await beforeAccountDelete(x.deps, { ...me, keys: [key] });
+  await x.db.query('delete from auth.users where id = $1', [ME]);
+  const again: Caller = { ...other, keys: [key] };
+  await x.buy(again);
+  const soon = await x.call('start', { track: 'kentei' }, again);
+  assert.deepEqual([soon.status, (soon.body as { code: string }).code], [409, 'too_soon']);
+  x.clock.t += DAY;
+  await x.ok('start', { track: 'kentei' }, again);
+  await beforeAccountDelete(x.deps, { ...staff, keys: [] });
+  assert.equal(await x.count('cert_cooldowns'), 0);
+  await x.db.close();
+});
+
+test('問題の登録と承認：登録しただけでは出ない。直したら、もう一度承認がいる。承認ずみの文は書き換えられない', async () => {
+  const x = await setup();
+  const item = { id: uuid(4, 90), track: 'kentei', field: 'しくみ', text: '見本の新しい問題', choices: ['あ', 'い', 'う', 'え'], answer: 0, critical: null, group: null, evidence: ['見本の資料'], materialsReady: true, details: { note: 'x' } };
+  assert.deepEqual(await x.ok('staff.addQuestion', { item }, staff), { version: 1 });
+  const pool = async () => (await certificationStore(async (t, p) => (await x.db.query<Row>(t, p)).rows).questions('kentei')).filter((q) => q.id === item.id).map((q) => q.version);
+  assert.deepEqual(await pool(), []);
+  assert.equal((await x.call('staff.review', { question: item.id, version: 1, decision: 'revise' }, staff)).status, 400, '直してほしいことが無い');
+  await x.ok('staff.review', { question: item.id, version: 1, decision: 'revise', comment: '「い」がまぎらわしい' }, staff);
+  assert.deepEqual(await x.ok('staff.addQuestion', { item: { ...item, choices: ['あ', '別の選択肢', 'う', 'え'] } }, staff), { version: 2 });
+  assert.equal((await x.call('staff.review', { question: item.id, version: 1, decision: 'approve' }, staff)).status, 400 + 9, '古い版は承認できない');
+  await x.ok('staff.review', { question: item.id, version: 2, decision: 'approve' }, staff);
+  assert.deepEqual(await pool(), [2]);
+  await assert.rejects(x.db.query("update cert_questions set body = '書き換え' where id = $1 and version = 2", [item.id]), /書き換えられません/);
+  const q = (await x.ok('staff.questions', { track: 'kentei' }, staff) as unknown as { questions: { id: string; version: number; reviews: { decision: string }[] }[] }).questions.find((y) => y.id === item.id)!;
+  assert.deepEqual([q.version, q.reviews.map((r) => r.decision)], [2, ['revise', 'approve']]);
+  await x.ok('staff.review', { question: item.id, version: 2, decision: 'hold' }, staff);
+  assert.deepEqual(await pool(), [], '承認のあとで止められる');
+  await x.ok('staff.addQuestion', { item: { ...item, id: uuid(4, 91), evidence: [] } }, staff);
+  assert.equal((await x.call('staff.review', { question: uuid(4, 91), version: 1, decision: 'approve' }, staff)).status, 409, '根拠が無い');
+  await x.ok('staff.addQuestion', { item: { ...item, id: uuid(4, 92), materialsReady: false } }, staff);
+  await x.ok('staff.review', { question: uuid(4, 92), version: 1, decision: 'approve' }, staff);
+  assert.equal((await certificationStore(async (t, p) => (await x.db.query<Row>(t, p)).rows).questions('kentei')).some((y) => y.id === uuid(4, 92)), false, '教材が公開されるまで出さない');
+  await x.db.close();
+});
+
 test('呼吸マネージャーは、呼吸検定の合格の前には申し込めない', async () => {
   const x = await setup();
   const r = await x.call('order', { product: 'manager', shownAmount: 33000 });
@@ -212,7 +417,7 @@ test('呼吸マネージャーは、呼吸検定の合格の前には申し込�
 test('会員やログインしていない人の権限では、どの表も読めない', async () => {
   const x = await setup();
   const tables = (await x.db.query<{ t: string }>("select tablename t from pg_tables where schemaname = 'public' and tablename like 'cert\\_%'")).rows.map((r) => r.t);
-  assert.ok(tables.length >= 22);
+  assert.ok(tables.length >= 30);
   for (const role of ['anon', 'authenticated']) for (const t of tables) {
     await x.db.exec(`set role ${role}`);
     for (const sql of [`select * from ${t}`, `delete from ${t}`]) await assert.rejects(x.db.query(sql), /permission denied/, `${role} ${sql}`);

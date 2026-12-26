@@ -164,7 +164,7 @@ test('番号の確認は、名前も受験者の番号も点数も返さない�
   await submitAttempt(env, a.id, 'me');
   const c = await issueCredential(env, a.id, 'me');
   const v = await verifyCredential(env, ` ${c.number.toLowerCase()} `);
-  assert.deepEqual(v, { status: 'valid', track: 'manager', issuedOn: '2026-12-26', expiresOn: '2028-12-26' });
+  assert.deepEqual(v, { status: 'valid', number: c.number, track: 'manager', issuedOn: '2026-12-26', expiresOn: '2028-12-26' });
   clock.t = c.expiresAt!;
   assert.equal((await verifyCredential(env, c.number)).status, 'expired');
   store.credentials.get(c.number)!.revokedAt = clock.t;
@@ -368,4 +368,35 @@ test('答えのヒントになる組の問題は、1回の試験に1問だけ', 
   // 組だけで足りなくなっても、試験は始められる。
   const y = setup({}, SMALL_QUESTIONS.map((q) => ({ ...q, group: q.field === '分野A' ? '組' : null })));
   assert.equal((await startAttempt(y.env, 'me', 'kentei')).items.length, 8);
+});
+
+test('問題の選び方：前に出た問題を出さず、同じ組を重ねず、残りの回のことも考えて選ぶ', async () => {
+  const { pickQuestions } = await import('../supabase/functions/_shared/certification');
+  const make = (id: string, field: string, group: string | null = null, critical: Question['critical'] = null): Question => ({ id, version: 1, track: 'k', field, text: '', choices: ['a', 'b'], answer: 0, critical, group, approved: true });
+  // Aは1回に2問。組「x」の3問は1回に1問しか出せないので、先に使わないと、3回目に足りなくなる。
+  const pool = [make('x1', 'A', 'x'), make('x2', 'A', 'x'), make('x3', 'A', 'x'), make('a1', 'A'), make('a2', 'A'), make('a3', 'A'),
+    ...(['stop', 'hold', 'refer'] as const).map((t, i) => make(`s${i}`, '安全', null, t))];
+  const policy: Policy = { ...DEMO_POLICIES.kentei, blueprint: { A: 2, 安全: 1 }, criticalCount: 1 };
+  for (let k = 0; k < 40; k += 1) {
+    const seen = new Set<string>();
+    for (let i = 0; i < 3; i += 1) {
+      const p = pickQuestions(pool, policy, seen, 2 - i, Math.random);
+      assert.equal(p.length, 3);
+      assert.ok(p.every((x) => !seen.has(x.q.id)), `${i + 1}回目に、前の問題が出た`);
+      assert.ok(p.filter((x) => x.q.group === 'x').length <= 1);
+      assert.equal(p.filter((x) => x.must).length, 1);
+      p.forEach((x) => seen.add(x.q.id));
+    }
+  }
+});
+
+test('公開してよい問題は、お試しの10問だけ。募集ページは、受付前に申し込めるように見せない', () => {
+  const trial = JSON.parse(readFileSync('src/certification/trial.json', 'utf8')) as { id: string; choices: string[]; reasons: string[] }[];
+  assert.deepEqual(trial.map((q) => q.id), Array.from({ length: 10 }, (_, i) => `T${String(i + 1).padStart(2, '0')}`));
+  for (const q of trial) assert.deepEqual([q.choices.length, q.reasons.length], [4, 4]);
+  for (const f of readdirSync('src/certification')) assert.doesNotMatch(readFileSync(`src/certification/${f}`, 'utf8'), /"id": ?"[A-G]\d\d"/, f);
+  const page = readFileSync('src/certification/Landing.tsx', 'utf8');
+  assert.match(page, /申込は準備中です/);
+  for (const w of ['必ず合格', '治る方法', '監修', '政府公認', '政府認定', '国家資格です']) assert.ok(!page.includes(w), w);
+  assert.match(readFileSync('src/certification/CertificationPreview.tsx', 'utf8'), /<Landing open=\{false\}/);
 });

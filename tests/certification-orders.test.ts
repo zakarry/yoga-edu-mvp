@@ -35,22 +35,42 @@ test('仮設定の価格どおり。会員価格は、会費を実際に払っ�
   const x = setup();
   assert.equal((await quote(x.env, 'me', 'kentei')).price.amount, 5500);
   assert.equal((await quote(x.env, 'me', 'manager')).price.amount, 33000);
-  x.member();
+  x.member({ paidMonths: 1 });
   assert.equal((await quote(x.env, 'me', 'kentei')).price.amount, 3300);
+  assert.equal((await quote(x.env, 'me', 'manager')).price.amount, 33000, '呼吸マネージャーの条件は別');
+  x.member({ paidMonths: 3 });
   assert.equal((await quote(x.env, 'me', 'manager')).price.amount, 27500);
   // 無料の月だけ・払った月が足りない・退会した・支払いが切れた人は、一般価格。
-  for (const m of [{ state: 'trial', paidMonths: 0, paidThrough: null }, { paidMonths: 2 }, { state: 'ended' }, { paidThrough: x.clock.t }] as Partial<Membership>[]) {
+  for (const m of [{ state: 'trial', paidMonths: 0, paidThrough: null }, { paidMonths: 0 }, { state: 'ended' }, { paidThrough: x.clock.t }] as Partial<Membership>[]) {
     x.member(m);
     const q = await quote(x.env, 'me', 'kentei');
     assert.deepEqual([q.price.amount, q.memberAllowed], [5500, false], JSON.stringify(m));
   }
 });
 
-test('3か月の会費は、呼吸検定の割引より大きい（入会して、割引だけ使って退会しても得にならない）', async () => {
+test('割引は、会費1か月分の支払いが確かめられた正会員から。割引を使えない理由も返す', async () => {
   const x = setup();
-  x.member();
-  const q = await quote(x.env, 'me', 'kentei');
-  assert.ok((await x.orders.settings()).memberMinPaidMonths * 1100 > q.general - q.price.amount);
+  assert.equal((await quote(x.env, 'me', 'kentei')).memberReason, 'not_member');
+  x.member({ state: 'trial', paidMonths: 0, paidThrough: null });
+  assert.deepEqual([(await quote(x.env, 'me', 'kentei')).memberReason, (await quote(x.env, 'me', 'kentei')).monthsToGo], ['not_paid_yet', 1], '無料の月だけ');
+  x.member({ paidMonths: 1 });
+  assert.equal((await quote(x.env, 'me', 'kentei')).memberReason, 'ok');
+  x.member({ state: 'ended', paidMonths: 9 });
+  assert.equal((await quote(x.env, 'me', 'kentei')).memberReason, 'expired');
+});
+
+test('条件ごとの比較：継続率は、その月数が過ぎた人だけで計算する。分からない値は空のまま', async () => {
+  const { compareRules } = await import('../supabase/functions/_shared/membershipReport');
+  const T = Date.UTC(2027, 0, 31);
+  const row = (o: object) => ({ audience: 'member', rule: 1, listPrice: 5500, examPaid: 3300, examFee: 119, joinedAt: T, joinedForExam: true, firstDuesAt: T, endedAt: null, duesPaid: 3300, duesFee: 120, acquisitionCost: 0, aiCost: 10, ...o }) as never;
+  const now = Date.UTC(2027, 4, 1);
+  const [one, three] = compareRules([row({}), row({ endedAt: Date.UTC(2027, 2, 1), duesPaid: 1100 }), row({ joinedAt: Date.UTC(2027, 3, 15), firstDuesAt: null, joinedForExam: null }),
+    row({ rule: 3, audience: 'general', examPaid: 5500, joinedAt: null, joinedForExam: null, firstDuesAt: null, duesPaid: null, duesFee: null })], now);
+  assert.deepEqual(one.kept, { 1: { of: 2, rate: 1 }, 3: { of: 2, rate: 0.5 }, 6: { of: 0, rate: null }, 12: { of: 0, rate: null } });
+  assert.deepEqual([one.people, one.small, one.firstDuesRate, one.joinedForExam, one.discount, one.examSales, one.duesSales], [3, true, 2 / 3, 2, 6600, 9900, 7700]);
+  assert.equal(one.profitPerPerson, Math.round((17600 - 717 - 30) / 3));
+  assert.deepEqual([three.duesSales, three.totalSales, three.firstDuesRate, three.discount], [0, 5500, null, 0]);
+  assert.equal(compareRules([row({ aiCost: null })], now)[0].profitPerPerson, null);
 });
 
 test('期間限定の価格は期間中だけ。承認前の価格では売らない。前の注文の金額は変わらない', async () => {
@@ -199,7 +219,7 @@ test('申込のあとで会員でなくなっても、申し込んだときの�
 test('運営・販売・受領・認定の主体を、注文ごとに写して残す', async () => {
   const x = setup();
   const { order } = await placeOrder(x.env, 'me', 'kentei');
-  assert.deepEqual(Object.keys(order.parties).sort(), ['certifier', 'contentOwner', 'dataController', 'examiner', 'operator', 'payee', 'seller']);
+  assert.deepEqual(Object.keys(order.parties).sort(), ['certifier', 'contentOwner', 'dataController', 'examiner', 'operator', 'payee', 'paymentContractor', 'seller']);
 });
 
 const NOTHING: ReportInput['other'] = { freeMembers: null, paidMembers: null, joined: null, left: null, membersAtStart: null, textbookUsers: null, drillUsers: null, mockExamUsers: null, membershipSales: null, membershipFees: null, aiCost: null, videoCost: null, reviewCost: null, joinedAfterExam: null, adSignups: null };

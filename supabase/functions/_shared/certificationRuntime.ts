@@ -1,6 +1,6 @@
 import postgres from 'npm:postgres@3.4.5';
 import type { Deps } from './certificationApi.ts';
-import { certificationStore, orderStore, type Query, type Row } from './certificationSql.ts';
+import { certificationStore, deskStore, orderStore, type Query, type Row } from './certificationSql.ts';
 import { stripeProvider } from './stripe.ts';
 
 /*
@@ -19,8 +19,7 @@ export function runtime(): Deps {
       await tx`select pg_advisory_xact_lock(hashtextextended(${who}, 0))`;
       const q: Query = async (text, params = []) => [...await tx.unsafe(text, params as never[])] as Row[];
       return work({
-        store: certificationStore(q), orders: orderStore(q),
-        attention: () => q('select id, product_id as product, amount, status, attention, created_at as "createdAt" from cert_orders where attention is not null order by created_at'),
+        store: certificationStore(q), orders: orderStore(q), desk: deskStore(q),
       });
     }) as never,
     pay: {
@@ -30,6 +29,16 @@ export function runtime(): Deps {
     now: () => Date.now(),
     random: () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32,
     newId: () => crypto.randomUUID(),
+    hash: keyed,
   };
 }
 const pay = () => stripeProvider(Deno.env.get('STRIPE_TEST_KEY') ?? '', Deno.env.get('CERTIFICATION_SITE') ?? '', 60);
+
+/** 鍵つきの照合用の値。鍵が無ければ動かさない（鍵が無いと、番号から元の値を当てられてしまう）。 */
+export async function keyed(kind: string, text: string): Promise<string> {
+  const secret = Deno.env.get('CERTIFICATION_HASH_KEY') ?? '';
+  if (secret.length < 32) throw new Error('照合用の鍵がありません。');
+  const e = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', e.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC', key, e.encode(`${kind}\n${text}`)))].map((x) => x.toString(16).padStart(2, '0')).join('');
+}

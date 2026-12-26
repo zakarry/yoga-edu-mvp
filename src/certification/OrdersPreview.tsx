@@ -7,7 +7,7 @@ import { DEMO_MEMBERS, DEMO_PRODUCTS, DEMO_SETTINGS, demoOrderEnv, demoOrders, d
 
 const yen = (n: number) => `${n.toLocaleString('ja-JP')}円`;
 const STATUS: Record<Order['status'], string> = { pending: '支払い待ち', paid: '支払い済み', failed: '支払いができなかった', expired: '時間切れ', refunded: '返金済み' };
-const ATTENTION: Record<NonNullable<Order['attention']>, string> = { amount_mismatch: '金額が違う', duplicate_payment: '二重の支払い', partial_refund: '一部だけ返金', refund_after_use: '受験のあとの返金' };
+const ATTENTION: Record<NonNullable<Order['attention']>, string> = { amount_mismatch: '金額が違う', duplicate_payment: '二重の支払い', partial_refund: '一部だけ返金', discount_reused: '同じ会員番号で、割引が2回使われた', refund_after_use: '受験のあとの返金' };
 
 export function OrdersPreview({ view }: { view: 'orders' | 'report' }) {
   const { env, orders } = useMemo(() => {
