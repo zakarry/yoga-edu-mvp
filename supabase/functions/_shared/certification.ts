@@ -52,8 +52,14 @@ export interface Policy {
   passRate: number;
   /** 安全の分野だけに求める正解数。 */
   safety: { field: string; min: number };
-  /** 必須問題の数。毎回必ず出し、全部正解でなければ合格にしない。領域が重ならないように選ぶ。 */
+  /**
+   * 必須問題の数。毎回必ず出し、全部正解でなければ合格にしない。領域が重ならないように選ぶ。
+   * どの問題が必須かは、受験を始めたときにくじで決めて記録し（items の must）、あとから変えない。
+   * 必須に選ばれなかった候補は、ふつうの1問として、全体と安全の点にだけ数える。
+   */
   criticalCount: number;
+  /** 必須問題に、毎回かならず1問入れる領域。 */
+  criticalAlways?: CriticalTopic | null;
   /** 筆記のあとに人の審査がいる資格か。 */
   needsReview: boolean;
   /** 認定が続く月数。0 は期限なし。 */
@@ -69,7 +75,7 @@ export interface Question {
   text: string;
   choices: string[];
   answer: number;
-  /** 必須にできる問題なら、その領域。安全の分野だけに付ける。必須に選ばれなければ、ふつうの問題として出す。 */
+  /** 必須にできる問題なら、その領域。安全の分野の問題は、必須に選ばれなければ、ふつうの問題として出す。安全のほかの分野の問題は、必須に選ばれたときだけ出す（間違えても合否に響かない出し方をしない）。 */
   critical: CriticalTopic | null;
   /** 互いに答えのヒントになる問題の組。1回の試験には、同じ組から1問だけ出す。 */
   group?: string | null;
@@ -176,12 +182,12 @@ export async function usableEntitlement(env: Pick<Env, 'store' | 'now'>, candida
 
 type Picked = { q: Question; must: boolean }[];
 
-/** まだ出していない問題だけで、その分野をあと何問つくれるか。同じ組からは1回に1問なので、組は残りの回数までしか数えない。 */
-function capacity(pool: readonly Question[], used: ReadonlySet<string>, field: string, times: number): number {
+/** まだ出していない問題だけで、あと何問つくれるか。同じ組からは1回に1問なので、組は残りの回数までしか数えない。 */
+function capacity(pool: readonly Question[], used: ReadonlySet<string>, times: number): number {
   const groups = new Map<string, number>();
   let n = 0;
   for (const q of pool) {
-    if (q.field !== field || used.has(q.id)) continue;
+    if (used.has(q.id)) continue;
     if (q.group) groups.set(q.group, (groups.get(q.group) ?? 0) + 1); else n += 1;
   }
   for (const k of groups.values()) n += Math.min(k, times);
@@ -193,22 +199,29 @@ function draft(pool: readonly Question[], policy: Policy, seen: ReadonlySet<stri
   const picked: Picked = [];
   const groups = new Set<string>();
   const add = (q: Question, must: boolean) => { picked.push({ q, must }); if (q.group) groups.add(q.group); };
-  const free = (q: Question) => !picked.some((p) => p.q.id === q.id) && !(q.group && groups.has(q.group));
-  // 必須問題を先に決める。あとに回すと、同じ組の別の問題に場所をとられることがある。
-  const fields = shuffled(Object.entries(policy.blueprint), random).sort(([a], [b]) => Number(b === policy.safety.field) - Number(a === policy.safety.field));
-  for (const [field, count] of fields) {
-    const inField = shuffled(pool.filter((q) => q.field === field), random);
-    // 前に出た問題は、後回しにする。
-    const sorted = [...inField.filter((q) => !seen.has(q.id)), ...inField.filter((q) => seen.has(q.id))];
-    const must = field === policy.safety.field ? policy.criticalCount : 0;
-    // 必須問題は、領域が重ならないように選ぶ。
-    const topics = new Set<string>();
-    for (const q of sorted) if (topics.size < must && q.critical && !topics.has(q.critical) && free(q)) { topics.add(q.critical); add(q, true); }
-    if (topics.size < must) fail('not_enough_questions', `承認された必須の問題が足りません（${field}）。`);
-    let left = count - must;
+  const has = (q: Question) => picked.some((p) => p.q.id === q.id);
+  const free = (q: Question) => !has(q) && !(q.group && groups.has(q.group));
+  // 前に出た問題は、後回しにする。
+  const lot = (qs: Question[]) => { const a = shuffled(qs, random); return [...a.filter((q) => !seen.has(q.id)), ...a.filter((q) => seen.has(q.id))]; };
+  const room = (field: string) => policy.blueprint[field] - picked.filter((p) => p.q.field === field).length;
+
+  // 必須問題を先に決める。あとに回すと、同じ組の別の問題に場所をとられることがある。分野は問わず、その分野の出題数に数える。
+  const topics = new Set<string>();
+  const must = lot(pool.filter((q) => q.critical && policy.blueprint[q.field]));
+  const take = (ok: (q: Question) => boolean) => {
+    const q = must.find((x) => ok(x) && free(x) && room(x.field) > 0);
+    if (q) { topics.add(q.critical!); add(q, true); }
+    return !!q;
+  };
+  if (policy.criticalAlways && policy.criticalCount > 0 && !take((q) => q.critical === policy.criticalAlways)) fail('not_enough_questions', '承認された必須の問題が足りません（毎回出す領域）。');
+  while (topics.size < policy.criticalCount) if (!take((q) => !topics.has(q.critical!))) fail('not_enough_questions', '承認された必須の問題が足りません。');
+
+  for (const field of shuffled(Object.keys(policy.blueprint), random).sort((a, b) => Number(b === policy.safety.field) - Number(a === policy.safety.field))) {
+    const sorted = lot(pool.filter((q) => q.field === field && (!q.critical || field === policy.safety.field)));
+    let left = room(field);
     for (const q of sorted) if (left > 0 && free(q)) { add(q, false); left -= 1; }
     // 組の決まりで足りなくなったときは、試験を止めずに、組を気にせず補う。
-    for (const q of sorted) if (left > 0 && !picked.some((p) => p.q.id === q.id)) { add(q, false); left -= 1; }
+    for (const q of sorted) if (left > 0 && !has(q)) { add(q, false); left -= 1; }
     if (left > 0) fail('not_enough_questions', `承認された問題が足りません（${field}）。`);
   }
   return picked;
@@ -226,7 +239,8 @@ export function pickQuestions(pool: readonly Question[], policy: Policy, seen: R
     const d = draft(pool, policy, seen, random);
     const groups = d.flatMap(({ q }) => (q.group ? [q.group] : []));
     const used = new Set([...seen, ...d.map(({ q }) => q.id)]);
-    const short = later > 0 ? Object.entries(policy.blueprint).reduce((n, [field, count]) => n + Math.max(0, count * later - capacity(pool, used, field, later)), 0) : 0;
+    const short = later > 0 ? Object.entries(policy.blueprint).reduce((n, [field, count]) => n + Math.max(0, count * later - capacity(pool.filter((q) => q.field === field && (!q.critical || field === policy.safety.field)), used, later)), 0)
+      + (policy.criticalAlways ? Math.max(0, later - capacity(pool.filter((q) => q.critical === policy.criticalAlways), used, later)) : 0) : 0;
     const cost = d.filter(({ q }) => seen.has(q.id)).length * 10_000 + (groups.length - new Set(groups).size) * 100 + short;
     if (cost < least) { best = d; least = cost; }
   }

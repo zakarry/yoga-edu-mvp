@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { BankQuestion } from '../../supabase/functions/_shared/certificationSql';
 import { QuestionReview, type ReviewItem } from './QuestionReview';
+import { Approver, ReviewKeep } from './ReviewKeep';
 import { DEMO_PEOPLE, DEMO_STAFF, type World } from './demoWorld';
 
 /* 運営の画面。窓口（staff.*）にだけ頼む。管理者で、追加の認証が済んだ人だけが使える。 */
@@ -17,7 +18,7 @@ export function toReviewItem(q: BankQuestion): ReviewItem {
   return {
     id: q.id, version: q.version, field: q.field, level: d.level ?? '', text: q.text, choices: q.choices, answer: q.answer, reasons: d.reasons ?? [],
     safety: q.field === '安全', critical: q.critical, group: q.group, refs: d.refs ?? [], figures: d.figures ?? [], sources: d.sources ?? [],
-    lane: d.lane ?? 'decide', tags: d.tags ?? [], mine: d.mine ?? null, kind: d.kind ?? '', note: d.note ?? '', before: d.before ?? null, history: q.reviews,
+    lane: d.lane ?? 'decide', tags: d.tags ?? [], mine: d.mine ?? null, kind: d.kind ?? '', note: d.note ?? '', before: d.before ?? null, history: q.reviews, hash: q.hash, checked: d.checked ?? null,
   };
 }
 
@@ -27,6 +28,7 @@ export function StaffPreview({ world }: { world: World }) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [asks, setAsks] = useState<Ask[]>([]);
   const [items, setItems] = useState<ReviewItem[]>([]);
+  const [approver, setApprover] = useState('');
   const [tries, setTries] = useState<{ order: string; list: Try[] } | null>(null);
   const [orderId, setOrderId] = useState('');
   const [reason, setReason] = useState('');
@@ -100,7 +102,9 @@ export function StaffPreview({ world }: { world: World }) {
       {tab === 'questions' && (
         <>
           <p>見本の足し算の問題です。本物の問題は、ここには入れていません。</p>
-          <QuestionReview items={items} onDecide={async (q, decision, comment) => { await ask('staff.review', { question: q.id, version: q.version, decision, comment }); await load(); }} />
+          <Approver value={approver} onChange={setApprover} />
+          <QuestionReview items={items} onDecide={async (q, decision, comment) => { if (!approver.trim()) throw new Error('先に、承認する人の名前を入れてください。'); await ask('staff.review', { question: q.id, version: q.version, hash: q.hash, decision, comment, approver }); await load(); }} />
+          <ReviewKeep items={items} onRestore={async (records) => { for (const r of records) await ask('staff.review', { question: r.id, version: r.version, hash: r.hash, decision: r.decision, comment: r.comment, approver: r.by, decidedAt: r.at, source: 'file' }); await load(); }} />
         </>
       )}
     </>

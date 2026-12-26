@@ -24,7 +24,7 @@ async function setup() {
   const db = new PGlite();
   await db.exec(`create schema auth; create table auth.users (id uuid primary key); create role anon; create role authenticated; create role service_role bypassrls;
     grant usage on schema public to anon, authenticated, service_role; alter default privileges in schema public grant all on tables to anon, authenticated;`);
-  for (const f of ['certification.sql', 'certification-orders.sql', 'certification-practical.sql', 'certification-sale.sql']) await db.exec(readFileSync(`docs/drafts/${f}`, 'utf8'));
+  for (const f of ['certification.sql', 'certification-orders.sql', 'certification-practical.sql', 'certification-sale.sql', 'certification-review.sql']) await db.exec(readFileSync(`docs/drafts/${f}`, 'utf8'));
   await db.exec(`
     insert into auth.users values ('${ME}'), ('${OTHER}'), ('${STAFF}');
     insert into cert_qualifications (track, name, prefix, certifier, examiner, requires, study) values
@@ -383,28 +383,53 @@ test('登録を消して入り直しても、24時間の待ち時間は残る。
   await x.db.close();
 });
 
+type Bank = { questions: { id: string; version: number; hash: string; reviews: { version: number; decision: string; by: string; at: number; hash: string }[] }[] };
+const bankOf = async (x: Awaited<ReturnType<typeof setup>>) => (await x.ok('staff.questions', { track: 'kentei' }, staff) as unknown as Bank).questions;
+/** 画面と同じように、見ている中身の印と、承認する人の名前を付ける。 */
+const sign = async (x: Awaited<ReturnType<typeof setup>>, b: { question: string } & Record<string, unknown>) => ({ hash: (await bankOf(x)).find((q) => q.id === b.question)!.hash, approver: '見本 承認者', ...b });
+
 test('問題の登録と承認：登録しただけでは出ない。直したら、もう一度承認がいる。承認ずみの文は書き換えられない', async () => {
   const x = await setup();
   const item = { id: uuid(4, 90), track: 'kentei', field: 'しくみ', text: '見本の新しい問題', choices: ['あ', 'い', 'う', 'え'], answer: 0, critical: null, group: null, evidence: ['見本の資料'], materialsReady: true, details: { note: 'x' } };
   assert.deepEqual(await x.ok('staff.addQuestion', { item }, staff), { version: 1 });
   const pool = async () => (await certificationStore(async (t, p) => (await x.db.query<Row>(t, p)).rows).questions('kentei')).filter((q) => q.id === item.id).map((q) => q.version);
   assert.deepEqual(await pool(), []);
-  assert.equal((await x.call('staff.review', { question: item.id, version: 1, decision: 'revise' }, staff)).status, 400, '直してほしいことが無い');
-  await x.ok('staff.review', { question: item.id, version: 1, decision: 'revise', comment: '「い」がまぎらわしい' }, staff);
+  assert.equal((await x.call('staff.review', await sign(x, { question: item.id, version: 1, decision: 'revise' }), staff)).status, 400, '直してほしいことが無い');
+  await x.ok('staff.review', await sign(x, { question: item.id, version: 1, decision: 'revise', comment: '「い」がまぎらわしい' }), staff);
   assert.deepEqual(await x.ok('staff.addQuestion', { item: { ...item, choices: ['あ', '別の選択肢', 'う', 'え'] } }, staff), { version: 2 });
-  assert.equal((await x.call('staff.review', { question: item.id, version: 1, decision: 'approve' }, staff)).status, 400 + 9, '古い版は承認できない');
-  await x.ok('staff.review', { question: item.id, version: 2, decision: 'approve' }, staff);
+  assert.equal((await x.call('staff.review', await sign(x, { question: item.id, version: 1, decision: 'approve' }), staff)).status, 400 + 9, '古い版は承認できない');
+  await x.ok('staff.review', await sign(x, { question: item.id, version: 2, decision: 'approve' }), staff);
   assert.deepEqual(await pool(), [2]);
   await assert.rejects(x.db.query("update cert_questions set body = '書き換え' where id = $1 and version = 2", [item.id]), /書き換えられません/);
   const q = (await x.ok('staff.questions', { track: 'kentei' }, staff) as unknown as { questions: { id: string; version: number; reviews: { decision: string }[] }[] }).questions.find((y) => y.id === item.id)!;
   assert.deepEqual([q.version, q.reviews.map((r) => r.decision)], [2, ['revise', 'approve']]);
-  await x.ok('staff.review', { question: item.id, version: 2, decision: 'hold' }, staff);
+  await x.ok('staff.review', await sign(x, { question: item.id, version: 2, decision: 'hold' }), staff);
   assert.deepEqual(await pool(), [], '承認のあとで止められる');
   await x.ok('staff.addQuestion', { item: { ...item, id: uuid(4, 91), evidence: [] } }, staff);
-  assert.equal((await x.call('staff.review', { question: uuid(4, 91), version: 1, decision: 'approve' }, staff)).status, 409, '根拠が無い');
+  assert.equal((await x.call('staff.review', await sign(x, { question: uuid(4, 91), version: 1, decision: 'approve' }), staff)).status, 409, '根拠が無い');
   await x.ok('staff.addQuestion', { item: { ...item, id: uuid(4, 92), materialsReady: false } }, staff);
-  await x.ok('staff.review', { question: uuid(4, 92), version: 1, decision: 'approve' }, staff);
+  await x.ok('staff.review', await sign(x, { question: uuid(4, 92), version: 1, decision: 'approve' }), staff);
   assert.equal((await certificationStore(async (t, p) => (await x.db.query<Row>(t, p)).rows).questions('kentei')).some((y) => y.id === uuid(4, 92)), false, '教材が公開されるまで出さない');
+  await x.db.close();
+});
+
+test('承認の記録：だれが・いつ・どの版の・どんな中身を承認したかが残り、書き換えも削除もできない', async () => {
+  const x = await setup();
+  const item = { id: uuid(4, 95), track: 'kentei', field: 'しくみ', text: '見本', choices: ['あ', 'い'], answer: 0, critical: null, group: null, evidence: ['資料'], materialsReady: true, details: { reasons: ['合う', '違う'] } };
+  await x.ok('staff.addQuestion', { item }, staff);
+  const v1 = await sign(x, { question: item.id, version: 1, decision: 'approve' });
+  for (const bad of [{ ...v1, hash: '0'.repeat(64) }, { ...v1, hash: undefined }, { ...v1, approver: '' }, { ...v1, source: 'file' }, { ...v1, source: 'file', decidedAt: T0 + DAY }]) assert.ok((await x.call('staff.review', bad, staff)).status >= 400);
+  assert.equal(await x.count('cert_question_reviews'), 0, '断ったものは、1件も残らない');
+  await x.ok('staff.review', { ...v1, source: 'file', decidedAt: T0 - DAY }, staff);
+  const row = (await x.db.query<Row>('select version, decision, reviewer_id, approver_name, source, snapshot, (extract(epoch from decided_at) * 1000)::float8 as at from cert_question_reviews')).rows[0];
+  assert.deepEqual([row.version, row.decision, row.reviewer_id, row.approver_name, row.source, row.at], [1, 'approve', STAFF, '見本 承認者', 'file', T0 - DAY]);
+  assert.deepEqual((row.snapshot as Row).reasons, ['合う', '違う']);
+  // 理由だけを直した新しい版には、前の承認が引き継がれない。前の画面から送っても断る。
+  await x.ok('staff.addQuestion', { item: { ...item, details: { reasons: ['合う', 'ここを直した'] } } }, staff);
+  assert.equal((await x.call('staff.review', { ...v1, version: 2 }, staff)).status, 409);
+  const q = (await bankOf(x)).find((y) => y.id === item.id)!;
+  assert.equal(q.reviews.some((r) => r.version === q.version), false);
+  for (const sql of ["update cert_question_reviews set decision = 'reject'", 'delete from cert_question_reviews', 'truncate cert_question_reviews']) await assert.rejects(x.db.query(sql), /書き換えも削除もできません/);
   await x.db.close();
 });
 

@@ -8,7 +8,7 @@ import { DEMO_POLICIES, DEMO_QUALIFICATIONS, DEMO_QUESTIONS, demoStore } from '.
 import { showCertificationPreview } from '../src/certification/preview';
 
 /** 合否の決まりを確かめる試験では、数の小さい制度を使う。仮設定の数字は別の試験で確かめる。 */
-const SMALL = { minutes: 5, blueprint: { 分野A: 3, 分野B: 2, 安全: 3 }, passRate: 0.7, safety: { field: '安全', min: 2 }, criticalCount: 1, retakeAfterHours: 0 };
+const SMALL = { minutes: 5, blueprint: { 分野A: 3, 分野B: 2, 安全: 3 }, passRate: 0.7, safety: { field: '安全', min: 2 }, criticalCount: 1, criticalAlways: null, retakeAfterHours: 0 };
 const TOPICS = Object.keys(CRITICAL_TOPICS) as (keyof typeof CRITICAL_TOPICS)[];
 const SMALL_QUESTIONS: Question[] = ['kentei', 'manager'].flatMap((track) => Object.keys(SMALL.blueprint).flatMap((field, f) => Array.from({ length: 10 }, (_, n): Question => (
   { id: `${track}-${f}-${n}`, version: 1, track, field, text: `${n}`, choices: ['0', '1', '2', '3'], answer: 0, critical: field === '安全' && n < 5 ? TOPICS[n] : null, approved: true }
@@ -376,7 +376,7 @@ test('問題の選び方：前に出た問題を出さず、同じ組を重ね�
   // Aは1回に2問。組「x」の3問は1回に1問しか出せないので、先に使わないと、3回目に足りなくなる。
   const pool = [make('x1', 'A', 'x'), make('x2', 'A', 'x'), make('x3', 'A', 'x'), make('a1', 'A'), make('a2', 'A'), make('a3', 'A'),
     ...(['stop', 'hold', 'refer'] as const).map((t, i) => make(`s${i}`, '安全', null, t))];
-  const policy: Policy = { ...DEMO_POLICIES.kentei, blueprint: { A: 2, 安全: 1 }, criticalCount: 1 };
+  const policy: Policy = { ...DEMO_POLICIES.kentei, blueprint: { A: 2, 安全: 1 }, criticalCount: 1, criticalAlways: null };
   for (let k = 0; k < 40; k += 1) {
     const seen = new Set<string>();
     for (let i = 0; i < 3; i += 1) {
@@ -399,4 +399,69 @@ test('公開してよい問題は、お試しの10問だけ。募集ページは
   assert.match(page, /申込は準備中です/);
   for (const w of ['必ず合格', '治る方法', '監修', '政府公認', '政府認定', '国家資格です']) assert.ok(!page.includes(w), w);
   assert.match(readFileSync('src/certification/CertificationPreview.tsx', 'utf8'), /<Landing open=\{false\}/);
+});
+
+/* 呼吸検定と同じ形の、見本の問題。「本番・発声」の分野にも、救急の必須候補が1問ある。 */
+const FIELDS = { しくみ: 9, 細胞: 7, 自律神経: 7, 睡眠: 6, 発声: 5, ヨガ: 6, 安全: 10 };
+const LIKE: Question[] = Object.entries(FIELDS).flatMap(([field, n], f) => Array.from({ length: n * 3 + 4 }, (_, i): Question => (
+  { id: `${field}-${i}`, version: 1, track: 'kentei', field, text: '見本', choices: ['0', '1', '2', '3'], answer: 0, critical: field === '安全' && i < 24 ? TOPICS[i % 5] : f === 4 && i === 0 ? 'emergency' : null, approved: true })));
+const LIKE_POLICY = { minutes: 45, blueprint: FIELDS, passRate: 0.8, safety: { field: '安全', min: 8 }, criticalCount: 3, criticalAlways: 'emergency' as const, retakeAfterHours: 0 };
+/** 発声の分野の救急の問題が、必須に選ばれた受験を作る。 */
+async function withOutside(want = true) {
+  const s = setup(LIKE_POLICY, LIKE);
+  s.env.random = Math.random;
+  for (let i = 0; i < 400; i += 1) {
+    s.store.rights.set(`p${i}/kentei`, { id: `r${i}`, candidateId: `p${i}`, track: 'kentei', maxAttempts: 3, expiresAt: Infinity, revokedAt: null, orderId: null });
+    const a = await startAttempt(s.env, `p${i}`, 'kentei');
+    if (a.items.some((x) => x.questionId === '発声-0') === want) return { ...s, a, who: `p${i}` };
+  }
+  throw new Error('作れない');
+}
+/** 必須・安全の必須でない問題・ほかの問題を、決めた数だけ間違えて提出する。 */
+async function submitWith(want: boolean, wrong: { outside?: boolean; must?: number; safety?: number; rest?: number }) {
+  const { env, a, who } = await withOutside(want);
+  let { must = 0, safety = 0, rest = 0 } = wrong;
+  for (const [i, x] of a.items.entries()) {
+    const q = (await env.store.question(x.questionId, x.version))!;
+    let bad = false;
+    if (x.must) { if (q.id === '発声-0' ? wrong.outside : must > 0) { bad = true; if (q.id !== '発声-0') must -= 1; } }
+    else if (q.field === '安全') { if (safety > 0) { bad = true; safety -= 1; } }
+    else if (rest > 0) { bad = true; rest -= 1; }
+    await saveAnswer(env, a.id, who, i, x.order.indexOf(bad ? 1 : 0));
+  }
+  const r = await submitAttempt(env, a.id, who);
+  return [r.correct, r.safetyCorrect, r.overallOk, r.safetyOk, r.criticalOk, r.passed];
+}
+
+test('採点の5つの場合：全体・安全・必須を別々に見て、3つともそろったときだけ合格', async () => {
+  assert.deepEqual(await submitWith(true, { outside: true }), [49, 10, true, true, false, false], '① 安全の外にある救急の必須だけを間違えた');
+  assert.deepEqual(await submitWith(true, { safety: 3, rest: 2 }), [45, 7, true, false, true, false], '② 安全が7問');
+  assert.deepEqual(await submitWith(true, { safety: 2, rest: 8 }), [40, 8, true, true, true, true], '③ ちょうど合格');
+  assert.deepEqual(await submitWith(true, { rest: 11 }), [39, 10, false, true, true, false], '④ 全体が1問足りない');
+  assert.deepEqual(await submitWith(true, {}), [50, 10, true, true, true, true], '⑤ 全問正解');
+  assert.deepEqual(await submitWith(false, { must: 1 }), [49, 9, true, true, false, false], '安全の分野の必須を1問間違えた');
+  assert.deepEqual(await submitWith(false, { safety: 1 }), [49, 9, true, true, true, true], '必須に選ばれなかった安全の問題を1問間違えた');
+});
+
+test('必須3問：1問は必ず救急、残り2問はほかの4領域から別々に。分野ごとの数は変わらない', async () => {
+  const { pickQuestions } = await import('../supabase/functions/_shared/certification');
+  const policy: Policy = { ...DEMO_POLICIES.kentei, ...LIKE_POLICY };
+  const outside = new Set<boolean>();
+  for (let k = 0; k < 150; k += 1) {
+    const seen = new Set<string>();
+    for (let i = 0; i < 3; i += 1) {
+      const p = pickQuestions(LIKE.filter((q) => q.track === 'kentei'), policy, seen, 2 - i, Math.random);
+      const topics = p.filter((x) => x.must).map((x) => x.q.critical);
+      assert.equal(topics.length, 3);
+      assert.equal(new Set(topics).size, 3);
+      assert.equal(topics.filter((t) => t === 'emergency').length, 1);
+      assert.deepEqual(Object.fromEntries(Object.keys(FIELDS).map((f) => [f, p.filter((x) => x.q.field === f).length])), FIELDS);
+      // 安全のほかの分野の必須候補は、必須のときだけ出る。
+      assert.ok(p.filter((x) => x.q.critical && x.q.field !== '安全').every((x) => x.must));
+      if (i === 0) outside.add(p.some((x) => x.must && x.q.field !== '安全'));
+      p.forEach((x) => seen.add(x.q.id));
+    }
+  }
+  assert.equal(outside.size, 2, '安全の外の救急の問題も、中の問題も、必須に選ばれる');
+  assert.throws(() => pickQuestions(LIKE.filter((q) => q.critical !== 'emergency'), policy, new Set(), 0, Math.random), code('not_enough_questions'));
 });

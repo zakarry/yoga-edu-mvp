@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
+import type { Decision } from '../../supabase/functions/_shared/certificationReviews';
 
 /*
   問題を1問ずつ確かめて、承認する画面。
   問題と正答は、この部品にもリポジトリにも無い。運営の窓口か、大橋さんの手元のファイルから渡す。
 */
-export type Decision = 'approve' | 'revise' | 'hold' | 'reject';
+export type { Decision };
 export type Tag = 'changed' | 'science' | 'tradition' | 'policy' | 'must' | 'open';
 export interface ReviewItem {
   id: string; version: number; field: string; level: string; text: string; choices: string[]; answer: number; reasons: string[];
@@ -21,7 +22,11 @@ export interface ReviewItem {
   kind: string; note: string;
   before: { text: string; choices: string[]; answer: number } | null;
   /** これまでの判断。新しいものが最後。 */
-  history: { version: number; decision: Decision; comment: string; at: number }[];
+  history: { version: number; decision: Decision; comment: string; at: number; by: string; hash: string }[];
+  /** 今の中身の印。この印と違う中身への承認は、使わない。 */
+  hash: string;
+  /** 大橋さんの承認の前に、だれがいつ中身を確かめたか。承認ではない。 */
+  checked: string | null;
 }
 const LABEL: Record<Decision, string> = { approve: '承認', revise: '修正を依頼', hold: '保留', reject: '不採用' };
 const LANE = { wait: '教科書の追加ページの承認待ち' } as const;
@@ -34,12 +39,12 @@ const ABC = ['A', 'B', 'C', 'D', 'E', 'F'];
 const UNDO = '承認を取り消した';
 /** 今の版についての、最後の判断。版が変わったら、判断はやり直し。 */
 export const current = (q: ReviewItem): ReviewItem['history'][number] | null => {
-  const last = q.history.filter((h) => h.version === q.version).slice(-1)[0];
+  const last = q.history.filter((h) => h.version === q.version && h.hash === q.hash).slice(-1)[0];
   return last && !(last.decision === 'hold' && last.comment === UNDO) ? last : null;
 };
 
-/** まとめて承認してよいか。必須・今回変更・未確認の問題は、どのデータが来ても1問ずつにする。 */
-export const canBulk = (q: ReviewItem): boolean => !q.mine && !q.critical && !q.tags.some((t) => t === 'changed' || t === 'must' || t === 'open') && q.tags.length > 0 && q.sources.length > 0;
+/** まとめて承認してよいか。今回変更・未確認の問題は、どのデータが来ても1問ずつ。必須の問題は、中身の確認が済んだものだけ。 */
+export const canBulk = (q: ReviewItem): boolean => !q.mine && (!q.critical || !!q.checked) && !q.tags.some((t) => t === 'changed' || t === 'open') && q.tags.length > 0 && q.sources.length > 0;
 
 export function QuestionReview({ items, start, onDecide, onMove }: {
   items: ReviewItem[]; start?: string | null;
@@ -96,6 +101,7 @@ export function QuestionReview({ items, start, onDecide, onMove }: {
         <article className="ct-card">
           <p className="qr-meta"><b>{q.id.length > 12 ? q.id.slice(-4) : q.id}</b> 第{q.version}版　{q.field}　難易度 {q.level}{q.safety && <span className="qr-tag">安全</span>}{q.critical && <span className="qr-tag" data-must>必須：{TOPIC[q.critical]}</span>}</p>
           <p>{q.tags.map((t) => <span key={t} className="qr-kind" data-tag={t}>{TAGS[t]}</span>)}</p>
+          {q.checked && <p className="ct-note">{q.checked}</p>}
           <p className="qr-lane" data-lane={canBulk(q) ? 'easy' : 'decide'}>{canBulk(q) ? 'まとめて承認できる問題' : `1問ずつ確かめる理由：${q.mine ?? '必須・変更・未確認のどれかに当たる'}`}{q.lane === 'wait' && `（${LANE.wait}）`}</p>
           <h2>{q.text}</h2>
           <ol className="qr-choices">{q.choices.map((c, i) => <li key={i} data-right={i === q.answer || undefined}><b>{ABC[i]}</b><div>{c}<small>{i === q.answer ? '正答。' : ''}{q.reasons[i]}</small></div></li>)}</ol>
@@ -107,7 +113,7 @@ export function QuestionReview({ items, start, onDecide, onMove }: {
           <h3>根拠</h3>
           <p className="ct-note">{q.kind}</p>
           <ul className="ct-list">{q.sources.map((x) => <li key={x.title}>{x.url ? <a href={x.url} target="_blank" rel="noreferrer">{x.title}</a> : x.title}</li>)}</ul>
-          {q.history.length > 0 && <details className="ct-more"><summary>これまでの判断（{q.history.length}）</summary><ul className="ct-list">{q.history.map((h, i) => <li key={i}>{new Date(h.at).toLocaleString('ja-JP')}　第{h.version}版　{LABEL[h.decision]}{h.comment && `：${h.comment}`}</li>)}</ul></details>}
+          {q.history.length > 0 && <details className="ct-more"><summary>これまでの判断（{q.history.length}）</summary><ul className="ct-list">{q.history.map((h, i) => <li key={i}>{new Date(h.at).toLocaleString('ja-JP')}　{h.by || '名前の記録なし'}　第{h.version}版　{LABEL[h.decision]}{h.comment && `：${h.comment}`}</li>)}</ul></details>}
           <label className="ct-improve">メモ・直してほしいこと<textarea rows={2} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} /></label>
           {error && <p className="ct-error" role="alert">{error}</p>}
           <div className="qr-actions">

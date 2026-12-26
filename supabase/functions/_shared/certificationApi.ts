@@ -196,7 +196,12 @@ const STAFF: Record<string, Handler> = {
     if (!decision) throw new Bad();
     const comment = typeof b.comment === 'string' ? b.comment.trim().slice(0, 1000) : '';
     if (decision === 'revise' && !comment) throw new CertificationError('bad_choice', '直してほしいことを書いてください。');
-    if (!(await s.desk.reviewQuestion(id(b.question), int(b.version), decision, comment, who.id))) throw new CertificationError('conflict', '新しい版があるか、根拠が登録されていません。画面を読み直してください。');
+    const hash = words(b.hash);
+    // 書き出した記録から戻すときだけ、押した時刻を送る。未来の時刻は受け取らない。
+    const file = b.source === 'file';
+    const decidedAt = file && typeof b.decidedAt === 'number' && b.decidedAt > 0 && b.decidedAt <= _env.now() ? Math.floor(b.decidedAt) : _env.now();
+    if (file && decidedAt !== Math.floor(b.decidedAt as number)) throw new Bad();
+    if (!(await s.desk.reviewQuestion({ id: id(b.question), version: int(b.version), hash, decision, comment, by: who.id, approver: person(b.approver), decidedAt, source: file ? 'file' : 'screen' }))) throw new CertificationError('conflict', '問題の版か中身が変わったか、根拠が登録されていません。画面を読み直してください。');
     return { saved: true };
   },
   /** 新しい問題、または直した版を登録する。登録しただけでは試験に出ない。 */

@@ -1,3 +1,4 @@
+import { contentHash, contentOf, type Content, type Decision } from './certificationReviews.ts';
 import type { Attempt, Credential, Entitlement, Policy, Qualification, Question, Review, Store } from './certification.ts';
 import type { Membership, Order, OrderStore, Parties, Price, Product, Settings } from './orders.ts';
 
@@ -29,7 +30,7 @@ export function certificationStore(q: Query): Store {
   return {
     qualification: async (track) => one<Qualification>(await q('select track, name, prefix, certifier, examiner, requires, study from cert_qualifications where track = $1', [track])),
     policy: async (track, version) => {
-      const r = one<Row>(await q(`select track, version, status, minutes, blueprint, pass_rate::float8 as "passRate", safety_field, safety_min, critical_count as "criticalCount",
+      const r = one<Row>(await q(`select track, version, status, minutes, blueprint, pass_rate::float8 as "passRate", safety_field, safety_min, critical_count as "criticalCount", critical_always as "criticalAlways",
         needs_review as "needsReview", valid_months as "validMonths", retake_after_hours as "retakeAfterHours"
         from cert_policies where track = $1 and (version = $2 or ($2::text is null and status = 'approved'))`, [track, version ?? null]));
       if (!r) return null;
@@ -106,8 +107,9 @@ export function orderStore(q: Query): OrderStore {
 }
 
 export interface Holder { number: string; name: string | null; recoveryHash: string; failed: number; failedAt: number | null; hidden: boolean }
-export interface BankQuestion { id: string; version: number; track: string; field: string; text: string; choices: string[]; answer: number; critical: string | null; group: string | null; approved: boolean; retired: boolean; materialsReady: boolean; details: Row; reviews: { version: number; decision: Decision; comment: string; at: number }[] }
-export type Decision = 'approve' | 'revise' | 'hold' | 'reject';
+export interface BankQuestion { id: string; version: number; track: string; field: string; text: string; choices: string[]; answer: number; critical: string | null; group: string | null; approved: boolean; retired: boolean; materialsReady: boolean; details: Row; /** 今の版の中身の印。承認の送信に付けてもらい、見ていた中身と同じかを確かめる。 */ hash: string; reviews: { version: number; decision: Decision; comment: string; at: number; by: string; hash: string }[] }
+export type { Decision };
+export interface ReviewInput { id: string; version: number; hash: string; decision: Decision; comment: string; by: string; approver: string; decidedAt: number; source: 'screen' | 'file' }
 export type NewQuestion = Pick<BankQuestion, 'id' | 'track' | 'field' | 'text' | 'choices' | 'answer' | 'critical' | 'group' | 'materialsReady' | 'details'> & { evidence: string[] };
 /** 氏名、再発行、会員の確認、問題の承認。試験と申込の決まりとは分けて置く。 */
 export interface DeskStore {
@@ -129,8 +131,12 @@ export interface DeskStore {
   attempts(orderId: string): Promise<Row[]>;
   bank(track: string): Promise<BankQuestion[]>;
   addQuestion(n: NewQuestion): Promise<number>;
-  reviewQuestion(id: string, version: number, decision: Decision, comment: string, by: string): Promise<boolean>;
+  /** 見ていた版と中身が、今のものと違えば false。何も記録しない。 */
+  reviewQuestion(r: ReviewInput): Promise<boolean>;
 }
+
+/** 承認の対象になる中身。理由は details に入っている。 */
+const content = (x: BankQuestion & { evidence: string[] }): Content => ({ ...x, reasons: Array.isArray(x.details.reasons) ? x.details.reasons.map(String) : [] });
 
 export function deskStore(q: Query): DeskStore {
   return {
@@ -159,22 +165,25 @@ export function deskStore(q: Query): DeskStore {
     attention: () => q(`select id, product_id as product, amount, status, attention, duplicate_amount as "duplicateAmount", ${ms('refund_asked_at', 'refundAskedAt')}, ${ms('created_at', 'createdAt')} from cert_orders where attention is not null order by created_at limit 200`),
     // 運営が障害の対応をするときに見る。答えや点数は出さない。
     attempts: (order) => q(`select a.id, ${ms('a.started_at', 'startedAt')}, ${ms('a.submitted_at', 'submittedAt')}, a.voided is not null as voided, coalesce((a.result->>'passed')::boolean, false) as passed from cert_attempts a join cert_entitlements e on e.id = a.entitlement_id where e.order_id = $1 order by a.started_at`, [order]),
-    bank: async (track) => (await q(`select ${QUESTION}, track, retired_at is not null as retired, materials_ready as "materialsReady", details,
-        coalesce((select json_agg(json_build_object('version', r.version, 'decision', r.decision, 'comment', r.comment, 'at', (extract(epoch from r.reviewed_at) * 1000)::float8) order by r.id) from cert_question_reviews r where r.question_id = c.id), '[]') as reviews
-      from cert_questions c where track = $1 and version = (select max(version) from cert_questions n where n.id = c.id) order by field, id`, [track])) as unknown as BankQuestion[],
+    bank: async (track) => Promise.all(((await q(`select ${QUESTION}, evidence, track, retired_at is not null as retired, materials_ready as "materialsReady", details,
+        coalesce((select json_agg(json_build_object('version', r.version, 'decision', r.decision, 'comment', r.comment, 'by', r.approver_name, 'hash', r.content_hash, 'at', round(extract(epoch from r.decided_at) * 1000)::float8) order by r.id) from cert_question_reviews r where r.question_id = c.id), '[]') as reviews
+      from cert_questions c where track = $1 and version = (select max(version) from cert_questions n where n.id = c.id) order by field, id`, [track])) as unknown as (BankQuestion & { evidence: string[] })[]).map(async (x) => ({ ...x, hash: await contentHash(content(x)) }))),
     addQuestion: async (n) => {
       const [{ v }] = (await q('select coalesce(max(version), 0) + 1 as v from cert_questions where id = $1', [n.id])) as { v: number }[];
       await q(`insert into cert_questions (id, version, track, field, body, choices, answer, critical, group_name, evidence, materials_ready, details) values ($1, $2, $3, $4, $5, $6::text[], $7, $8, $9, $10::text[], $11, $12::text::jsonb)`,
         [n.id, v, n.track, n.field, n.text, n.choices, n.answer, n.critical, n.group, n.evidence, n.materialsReady, JSON.stringify(n.details)]);
       return v;
     },
-    reviewQuestion: async (id, version, decision, comment, by) => {
+    reviewQuestion: async (r) => {
       // 見ていた間に新しい版ができていたら、承認しない。
-      const last = one<{ version: number; evidence: string[] }>(await q('select version, evidence from cert_questions where id = $1 order by version desc limit 1', [id]));
-      if (!last || last.version !== version || (decision === 'approve' && !last.evidence.length)) return false;
-      await q('insert into cert_question_reviews (question_id, version, decision, comment, reviewer_id) values ($1, $2, $3, $4, $5)', [id, version, decision, comment, by]);
-      if (decision === 'approve') await q('update cert_questions set approved_by = coalesce(approved_by, $3), approved_at = coalesce(approved_at, now()), retired_at = null where id = $1 and version = $2', [id, version, by]);
-      else await q('update cert_questions set retired_at = coalesce(retired_at, now()) where id = $1 and version = $2 and approved_at is not null', [id, version]);
+      const last = one<BankQuestion & { evidence: string[] }>(await q(`select ${QUESTION}, evidence, details from cert_questions where id = $1 order by version desc limit 1 for update`, [r.id]));
+      if (!last || last.version !== r.version || (r.decision === 'approve' && !last.evidence.length)) return false;
+      const now = contentOf(content(last));
+      if (await contentHash(now) !== r.hash) return false;
+      await q(`insert into cert_question_reviews (question_id, version, decision, comment, reviewer_id, content_hash, snapshot, approver_name, decided_at, source) values ($1, $2, $3, $4, $5, $6, $7::text::jsonb, $8, ${at(9)}, $10)`,
+        [r.id, r.version, r.decision, r.comment, r.by, r.hash, JSON.stringify(now), r.approver, r.decidedAt, r.source]);
+      if (r.decision === 'approve') await q('update cert_questions set approved_by = coalesce(approved_by, $3), approved_at = coalesce(approved_at, now()), retired_at = null where id = $1 and version = $2', [r.id, r.version, r.by]);
+      else await q('update cert_questions set retired_at = coalesce(retired_at, now()) where id = $1 and version = $2 and approved_at is not null', [r.id, r.version]);
       return true;
     },
   };

@@ -33,12 +33,12 @@ export const DEMO_POLICIES: Record<Track, Policy> = {
   kentei: {
     track: 'kentei', version: 'demo-1', status: 'approved', minutes: 45,
     blueprint: { 呼吸の仕組み: 9, '細胞・酸素': 7, 自律神経と脳: 7, '睡眠・生活': 6, '本番・発声': 5, ヨガと呼吸: 6, 安全: 10 },
-    passRate: 0.8, safety: { field: '安全', min: 8 }, criticalCount: 3, needsReview: false, validMonths: 0, retakeAfterHours: 24,
+    passRate: 0.8, safety: { field: '安全', min: 8 }, criticalCount: 3, criticalAlways: 'emergency', needsReview: false, validMonths: 0, retakeAfterHours: 24,
   },
   manager: {
     track: 'manager', version: 'demo-1', status: 'approved', minutes: 60,
     blueprint: { 呼吸の仕組み: 8, '細胞・酸素': 7, 自律神経と脳: 8, '睡眠・生活': 6, '本番・発声': 4, ヨガと呼吸: 6, '伝え方・倫理': 6, 安全: 15 },
-    passRate: 0.85, safety: { field: '安全', min: 13 }, criticalCount: 5, needsReview: true, validMonths: 0, retakeAfterHours: 24,
+    passRate: 0.85, safety: { field: '安全', min: 13 }, criticalCount: 5, criticalAlways: 'emergency', needsReview: true, validMonths: 0, retakeAfterHours: 24,
   },
 };
 
