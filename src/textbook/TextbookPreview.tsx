@@ -379,7 +379,7 @@ function BlockView({ block, lang }: { block: Block; lang: Lang }) {
 }
 
 export function TextbookPreview() {
-  const [pageId, setPageId] = useState(PAGES[0].id);
+  const [pageId, setPageId] = useState(() => PAGES.find((p) => `#${p.id}` === window.location.hash)?.id ?? PAGES[0].id);
   const [level, setLevel] = useState<Level>(1);
   const [lang, setLang] = useState<Lang>('ja');
   const [drill, setDrill] = useState(false);
