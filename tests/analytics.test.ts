@@ -213,7 +213,7 @@ test('参照元は、どこのサイトから来たかだけにする', () => {
 test('gtagが自動で付ける値を、こちらで差し替えている', () => {
   // config と set の両方で page_location を渡していること。
   assert.match(src, /function safeContext\(\)/);
-  assert.match(src, /page_location: safePageLocation\(window\.location\.href\)/);
+  assert.match(src, /page_location: safePageLocation\(currentHref\(\)\)/);
   assert.match(src, /gtag\('set', safeContext\(\)\)/);
   assert.match(src, /\.\.\.safeContext\(\),/);
 });

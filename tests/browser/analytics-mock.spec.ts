@@ -194,3 +194,19 @@ test('試験の印は全部のイベントに付く。本番のアドレスで�
   expect((await events(prod)).length).toBeGreaterThan(1);
   expect(JSON.stringify(await calls(prod))).not.toContain('debug');
 });
+
+test('診断の結果の画面は「ホーム」に混ぜない。答えも送らない', async ({ page }) => {
+  await setup(page);
+  await page.goto('/diagnosis'); await agree(page);
+  await page.getByRole('button', { name: '腰痛改善', exact: true }).click();
+  await page.getByRole('button', { name: '診断結果を見る' }).click();
+  await page.waitForTimeout(1000);
+  const list = await calls(page);
+  const views = list.filter((c) => c[1] === 'page_view').map((c) => (c[2] as { page_key: string }).page_key);
+  expect(views).toEqual(['diagnosis', 'result']);
+  const lastSet = list.filter((c) => c[0] === 'set').at(-1)![1] as { page_location: string; page_title: string };
+  expect(new URL(lastSet.page_location).pathname).toBe('/other');
+  expect(lastSet.page_title).toBe('診断の結果｜Yoga AI');
+  expect(await count(page, 'diagnosis_complete')).toBe(1);
+  expect(JSON.stringify(list)).not.toContain('腰痛');
+});

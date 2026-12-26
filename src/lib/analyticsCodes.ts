@@ -56,8 +56,19 @@ const UTM_CONTENT = /^[a-d][1-9]$/;
 /** 一覧に無い utm の値の代わりに送る語。元の文字は送らない。 */
 export const UNREGISTERED = 'unregistered';
 
+/**
+ * 専用のURLを持たない画面。アドレスはトップと同じ「/」になるので、そのままだと
+ * トップを見た人に混ざる（診断の結果の画面が「ホーム」と数えられていた）。
+ * URLは /other として送り、結果の画面だけ名前を分ける。結果の中身は送らない。
+ */
+export const UNLISTED_PAGES: Readonly<Record<'result' | 'other', string>> = {
+  result: '診断の結果｜Yoga AI',
+  other: 'その他の画面｜Yoga AI',
+};
+
 /** 画面の題名。pageMeta の固定文だけ。 */
 export const PAGE_TITLES: ReadonlySet<string> = new Set([
+  ...Object.values(UNLISTED_PAGES),
   HOME_META.title,
   ...Object.values(PAGE_META).map((m) => m.title),
 ]);

@@ -80,6 +80,7 @@ import { getActiveSequences, getSequenceEntry } from './lib/sequenceCatalog';
 import { saveDiagnosis, getDiagnosisHistory, type DiagnosisRecord } from './services/diagnosisService';
 import { type ListingContactInput, submitListing } from './services/directoryService';
 import { GA_EVENTS, initAnalytics, trackEvent, trackPageView, trackSignUp } from './lib/analytics';
+import { UNLISTED_PAGES } from './lib/analyticsCodes';
 import { AnalyticsSettings } from './components/AnalyticsSettings';
 import { AnalyticsConsentBar } from './components/AnalyticsConsentBar';
 import { toStorableDiagnosisInput } from './lib/healthData';
@@ -1844,7 +1845,11 @@ export default function App() {
     // 2026-12-25: 利用状況の計測。測定IDが無いときは何も起きない（外部送信ゼロ）。
     // 画面の題名は pageMeta の固定文なので、利用者名や先生名は入らない。
     initAnalytics();
-    trackPageView(key ?? 'home', meta.title);
+    if (key || page === 'home') trackPageView(key ?? 'home', meta.title);
+    else {
+      const unlisted = page === 'results' ? 'result' : 'other';
+      trackPageView(unlisted, UNLISTED_PAGES[unlisted]);
+    }
   }, [page, todaySeated, liffState.initialized]);
 
   // 会員登録の完了。ログインが成り立った後に、できたばかりの会員なら1回だけ数える（メール・LINE・Google共通）。

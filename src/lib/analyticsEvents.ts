@@ -5,7 +5,7 @@
  * 許す値の一覧は analyticsCodes.ts にある。
  * 外部へ送る値の関所なので、仕組み（analytics.ts）とは分けてある。
  */
-import { ENTRY_VALUES, PAGE_TITLES, QUERY_RULES } from './analyticsCodes';
+import { ENTRY_VALUES, PAGE_TITLES, QUERY_RULES, UNLISTED_PAGES } from './analyticsCodes';
 
 /** 決めた語だけを通す。 */
 const oneOf = (...values: string[]) => {
@@ -29,7 +29,7 @@ const intBetween = (min: number, max: number) => (v: unknown): boolean =>
  */
 export const PARAM_RULES: Readonly<Record<string, (value: unknown) => boolean>> = {
   // 画面の識別子
-  page_key: (v) => typeof v === 'string' && (v === 'home' || ENTRY_VALUES.has(v)),
+  page_key: (v) => typeof v === 'string' && (v === 'home' || v in UNLISTED_PAGES || ENTRY_VALUES.has(v)),
   // 画面の題名（pageMeta の固定文）
   page_title: (v) => typeof v === 'string' && PAGE_TITLES.has(v),
   // URL。safePageLocation で組み立て直した形と一致するものだけ

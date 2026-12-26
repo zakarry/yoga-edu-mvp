@@ -39,6 +39,7 @@ import {
   type GaEventName,
 } from './analyticsEvents';
 
+import { UNLISTED_PAGES } from './analyticsCodes';
 import { SIGN_UP_MARK_KEY, freshSignUp, type SignUpUser } from './signUpEvent';
 
 export { GA_EVENTS, DB_METRICS, sanitizeParams, safePageLocation, safeReferrer } from './analyticsEvents';
@@ -175,13 +176,19 @@ function stopUnmarkedEvents(): void {
   window.addEventListener('pagehide', () => applyGaDisableFlag(MEASUREMENT_ID, false), true);
 }
 
+/** 専用のURLを持たない画面は /other にする。検索の部分は残し、safePageLocation が絞る。 */
+function currentHref(): string {
+  if (!current || !(current.key in UNLISTED_PAGES)) return window.location.href;
+  return `${window.location.origin}/other${window.location.search}`;
+}
+
 /**
  * gtag が自動で付ける値のうち、URL・参照元を安全な形にして返す。
  * これを config と set に渡すことで、以降のすべてのイベントに効く。
  */
 function safeContext(): Record<string, string> {
   const out: Record<string, string> = {
-    page_location: safePageLocation(window.location.href),
+    page_location: safePageLocation(currentHref()),
   };
   const title = sanitizeParams({ page_title: current?.title ?? document.title }).page_title;
   if (title) out.page_title = String(title);
