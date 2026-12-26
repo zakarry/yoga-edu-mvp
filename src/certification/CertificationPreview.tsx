@@ -5,6 +5,7 @@ import {
   type Attempt, type PublicQuestion, type PublicResult, type Track, type Verification,
 } from '../../supabase/functions/_shared/certification';
 import { OrdersPreview } from './OrdersPreview';
+import { PracticalPreview } from './PracticalPreview';
 import { DEMO_POLICIES, DEMO_QUALIFICATIONS, demoEnv, demoStore } from './demoServer';
 
 const NAME = (t: Track) => DEMO_QUALIFICATIONS[t].name;
@@ -35,7 +36,7 @@ function Verify({ check, initial }: { check: (n: string) => Promise<Verification
   );
 }
 
-const VIEWS = { exam: '試験', orders: '申込と支払い', report: '経営の数字' } as const;
+const VIEWS = { exam: '試験', orders: '申込と支払い', practical: '実技と資格の状態', report: '経営の数字' } as const;
 /** 試作の入口。検定の流れを、場面ごとに見せる。 */
 export function CertificationPreview() {
   const [view, setView] = useState<keyof typeof VIEWS>('exam');
@@ -46,7 +47,8 @@ export function CertificationPreview() {
         {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((v) => <button key={v} type="button" aria-current={view === v ? 'page' : undefined} onClick={() => setView(v)}>{VIEWS[v]}</button>)}
       </nav>
       <div hidden={view !== 'exam'}><ExamPreview /></div>
-      <div hidden={view === 'exam'}><OrdersPreview view={view === 'report' ? 'report' : 'orders'} /></div>
+      <div hidden={view !== 'practical'}><PracticalPreview /></div>
+      <div hidden={view === 'exam' || view === 'practical'}><OrdersPreview view={view === 'report' ? 'report' : 'orders'} /></div>
     </main>
   );
 }
