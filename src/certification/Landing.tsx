@@ -6,7 +6,7 @@ import trial from './trial.json';
   数字と価格は設計用の仮設定。受付を始めるまでは、申し込めるように見せない。
   効果の約束、国家資格や外国政府の認定と受け取れる表現は使わない。
 */
-export interface LandingFacts { questions: number; minutes: number; pass: number; safety: string; attempts: number; days: number; general: number; member: number; dues: number; memberMonths: number }
+export interface LandingFacts { /** 資格を認定する団体。 */ body: string; questions: number; minutes: number; pass: number; safety: string; attempts: number; days: number; general: number; member: number; dues: number; memberMonths: number }
 const yen = (n: number) => `${n.toLocaleString('ja-JP')}円`;
 
 const LEARN: [string, string][] = [
@@ -53,7 +53,7 @@ export function Landing({ facts: f, open, onApply, onTextbook }: { facts: Landin
   return (
     <div className="cl">
       <header className="cl-hero">
-        <p className="cl-by">全日本ヨガ連盟の検定</p>
+        <p className="cl-by">{f.body}の検定</p>
         <h1>毎日の呼吸を、説明できる知識に。</h1>
         <p>呼吸のしくみと、安全な練習のしかたを学ぶ「呼吸検定」。教科書は無料。スマートフォンで学び、そのまま受けられます。</p>
         <svg viewBox="0 0 360 70" aria-hidden="true"><path d="M0 40c30 0 30-26 60-26s30 26 60 26c40 0 40-30 80-30s36 30 70 30c30 0 40-20 90-20" /></svg>
@@ -85,7 +85,7 @@ export function Landing({ facts: f, open, onApply, onTextbook }: { facts: Landin
 
       <section>
         <h2>合格すると</h2>
-        <p>呼吸の基礎と安全の知識について、全日本ヨガ連盟の試験に合格したことを示せます。氏名入りの合格証と合格番号が届き、番号が本物かどうかを、だれでも確かめられます。</p>
+        <p>呼吸の基礎と安全の知識について、{f.body}の試験に合格したことを示せます。氏名入りの合格証と合格番号が届き、番号が本物かどうかを、だれでも確かめられます。</p>
         <p className="cl-limit">医療の資格や国家資格ではありません。外国の政府が認定した資格でもありません。人の体を診たり、治療したり、指導者を名乗ったりする資格にはなりません。</p>
       </section>
 
@@ -115,7 +115,7 @@ export function Landing({ facts: f, open, onApply, onTextbook }: { facts: Landin
           <div><span>正会員</span><b>{yen(f.member)}</b><small>税込・{f.attempts}回まで</small></div>
         </div>
         <h3>正会員の割引</h3>
-        <p>全日本ヨガ連盟の正会員（月{yen(f.dues)}）は、受験料が{yen(f.general - f.member)}安くなります。会費{f.memberMonths}か月分の支払いを確認できた方が対象で、同じ検定で1人1回です。無料の月だけでは使えません。</p>
+        <p>{f.body}の正会員（月{yen(f.dues)}）は、受験料が{yen(f.general - f.member)}安くなります。会費{f.memberMonths}か月分の支払いを確認できた方が対象で、同じ検定で1人1回です。無料の月だけでは使えません。</p>
         <p>正会員には、会費が毎月かかります。検定だけを1回受けるなら、続ける会費も含めて比べてください。</p>
         {open ? <button type="button" className="ct-main" onClick={onApply}>申込へ進む</button> : <><p className="cl-soon">申込は準備中です。価格や回数は、始まるまでに変わることがあります。</p><button type="button" onClick={onApply}>（見本）申込の画面を見る</button></>}
       </section>
