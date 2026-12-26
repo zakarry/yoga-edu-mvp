@@ -91,6 +91,9 @@
 .tb-now { min-height:5.4em; font-size:1.05rem; }
 .tb-now b { display:block; font-size:1.5rem; color:var(--ink); }
 .tb-row { display:flex; gap:10px; justify-content:center; }
+.tb-row { flex-wrap:wrap; }
+.tb-row[data-start] { justify-content:flex-start; margin:8px 0 16px; }
+.tb-answer .tb-row { margin-top:14px; }
 .tb-nose { width:190px; }
 .tb-nose-line { fill:#fbe9dc; stroke:#8a6a55; stroke-width:2; }
 .tb-nose ellipse { fill:#6d4a3c; }

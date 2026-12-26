@@ -4,6 +4,7 @@ import {
   BOOK, PAGES, SAFETY, SOURCES, blocksFor, needsSafety, say, sourcesOf,
   type Block, type FlowStep, type Lang, type Level, type PracticeStep,
 } from './textbook';
+import { TextbookDrill } from './TextbookDrill';
 import o2Body from '../assets/textbook/o2-body.webp';
 import sleepHero from '../assets/textbook/sleep-hero.webp';
 import nadiHand from '../assets/textbook/nadi-hand.webp';
@@ -346,16 +347,19 @@ export function TextbookPreview() {
   const [pageId, setPageId] = useState(PAGES[0].id);
   const [level, setLevel] = useState<Level>(1);
   const [lang, setLang] = useState<Lang>('ja');
+  const [drill, setDrill] = useState(false);
+  const open = (id: string) => { setPageId(id); setDrill(false); window.scrollTo(0, 0); };
   const page = PAGES.find((p) => p.id === pageId) ?? PAGES[0];
   useEffect(() => { document.title = `${say(page.title, lang)}｜${say(BOOK, lang)}`; }, [page, lang]);
   return (
-    <main className="tb" data-theme={page.theme} lang={lang}>
+    <main className="tb" data-theme={drill ? 'sky' : page.theme} lang={lang}>
       <div className="tb-bar">
         <p className="tb-draft">{say(UI.draft, lang)}</p>
         <nav aria-label={say(BOOK, lang)}>
           {PAGES.map((p) => (
-            <button key={p.id} type="button" aria-current={p.id === page.id ? 'page' : undefined} onClick={() => { setPageId(p.id); window.scrollTo(0, 0); }}>{p.id}</button>
+            <button key={p.id} type="button" aria-current={!drill && p.id === page.id ? 'page' : undefined} onClick={() => open(p.id)}>{p.id}</button>
           ))}
+          <button type="button" aria-current={drill ? 'page' : undefined} onClick={() => { setDrill(true); window.scrollTo(0, 0); }}>{lang === 'ja' ? 'ドリル' : 'Drill'}</button>
         </nav>
         <div className="tb-switch" role="group">
           <button type="button" aria-pressed={level === 1} onClick={() => setLevel(1)}>{say(UI.kentei, lang)}</button>
@@ -367,7 +371,7 @@ export function TextbookPreview() {
         </div>
         <button type="button" className="tb-print" onClick={() => window.print()}>{say(UI.print, lang)}</button>
       </div>
-      <article key={page.id}>
+      {drill ? <TextbookDrill key={lang} lang={lang} onOpenPage={open} /> : <article key={page.id}>
         <header className="tb-hero" data-picture={page.hero ? true : undefined}>
           <div>
             <p className="tb-chapter">{say(page.chapter, lang)}</p>
@@ -395,7 +399,7 @@ export function TextbookPreview() {
             </ul>
           </footer>
         </div>
-      </article>
+      </article>}
     </main>
   );
 }

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { PAGES, SOURCES, blocksFor, needsSafety, teacherChunks } from '../src/textbook/textbook';
+import { CHECK_REFS, textbookDrill } from '../src/textbook/drill';
 import { showTextbookPreview } from '../src/textbook/preview';
 
 const raw = readFileSync('src/textbook/pages.json', 'utf8');
@@ -96,4 +97,19 @@ test('ボックス呼吸は四つが同じ長さで、相談する人を練習�
 test('呼吸を数えた記録は、保存も送信もしない', () => {
   const view = readFileSync('src/textbook/TextbookPreview.tsx', 'utf8');
   assert.doesNotMatch(view, /localStorage|sessionStorage|fetch\(|supabase|gtag/);
+});
+
+test('ドリルには承認した問題だけを、教科書と同じ正解と理由で渡す', () => {
+  assert.deepEqual(textbookDrill(new Set()), []);
+  assert.deepEqual(textbookDrill(new Set(['17-3/nadi'])), []);
+  const all = textbookDrill(CHECK_REFS);
+  assert.equal(all.length, PAGES.length);
+  for (const q of all) {
+    const block = PAGES.find((p) => p.id === q.pageId)!.blocks.find((b) => b.type === 'check');
+    assert.ok(block && block.type === 'check');
+    const right = block.options.find((o) => o.correct)!;
+    assert.equal(q.choices[q.correctIndex], right.text.ja, q.entryId);
+    assert.equal(q.reasons[q.correctIndex], right.why.ja, q.entryId);
+    assert.equal(q.choices.length, block.options.length);
+  }
 });
