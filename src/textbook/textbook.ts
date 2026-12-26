@@ -19,8 +19,8 @@ export type FlowStep = { kind: 'asana' | 'breath' | 'meditation'; text: Text };
 export type PracticeStep = { dir: 'ready' | 'in' | 'out'; open?: 'L' | 'R'; text: Text };
 type Base = { id: string; levels: Level[]; sources: string[] };
 export type Block = Base & (
-  | { type: 'route'; heading: Text; hint: Text; media: string; alt: Text; stops: { x: number; y: number; name: Text; text: Text }[] }
-  | { type: 'note'; heading: Text; text: Text }
+  | { type: 'route'; heading: Text; hint: Text; media: string; alt: Text; wide?: boolean; stops: { x: number; y: number; name: Text; text: Text }[] }
+  | { type: 'note'; heading: Text; text: Text; media?: string; alt?: Text }
   | { type: 'facts'; heading: Text; text: Text; facts: { value: Text; label: Text }[] }
   | { type: 'stages'; heading: Text; hint: Text; caption: Text; stages: { key: string; name: Text; tag: Text; text: Text }[] }
   | { type: 'flow'; heading: Text; steps: FlowStep[] }

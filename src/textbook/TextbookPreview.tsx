@@ -9,13 +9,17 @@ import sleepHero from '../assets/textbook/sleep-hero.webp';
 import nadiHand from '../assets/textbook/nadi-hand.webp';
 import sitali from '../assets/textbook/sitali.webp';
 import bhramari from '../assets/textbook/bhramari.webp';
+import cell from '../assets/textbook/cell.webp';
+import spo2Devices from '../assets/textbook/spo2-devices.webp';
 
 const MEDIA: Record<string, { src: string; w: number; h: number }> = {
-  'o2-body': { src: o2Body, w: 205, h: 580 },
-  'sleep-hero': { src: sleepHero, w: 438, h: 520 },
+  'o2-body': { src: o2Body, w: 720, h: 2041 },
+  'sleep-hero': { src: sleepHero, w: 900, h: 1124 },
   'nadi-hand': { src: nadiHand, w: 126, h: 114 },
-  sitali: { src: sitali, w: 159, h: 156 },
-  bhramari: { src: bhramari, w: 122, h: 164 },
+  sitali: { src: sitali, w: 560, h: 560 },
+  bhramari: { src: bhramari, w: 560, h: 560 },
+  cell: { src: cell, w: 1100, h: 733 },
+  'spo2-devices': { src: spo2Devices, w: 1100, h: 733 },
 };
 
 const UI = {
@@ -55,7 +59,7 @@ function Picture({ name, alt, className }: { name: string; alt: string; classNam
 function Route({ block, lang }: { block: Extract<Block, { type: 'route' }>; lang: Lang }) {
   const [at, setAt] = useState(0);
   return (
-    <div className="tb-route">
+    <div className="tb-route" data-wide={block.wide || undefined}>
       <div className="tb-route-figure">
         <Picture name={block.media} alt={say(block.alt, lang)} />
         {block.stops.map((s, i) => (
@@ -251,7 +255,12 @@ function BlockView({ block, lang }: { block: Block; lang: Lang }) {
           <p>{say(block.text, lang)}</p>
         </>
       )}
-      {block.type === 'note' && <p>{say(block.text, lang)}</p>}
+      {block.type === 'note' && (
+        <>
+          {block.media && block.alt && <Picture className="tb-picture" name={block.media} alt={say(block.alt, lang)} />}
+          <p>{say(block.text, lang)}</p>
+        </>
+      )}
       {block.type === 'flow' && <Flow steps={block.steps} lang={lang} />}
       {block.type === 'practice' && <Practice block={block} lang={lang} />}
       {block.type === 'check' && <Check block={block} lang={lang} />}
