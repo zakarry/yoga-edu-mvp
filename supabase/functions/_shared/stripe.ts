@@ -33,7 +33,7 @@ export function stripeProvider(key: string, site: string, pendingMinutes: number
         'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'jpy',
         'line_items[0][price_data][unit_amount]': String(order.amount), 'line_items[0][price_data][product_data][name]': product.name,
         expires_at: String(Math.floor(order.createdAt / 1000) + pendingMinutes * 60),
-        success_url: `${site}/?exam=paid`, cancel_url: `${site}/?exam=back`,
+        success_url: `${site}/?entry=kentei&exam=paid`, cancel_url: `${site}/?entry=kentei&exam=back`,
       }, `checkout-${order.id}`);
       if (typeof s.url !== 'string' || !s.url.startsWith('https://checkout.stripe.com/')) throw new Error('支払いの画面を用意できませんでした。');
       return { url: s.url };

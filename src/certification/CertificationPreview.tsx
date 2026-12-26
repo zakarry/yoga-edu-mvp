@@ -4,7 +4,8 @@ import {
   issueCredential, publicResult, readQuestion, saveAnswer, startAttempt, submitAttempt, verifyCredential,
   type Attempt, type PublicQuestion, type PublicResult, type Track, type Verification,
 } from '../../supabase/functions/_shared/certification';
-import { JourneyPreview, NumberCheck } from './JourneyPreview';
+import { JourneyPreview } from './JourneyPreview';
+import { NumberCheck } from './NumberCheck';
 import { Landing } from './Landing';
 import { OrdersPreview } from './OrdersPreview';
 import { PracticalPreview } from './PracticalPreview';
@@ -46,6 +47,7 @@ const VIEWS = { landing: '募集ページ', journey: '受験者の画面', numbe
 export function CertificationPreview({ textbookUrl = '?entry=textbook' }: { textbookUrl?: string }) {
   const [view, setView] = useState<keyof typeof VIEWS>('landing');
   const [world] = useState(demoWorld);
+  const anyone = useMemo(() => world.call(null), [world]);
   const show = (v: keyof typeof VIEWS) => { setView(v); window.scrollTo({ top: 0 }); };
   const p = DEMO_POLICIES.kentei;
   return (
@@ -57,7 +59,7 @@ export function CertificationPreview({ textbookUrl = '?entry=textbook' }: { text
       {view === 'landing' && <Landing open={false} onApply={() => show('journey')} onTextbook={() => { window.open(textbookUrl, '_blank', 'noopener'); }}
         facts={{ questions: 50, minutes: p.minutes, pass: Math.round(p.passRate * 100), safety: `10問中${p.safety.min}問以上`, attempts: 3, days: 90, general: 5500, member: 3300, dues: 1100, memberMonths: 1 }} />}
       <div hidden={view !== 'journey'}><JourneyPreview world={world} /></div>
-      {view === 'number' && <NumberCheck world={world} />}
+      {view === 'number' && <NumberCheck call={anyone} />}
       {view === 'staff' && <StaffPreview world={world} />}
       <div hidden={view !== 'exam'}><ExamPreview /></div>
       <div hidden={view !== 'practical'}><PracticalPreview /></div>
