@@ -9,6 +9,13 @@ import sleepHero from '../assets/textbook/sleep-hero.webp';
 import nadiHand from '../assets/textbook/nadi-hand.webp';
 import sitali from '../assets/textbook/sitali.webp';
 import bhramari from '../assets/textbook/bhramari.webp';
+import chestHands from '../assets/textbook/chest-hands.webp';
+import shouldersUp from '../assets/textbook/shoulders-up.webp';
+import ribsHands from '../assets/textbook/ribs-hands.webp';
+import bellyRibs from '../assets/textbook/belly-ribs.webp';
+import brainProfile from '../assets/textbook/brain-profile.webp';
+import seated from '../assets/textbook/seated.webp';
+import sunrise from '../assets/textbook/sunrise.webp';
 import cell from '../assets/textbook/cell.webp';
 import spo2Devices from '../assets/textbook/spo2-devices.webp';
 
@@ -18,6 +25,13 @@ const MEDIA: Record<string, { src: string; w: number; h: number }> = {
   'nadi-hand': { src: nadiHand, w: 560, h: 560 },
   sitali: { src: sitali, w: 560, h: 560 },
   bhramari: { src: bhramari, w: 560, h: 560 },
+  'chest-hands': { src: chestHands, w: 178, h: 124 },
+  'shoulders-up': { src: shouldersUp, w: 74, h: 136 },
+  'ribs-hands': { src: ribsHands, w: 106, h: 200 },
+  'belly-ribs': { src: bellyRibs, w: 103, h: 196 },
+  'brain-profile': { src: brainProfile, w: 300, h: 324 },
+  'seated': { src: seated, w: 162, h: 304 },
+  'sunrise': { src: sunrise, w: 192, h: 148 },
   cell: { src: cell, w: 1100, h: 733 },
   'spo2-devices': { src: spo2Devices, w: 1100, h: 733 },
 };
@@ -36,7 +50,7 @@ const UI = {
   quit: { ja: 'やめる', en: 'Stop' },
   pace: { ja: '自分のペースで「次へ」を押します。', en: 'Tap Next at your own pace.' },
   avoid: { ja: '行わないとき', en: 'When not to practise' },
-  dose: { ja: '回数の例', en: 'Suggested amount' },
+  dose: { ja: '目安', en: 'Suggested amount' },
   check: { ja: '確認問題', en: 'Check your understanding' },
   right: { ja: '正解です。', en: 'Correct.' },
   wrong: { ja: 'もう一度考えてみましょう。', en: 'Not quite. Try another.' },
@@ -47,13 +61,22 @@ const UI = {
   inhale: { ja: '吸う', en: 'In' },
   exhale: { ja: '吐く', en: 'Out' },
   ready: { ja: '準備', en: 'Ready' },
+  hold: { ja: '止める', en: 'Hold' },
+  watch: { ja: '見守る', en: 'Watch' },
+  count: { ja: '1分間数える', en: 'Count for one minute' },
+  counting: { ja: '数えています。あと', en: 'Counting. Seconds left:' },
+  done: { ja: '1分たちました。数えた回数を入れてください。', en: 'One minute is up. Enter your count.' },
+  times: { ja: '1分間の回数', en: 'Breaths in one minute' },
+  posture: { ja: '姿勢', en: 'Posture' },
+  before: { ja: '測る前にしていたこと・今の気分', en: 'What you did before, and how you feel' },
+  local: { ja: 'ここに書いたことは、保存も送信もしません。残したいときは、紙に写してください。', en: 'What you write here is not saved or sent. Copy it onto paper to keep it.' },
   left: { ja: '左', en: 'Left' },
   right2: { ja: '右', en: 'Right' },
 } as const;
 
 function Picture({ name, alt, className }: { name: string; alt: string; className?: string }) {
   const m = MEDIA[name];
-  return <img className={className} src={m.src} width={m.w} height={m.h} alt={alt} />;
+  return <img className={className} src={m.src} width={m.w} height={m.h} style={className ? { maxWidth: Math.min(420, m.w * 1.4) } : undefined} alt={alt} />;
 }
 
 function Route({ block, lang }: { block: Extract<Block, { type: 'route' }>; lang: Lang }) {
@@ -178,17 +201,67 @@ function Nostril({ step, lang }: { step: PracticeStep; lang: Lang }) {
   );
 }
 
+const DIR = { in: UI.inhale, out: UI.exhale, ready: UI.ready, hold: UI.hold, watch: UI.watch } as const;
+
+/** 四つの区間を、正方形の四辺に見立てた図。いまの辺を太くする。 */
+function Square({ at, steps, lang }: { at: number; steps: PracticeStep[]; lang: Lang }) {
+  const sides = ['M30 150V30', 'M30 30H150', 'M150 30V150', 'M150 150H30'];
+  const label: [number, number][] = [[62, 94], [90, 54], [120, 94], [90, 136]];
+  return (
+    <svg className="tb-square" viewBox="0 0 180 180" aria-hidden="true">
+      {sides.map((d, i) => <path key={i} d={d} className={at === i ? 'is-on' : ''} data-dir={steps[i].dir} />)}
+      {steps.map((s, i) => <text key={i} x={label[i][0]} y={label[i][1]} textAnchor="middle" className={at === i ? 'is-on' : ''}>{say(DIR[s.dir], lang)}</text>)}
+    </svg>
+  );
+}
+
+/** 1分間の呼吸を自分で数える。良し悪しは出さず、どこにも保存しない。 */
+function Observe({ lang }: { lang: Lang }) {
+  const [endAt, setEndAt] = useState<number | null>(null);
+  const [left, setLeft] = useState(60);
+  useEffect(() => {
+    if (endAt === null) return undefined;
+    const tick = () => setLeft(Math.max(0, Math.ceil((endAt - Date.now()) / 1000)));
+    tick();
+    const id = window.setInterval(tick, 250);
+    return () => window.clearInterval(id);
+  }, [endAt]);
+  const running = endAt !== null && left > 0;
+  return (
+    <div className="tb-try">
+      {running ? (
+        <>
+          <p className="tb-now"><b>{left}</b>{say(UI.counting, lang)} {left}</p>
+          <button type="button" onClick={() => { setEndAt(null); setLeft(60); }}>{say(UI.quit, lang)}</button>
+        </>
+      ) : (
+        <>
+          <p role="status">{endAt !== null && say(UI.done, lang)}</p>
+          <button type="button" className="tb-main" onClick={() => { setLeft(60); setEndAt(Date.now() + 60_000); }}>{say(UI.count, lang)}</button>
+        </>
+      )}
+      <div className="tb-record">
+        <label>{say(UI.times, lang)}<input type="number" inputMode="numeric" min={0} max={120} autoComplete="off" /></label>
+        <label>{say(UI.posture, lang)}<input type="text" autoComplete="off" /></label>
+        <label className="is-wide">{say(UI.before, lang)}<input type="text" autoComplete="off" /></label>
+      </div>
+      <p className="tb-hint">{say(UI.local, lang)}</p>
+    </div>
+  );
+}
+
 function Practice({ block, lang }: { block: Extract<Block, { type: 'practice' }>; lang: Lang }) {
   const [at, setAt] = useState<number | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const step = at === null ? null : block.steps[at];
-  const dirLabel = (d: PracticeStep['dir']) => say(d === 'in' ? UI.inhale : d === 'out' ? UI.exhale : UI.ready, lang);
+  const dirLabel = (d: PracticeStep['dir']) => say(DIR[d], lang);
   return (
     <>
       <div className="tb-practice-head">
-        <Picture name={block.media} alt={say(block.alt, lang)} />
+        {block.media && block.alt && <Picture name={block.media} alt={say(block.alt, lang)} />}
         <p>{say(block.text, lang)}</p>
       </div>
+      {block.visual === 'square' && <Square at={at ?? -1} steps={block.steps} lang={lang} />}
       <ol className="tb-steps">
         {block.steps.map((s, i) => (
           <li key={i} data-on={at === i || undefined}><b data-dir={s.dir}>{dirLabel(s.dir)}</b><span>{say(s.text, lang)}</span></li>
@@ -203,7 +276,7 @@ function Practice({ block, lang }: { block: Extract<Block, { type: 'practice' }>
           <>
             {block.visual === 'nostril'
               ? <Nostril step={step} lang={lang} />
-              : <span key={at} className="tb-orb" data-dir={step.dir} aria-hidden="true" />}
+              : block.visual === 'wave' && <span key={at} className="tb-orb" data-dir={step.dir} aria-hidden="true" />}
             <p className="tb-now" aria-live="polite"><b>{dirLabel(step.dir)}</b>{say(step.text, lang)}</p>
             <p className="tb-hint">{say(UI.pace, lang)}</p>
             <div className="tb-row">
@@ -263,6 +336,7 @@ function BlockView({ block, lang }: { block: Block; lang: Lang }) {
       )}
       {block.type === 'flow' && <Flow steps={block.steps} lang={lang} />}
       {block.type === 'practice' && <Practice block={block} lang={lang} />}
+      {block.type === 'observe' && <><p>{say(block.text, lang)}</p><Observe lang={lang} /></>}
       {block.type === 'check' && <Check block={block} lang={lang} />}
     </section>
   );

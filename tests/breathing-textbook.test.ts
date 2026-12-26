@@ -51,7 +51,7 @@ test('アーサナ→呼吸→瞑想の順と、やめる目安が、どのペ�
 });
 
 test('直すと決めた書き方が戻っていない', () => {
-  for (const w of ['約1分後', '正常範囲', 'Apple', 'Galaxy', 'Garmin', 'インド政府公式', '睡眠の質が上が', '免疫', '監修', '耳に手を当て', '90〜110']) {
+  for (const w of ['約1分後', '正常範囲', 'Apple', 'Galaxy', 'Garmin', 'インド政府公式', '睡眠の質が上が', '免疫', '監修', '耳に手を当て', '90〜110', '考案した', '改善トレーニング', '理想型', 'とても良い', '最高のパフォーマンス', '10〜12秒']) {
     assert.ok(!raw.includes(w), w);
   }
   const sleep = PAGES.find((p) => p.id === '8-2')!.blocks.find((b) => b.type === 'stages');
@@ -83,4 +83,17 @@ test('絵の大きさは実物の縦横比どおりに指定する', () => {
     assert.deepEqual([file.readUInt16LE(26) & 0x3fff, file.readUInt16LE(28) & 0x3fff], [Number(w), Number(h)], name);
     assert.ok(statSync(`src/assets/textbook/${name}.webp`).size < 120_000);
   }
+});
+
+test('ボックス呼吸は四つが同じ長さで、相談する人を練習より先に出す', () => {
+  const p = PAGES.find((x) => x.id === '6-13')!;
+  const box = p.blocks.find((b) => b.id === 'box');
+  assert.ok(box && box.type === 'practice');
+  assert.deepEqual(box.steps.map((s) => s.dir), ['in', 'hold', 'out', 'hold']);
+  assert.ok(p.blocks.findIndex((b) => b.id === 'ask') < p.blocks.findIndex((b) => b.id === 'box'));
+});
+
+test('呼吸を数えた記録は、保存も送信もしない', () => {
+  const view = readFileSync('src/textbook/TextbookPreview.tsx', 'utf8');
+  assert.doesNotMatch(view, /localStorage|sessionStorage|fetch\(|supabase|gtag/);
 });
