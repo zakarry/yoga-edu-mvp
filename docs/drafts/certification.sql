@@ -1,11 +1,22 @@
 -- 資格の共通のしくみの下書き（2026-12-26）。
 -- まだ本番のDBには当てていない。承認のあとで supabase/migrations に移す。
 -- 決まり：画面（anon・authenticated）からは、どの表も読めず、書けない。Edge Function（service_role）だけが使う。
--- 再入会した人の受験回数の引き継ぎは未決定（引き継ぐなら、残す記録と期間を退会前に示す）。
+-- 受け直せる回数は受験権（購入）ごとに数える。退会して入り直しても、新しく買わない限り回数は戻らない。
 -- 名前・メール・健康の情報・決済のカード情報は置かない。
 
+-- 資格の設定。種類を足すときは1行足す。認定主体と試験の実施主体は、資格ごとに持つ。
+create table public.cert_qualifications (
+  track text primary key check (track ~ '^[a-z][a-z0-9_]{1,30}$'),
+  name text not null,
+  prefix text not null unique check (prefix ~ '^[A-Z]{2,4}$'),
+  certifier text not null,
+  examiner text not null,
+  requires text[] not null default '{}',
+  study jsonb not null default '{}'
+);
+
 create table public.cert_policies (
-  track text not null check (track in ('kentei', 'manager')),
+  track text not null references public.cert_qualifications (track),
   version text not null,
   status text not null default 'draft' check (status in ('draft', 'approved', 'closed')),
   minutes int not null check (minutes between 1 and 300),
@@ -16,7 +27,7 @@ create table public.cert_policies (
   critical_count int not null default 0 check (critical_count >= 0),
   needs_review boolean not null,
   valid_months int not null default 0 check (valid_months >= 0),
-  retake_after_days int not null default 0 check (retake_after_days >= 0),
+  retake_after_hours int not null default 24 check (retake_after_hours >= 0),
   approved_by uuid,
   approved_at timestamptz,
   primary key (track, version),
@@ -28,12 +39,14 @@ create unique index cert_policies_one_open on public.cert_policies (track) where
 create table public.cert_questions (
   id uuid not null,
   version int not null check (version > 0),
-  track text not null check (track in ('kentei', 'manager')),
+  track text not null references public.cert_qualifications (track),
   field text not null,
   body text not null,
   choices text[] not null check (cardinality(choices) between 2 and 6),
   answer int not null,
-  critical boolean not null default false,
+  critical text check (critical in ('stop', 'emergency', 'hold', 'scope', 'refer')),
+  -- 誤りが見つかった時刻。以後、この版を受けた人は全員正解として数える。
+  freed_at timestamptz,
   evidence text[] not null default '{}',
   approved_by uuid,
   approved_at timestamptz,
@@ -47,11 +60,12 @@ create table public.cert_questions (
 create table public.cert_entitlements (
   id uuid primary key default gen_random_uuid(),
   candidate_id uuid not null references auth.users (id) on delete cascade,
-  track text not null check (track in ('kentei', 'manager')),
+  track text not null references public.cert_qualifications (track),
   max_attempts int not null check (max_attempts between 1 and 20),
   expires_at timestamptz not null,
-  payment_ref text unique,
-  identity_checked_at timestamptz,
+  -- 1つの注文から受験権は1つだけ。
+  order_id uuid unique,
+  revoked_at timestamptz,
   created_at timestamptz not null default now()
 );
 
@@ -67,9 +81,11 @@ create table public.cert_attempts (
   submitted_at timestamptz,
   items jsonb not null,
   result jsonb,
+  voided jsonb,
+  history jsonb not null default '[]',
   foreign key (track, policy_version) references public.cert_policies (track, version),
   check (ends_at > started_at),
-  check ((submitted_at is null) = (result is null))
+  check ((submitted_at is null) = (result is null and voided is null))
 );
 -- 同じ人が、同じ資格の受験を同時に2つ開かない（二重に押したとき、通信が重なったとき）。
 create unique index cert_attempts_one_open on public.cert_attempts (candidate_id, track) where submitted_at is null;
@@ -86,7 +102,7 @@ create table public.cert_reviews (
 );
 
 create table public.cert_credentials (
-  number text primary key check (number ~ '^(BK|BM)-[2-9A-HJ-NP-Z]{5}-[2-9A-HJ-NP-Z]{5}$'),
+  number text primary key check (number ~ '^[A-Z]{2,4}-[2-9A-HJ-NP-Z]{5}-[2-9A-HJ-NP-Z]{5}$'),
   -- 退会すると人とのつながりが消え、番号・資格・発行日・期限・取り消しだけが残る。
   -- 退会で資格を失効させるか、いつまで残すかは未決定。
   attempt_id uuid unique references public.cert_attempts (id) on delete set null,
@@ -100,7 +116,7 @@ create table public.cert_credentials (
 -- 使った問題と制度は書き換えない。直すときは新しい版を足す（前の受験の採点が変わるのを防ぐ）。
 create function public.cert_keep_approved() returns trigger language plpgsql set search_path = '' as $$
 begin
-  if old.approved_at is not null and (to_jsonb(new) - 'status') is distinct from (to_jsonb(old) - 'status') then
+  if old.approved_at is not null and (to_jsonb(new) - 'status' - 'freed_at') is distinct from (to_jsonb(old) - 'status' - 'freed_at') then
     raise exception '承認済みの記録は書き換えられません。新しい版を足してください。';
   end if;
   return new;
@@ -111,7 +127,7 @@ create trigger cert_policies_keep before update on public.cert_policies for each
 do $$
 declare t text;
 begin
-  foreach t in array array['cert_policies', 'cert_questions', 'cert_entitlements', 'cert_attempts', 'cert_reviews', 'cert_credentials'] loop
+  foreach t in array array['cert_qualifications', 'cert_policies', 'cert_questions', 'cert_entitlements', 'cert_attempts', 'cert_reviews', 'cert_credentials'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public, anon, authenticated', t);
     execute format('grant select, insert, update on public.%I to service_role', t);

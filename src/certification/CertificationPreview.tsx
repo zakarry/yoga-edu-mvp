@@ -4,9 +4,9 @@ import {
   issueCredential, publicResult, readQuestion, saveAnswer, startAttempt, submitAttempt, verifyCredential,
   type Attempt, type PublicQuestion, type PublicResult, type Track, type Verification,
 } from '../../supabase/functions/_shared/certification';
-import { DEMO_POLICIES, demoEnv, demoStore } from './demoServer';
+import { DEMO_POLICIES, DEMO_QUALIFICATIONS, demoEnv, demoStore } from './demoServer';
 
-const NAME: Record<Track, string> = { kentei: '呼吸検定', manager: '呼吸マネージャー' };
+const NAME = (t: Track) => DEMO_QUALIFICATIONS[t].name;
 const ME = 'demo-candidate';
 const STATUS = { valid: '有効です', expired: '期限が切れています', revoked: '取り消されています', not_found: 'この番号は見つかりません' } as const;
 
@@ -26,7 +26,7 @@ function Verify({ check, initial }: { check: (n: string) => Promise<Verification
         {found && (
           <p className="ct-found" data-status={found.status}>
             <b>{STATUS[found.status]}</b>
-            {found.status !== 'not_found' && <span>{NAME[found.track]}／発行日 {found.issuedOn}／{found.expiresOn ? `期限 ${found.expiresOn}` : '期限なし'}</span>}
+            {found.status !== 'not_found' && <span>{NAME(found.track)}／発行日 {found.issuedOn}／{found.expiresOn ? `期限 ${found.expiresOn}` : '期限なし'}</span>}
           </p>
         )}
       </div>
@@ -38,7 +38,8 @@ export function CertificationPreview() {
   const store = useMemo(() => {
     const s = demoStore();
     // 見本の受験者に、受験権を渡しておく。本番では、申込と決済と本人確認が済んだときにサーバーが書く。
-    for (const t of ['kentei', 'manager'] as const) s.entitlements.set(`${ME}/${t}`, { id: `demo-${t}`, candidateId: ME, track: t, maxAttempts: 20, expiresAt: Date.now() + 86_400_000 });
+    for (const t of ['kentei', 'manager'] as const) s.rights.set(`${ME}/${t}`, { id: `demo-${t}`, candidateId: ME, track: t, maxAttempts: 20, expiresAt: Date.now() + 86_400_000, revokedAt: null, orderId: null });
+    for (const p of s.policies) p.retakeAfterHours = 0; // 見本では、続けて試せるようにする。
     return s;
   }, []);
   const env = useMemo(() => demoEnv(store), [store]);
@@ -66,7 +67,17 @@ export function CertificationPreview() {
     setLeft(Math.ceil((a.endsAt - Date.now()) / 1000));
     await show(a, 0);
   });
-  const submit = (a: Attempt) => run(async () => { setResult(publicResult(await submitAttempt(env, a.id, ME))); setQuestion(null); });
+  const submit = (a: Attempt) => run(async () => { setResult(publicResult(await submitAttempt(env, a.id, ME), DEMO_QUALIFICATIONS[a.track].study, DEMO_POLICIES[a.track].passRate)); setQuestion(null); });
+  /** 見本用。残りの問題に答えを入れて、提出の手前まで進める。 */
+  const fill = (a: Attempt, missCritical: boolean) => run(async () => {
+    for (const [i, item] of a.items.entries()) {
+      const q = store.bank.find((x) => x.id === item.questionId && x.version === item.version)!;
+      const right = item.order.indexOf(q.answer);
+      await saveAnswer(env, a.id, ME, i, missCritical && q.critical ? (right + 1) % item.order.length : right);
+    }
+    setAnswered(new Set(a.items.keys()));
+    await show(a, a.items.length - 1);
+  });
   const reset = () => { setAttempt(null); setQuestion(null); setResult(null); setNumber(''); setError(''); };
 
   useEffect(() => {
@@ -83,26 +94,26 @@ export function CertificationPreview() {
 
   return (
     <main className="ct">
-      <p className="ct-draft">確認用の見本です。問題は足し算で、条件は仮のものです。答えや結果は、画面を閉じると消えます。</p>
+      <p className="ct-draft">確認用の見本です。問題は足し算で、問題数や合格点は設計用の仮の数字です。答えや結果は、画面を閉じると消えます。</p>
       <h1>試験から認定までの流れ</h1>
       <div className="ct-tabs" role="group" aria-label="資格">
         {(['kentei', 'manager'] as const).map((t) => (
-          <button key={t} type="button" aria-pressed={track === t} disabled={question !== null} onClick={() => { setTrack(t); reset(); }}>{NAME[t]}</button>
+          <button key={t} type="button" aria-pressed={track === t} disabled={question !== null} onClick={() => { setTrack(t); reset(); }}>{NAME(t)}</button>
         ))}
       </div>
       {error && <p className="ct-error" role="alert">{error}</p>}
 
       {!question && !result && (
         <section className="ct-card">
-          <h2>{NAME[track]}の試験</h2>
+          <h2>{NAME(track)}の試験</h2>
           <dl className="ct-facts">
             <div><dt>問題数</dt><dd>{total}問</dd></div>
             <div><dt>時間</dt><dd>{policy.minutes}分</dd></div>
-            <div><dt>合格</dt><dd>{Math.ceil(total * policy.passRate)}問以上</dd></div>
+            <div><dt>全体の合格点</dt><dd>{Math.round(policy.passRate * 100)}%（{Math.ceil(total * policy.passRate - 1e-9)}問）以上</dd></div>
             <div><dt>安全の問題</dt><dd>{policy.blueprint[policy.safety.field]}問中{policy.safety.min}問以上</dd></div>
-            <div><dt>必ず正解する問題</dt><dd>{policy.criticalCount}問（救急・中止の判断）</dd></div>
+            <div><dt>必ず正解する問題</dt><dd>{policy.criticalCount}問とも</dd></div>
             <div><dt>実技の審査</dt><dd>{policy.needsReview ? 'あり' : 'なし'}</dd></div>
-            <div><dt>認定の期限</dt><dd>{policy.validMonths ? `${policy.validMonths / 12}年` : 'なし'}</dd></div>
+            <div><dt>先に必要な合格</dt><dd>{DEMO_QUALIFICATIONS[track].requires.map(NAME).join('、') || 'なし'}</dd></div>
           </dl>
           <p>途中で画面を離れても、同じ問題の続きから再開できます。時間は止まりません。</p>
           <button type="button" className="ct-main" onClick={begin}>{attempt ? '続きから再開する' : '試験を始める'}</button>
@@ -126,6 +137,11 @@ export function CertificationPreview() {
           </div>
           <p className="ct-note">{answered.size === question.total ? '全部に答えました。' : `まだ答えていない問題が${question.total - answered.size}問あります。`}</p>
           <button type="button" className="ct-link" onClick={() => setQuestion(null)}>中断する</button>
+          <div className="ct-demo">
+            <b>見本用の近道</b>
+            <button type="button" onClick={() => fill(attempt, false)}>全部に正解を入れる</button>
+            <button type="button" onClick={() => fill(attempt, true)}>必須問題だけ間違える</button>
+          </div>
         </section>
       )}
 
@@ -136,7 +152,18 @@ export function CertificationPreview() {
             <div><dt>全体</dt><dd>{result.correct} / {result.total}問</dd></div>
             {result.groups.map((g) => <div key={g.name}><dt>{g.name}</dt><dd>{g.correct} / {g.total}問</dd></div>)}
           </dl>
-          {result.safetyReview && <p><b>救急や中止の判断を問う問題に、間違いがありました。</b>全体の点数にかかわらず、この問題は正解が必要です。教科書の「すぐ119番へ」を読み返してください。</p>}
+          <ul className="ct-verdict">
+            <li data-ok={result.overallOk}>全体の合格点</li>
+            <li data-ok={result.safetyOk}>安全の分野</li>
+            <li data-ok={result.criticalOk}>必ず正解する問題</li>
+          </ul>
+          {!result.passed && <p>3つともそろうと合格です。{!result.criticalOk && '練習をやめる判断や救急の判断に、間違いがありました。全体の点数が高くても、この問題は正解が必要です。'}</p>}
+          {result.review.length > 0 && (
+            <div className="ct-review">
+              <h3>復習する分野</h3>
+              <ul>{result.review.map((r) => <li key={r.field}><b>{r.field}</b>{r.pages.map((p) => <a key={p.href} href={p.href}>{p.label}</a>)}</li>)}</ul>
+            </div>
+          )}
           <p>どの問題を間違えたかは出しません。次に受ける人へ問題が伝わるのを防ぐためです。</p>
           {result.passed && !number && (
             <div className="ct-row">
@@ -146,7 +173,7 @@ export function CertificationPreview() {
           )}
           {number && (
             <div className="ct-certificate">
-              <p>認定証（見本）</p><strong>{NAME[track]}</strong>
+              <p>認定証（見本）</p><strong>{NAME(track)}</strong>
               <p>認定番号</p><b>{number}</b>
               <small>全日本ヨガ連盟が認定する民間の資格です。医療資格や国家資格ではありません。</small>
             </div>

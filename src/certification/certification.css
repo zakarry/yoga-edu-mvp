@@ -24,6 +24,16 @@
 .ct-row { display:flex; flex-wrap:wrap; gap:10px; margin:16px 0; }
 .ct .ct-note { font-size:.92rem; margin-bottom:4px; }
 .ct .ct-error { background:#fdece7; color:#8a2c14; border-radius:10px; padding:10px 14px; }
+.ct-demo { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:14px; padding-top:14px; border-top:1px dashed #c6d2e2; font-size:.92rem; }
+.ct-demo b { flex-basis:100%; }
+.ct-verdict { list-style:none; margin:0 0 14px; padding:0; }
+.ct-verdict li::before { display:inline-block; width:5.2em; font-weight:700; }
+.ct-verdict li[data-ok=true]::before { content:'合格'; color:#19704a; }
+.ct-verdict li[data-ok=false]::before { content:'届かず'; color:#a5361c; }
+.ct-review { background:#eaf2fb; border-radius:12px; padding:14px 16px; margin-bottom:14px; }
+.ct h3 { color:#102542; font-size:1.05rem; margin:0 0 6px; }
+.ct-review ul { margin:0; padding:0; list-style:none; }
+.ct-review a { display:block; color:#1f5fb4; }
 .ct-certificate { border:3px double #b08a2e; border-radius:12px; padding:22px 16px; text-align:center; margin:16px 0; }
 .ct-certificate p { margin:0; font-size:.9rem; }
 .ct-certificate strong { display:block; font-size:1.7rem; color:#102542; margin-bottom:10px; }

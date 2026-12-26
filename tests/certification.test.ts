@@ -2,18 +2,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import {
-  issueCredential, publicResult, readQuestion, saveAnswer, startAttempt, submitAttempt, verifyCredential, type Env, type Policy, type Track,
+  CRITICAL_TOPICS, issueCredential, publicResult, regradeQuestion, voidAttempt, readQuestion, saveAnswer, startAttempt, submitAttempt, verifyCredential, type Env, type Policy, type Question, type Result, type Track,
 } from '../supabase/functions/_shared/certification';
-import { DEMO_POLICIES, DEMO_QUESTIONS, demoStore } from '../src/certification/demoServer';
+import { DEMO_POLICIES, DEMO_QUALIFICATIONS, DEMO_QUESTIONS, demoStore } from '../src/certification/demoServer';
 import { showCertificationPreview } from '../src/certification/preview';
 
-function setup(over: Partial<Policy> = {}, questions = DEMO_QUESTIONS) {
-  const policies = { kentei: { ...DEMO_POLICIES.kentei, ...over }, manager: { ...DEMO_POLICIES.manager, ...over } };
-  const store = demoStore(policies, questions);
+/** 合否の決まりを確かめる試験では、数の小さい制度を使う。仮設定の数字は別の試験で確かめる。 */
+const SMALL = { minutes: 5, blueprint: { 分野A: 3, 分野B: 2, 安全: 3 }, passRate: 0.7, safety: { field: '安全', min: 2 }, criticalCount: 1, retakeAfterHours: 0 };
+const TOPICS = Object.keys(CRITICAL_TOPICS) as (keyof typeof CRITICAL_TOPICS)[];
+const SMALL_QUESTIONS: Question[] = ['kentei', 'manager'].flatMap((track) => Object.keys(SMALL.blueprint).flatMap((field, f) => Array.from({ length: 10 }, (_, n): Question => (
+  { id: `${track}-${f}-${n}`, version: 1, track, field, text: `${n}`, choices: ['0', '1', '2', '3'], answer: 0, critical: field === '安全' && n < 5 ? TOPICS[n] : null, approved: true }
+))));
+function setup(over: Partial<Policy> = {}, questions = SMALL_QUESTIONS, qualifications = { ...DEMO_QUALIFICATIONS, manager: { ...DEMO_QUALIFICATIONS.manager, requires: [] as string[] } }) {
+  const store = demoStore(Object.values(DEMO_POLICIES).map((p) => ({ ...p, ...SMALL, ...over })), questions, qualifications);
   const clock = { t: Date.UTC(2026, 11, 26, 3) };
   let seed = 7; let n = 0;
   const env: Env = { store, now: () => clock.t, random: () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }, newId: () => `a${++n}` };
-  for (const c of ['me', 'x', 'other']) for (const t of ['kentei', 'manager'] as const) store.entitlements.set(`${c}/${t}`, { id: `e-${c}-${t}`, candidateId: c, track: t, maxAttempts: 2, expiresAt: clock.t + 30 * 86_400_000 });
+  for (const c of ['me', 'x', 'other']) for (const t of ['kentei', 'manager']) store.rights.set(`${c}/${t}`, { id: `e-${c}-${t}`, candidateId: c, track: t, maxAttempts: 2, expiresAt: clock.t + 30 * 86_400_000, revokedAt: null, orderId: null });
   return { env, store, clock };
 }
 /** wrong に入れた分野の問題を、わざと間違える。 */
@@ -45,7 +50,7 @@ test('受験者に返す問題に、正答も問題のIDも入れない', async 
 
 test('承認前の制度と、承認前の問題では始められない', async () => {
   await assert.rejects(startAttempt(setup({ status: 'draft' }).env, 'me', 'kentei'), code('not_open'));
-  const one = DEMO_QUESTIONS.map((q) => (q.field === '安全' ? { ...q, approved: false } : q));
+  const one = SMALL_QUESTIONS.map((q) => (q.field === '安全' ? { ...q, approved: false } : q));
   await assert.rejects(startAttempt(setup({}, one).env, 'me', 'kentei'), code('not_enough_questions'));
 });
 
@@ -53,7 +58,7 @@ test('分野ごとの数どおりに出し、全問正解なら合格', async ()
   const { env } = setup();
   const a = await take(env, 'me', 'kentei');
   const r = await submitAttempt(env, a.id, 'me');
-  assert.deepEqual(Object.fromEntries(Object.entries(r.byField).map(([k, v]) => [k, v.total])), DEMO_POLICIES.kentei.blueprint);
+  assert.deepEqual(Object.fromEntries(Object.entries(r.byField).map(([k, v]) => [k, v.total])), SMALL.blueprint);
   assert.ok(r.passed && r.correct === 8);
 });
 
@@ -116,12 +121,14 @@ test('おかしな選択肢は受け取らない', async () => {
   for (const v of [-1, 4, 1.5, Number.NaN]) await assert.rejects(saveAnswer(env, a.id, 'me', 0, v), code('bad_choice'));
 });
 
-test('受け直しは決めた日数のあと。前に出た問題は後回しにする', async () => {
-  const { env, clock } = setup({ retakeAfterDays: 7 });
+test('受け直しは24時間のあと。前に出た問題は後回しにする', async () => {
+  const { env, clock } = setup({ retakeAfterHours: 24 });
   const a = await take(env, 'me', 'kentei', { 分野A: 3 });
   await submitAttempt(env, a.id, 'me');
   await assert.rejects(startAttempt(env, 'me', 'kentei'), code('too_soon'));
-  clock.t += 7 * 86_400_000;
+  clock.t += 24 * 3_600_000 - 1;
+  await assert.rejects(startAttempt(env, 'me', 'kentei'), code('too_soon'));
+  clock.t += 1;
   const b = await startAttempt(env, 'me', 'kentei');
   const old = new Set(a.items.map((i) => i.questionId));
   assert.equal(b.items.filter((i) => old.has(i.questionId)).length, 0);
@@ -182,11 +189,12 @@ test('救急・中止の必須問題を間違えたら、ほかが全問正解�
   const r = await submitAttempt(env, a.id, 'me');
   assert.equal(r.correct, 7);
   assert.equal(r.passed, false);
-  assert.equal(publicResult(r).safetyReview, true);
+  assert.deepEqual([r.overallOk, r.safetyOk, r.criticalOk], [true, true, false]);
+  assert.deepEqual(publicResult(r, DEMO_QUALIFICATIONS.kentei.study, 0.7).review.map((x) => x.field), ['安全']);
   for (let i = 0; i < 20; i += 1) {
     const s = setup(); for (let k = 0; k < i; k += 1) s.env.random();
     const b = await startAttempt(s.env, 'me', 'kentei');
-    assert.equal(b.items.filter((x) => DEMO_QUESTIONS.find((q) => q.id === x.questionId)!.critical).length, DEMO_POLICIES.kentei.criticalCount);
+    assert.equal(b.items.filter((x) => SMALL_QUESTIONS.find((q) => q.id === x.questionId)!.critical).length, 1);
   }
 });
 
@@ -194,11 +202,11 @@ test('受験権が無い、期限切れ、回数切れでは始められない�
   const { env, store, clock } = setup();
   await assert.rejects(startAttempt(env, 'nobody', 'kentei'), code('no_entitlement'));
   const a = await startAttempt(env, 'me', 'kentei');
-  store.entitlements.get('me/kentei')!.expiresAt = clock.t;
+  store.rights.get('me/kentei')!.expiresAt = clock.t;
   assert.equal((await startAttempt(env, 'me', 'kentei')).id, a.id);
   await submitAttempt(env, a.id, 'me');
   await assert.rejects(startAttempt(env, 'me', 'kentei'), code('no_entitlement'));
-  store.entitlements.get('me/kentei')!.expiresAt = clock.t + 1000;
+  store.rights.get('me/kentei')!.expiresAt = clock.t + 1000;
   const b = await startAttempt(env, 'me', 'kentei');
   await submitAttempt(env, b.id, 'me');
   await assert.rejects(startAttempt(env, 'me', 'kentei'), code('no_attempts_left'));
@@ -224,9 +232,109 @@ test('古い画面からの上書きを受け取らない', async () => {
 });
 
 test('問題が少ない分野の正解数は、そのまま見せない', () => {
-  const base = { correct: 6, total: 8, safetyCorrect: 3, criticalOk: true, passed: true };
+  const base: Omit<Result, 'byField'> = { correct: 6, total: 8, safetyCorrect: 3, overallOk: true, safetyOk: true, criticalOk: true, passed: true };
   const one = publicResult({ ...base, byField: { A: { correct: 3, total: 3 }, B: { correct: 0, total: 1 }, C: { correct: 3, total: 4 } } });
   assert.deepEqual(one.groups, []);
   const two = publicResult({ ...base, byField: { A: { correct: 3, total: 4 }, B: { correct: 1, total: 2 }, C: { correct: 2, total: 2 } } });
   assert.deepEqual(two.groups, [{ name: 'A', correct: 3, total: 4 }, { name: 'その他', correct: 3, total: 4 }]);
+});
+
+test('仮設定の数字どおりに出題する。必須問題は領域が重ならない', async () => {
+  const store = demoStore();
+  const env: Env = { store, now: () => Date.UTC(2026, 11, 26), random: Math.random, newId: () => crypto.randomUUID() };
+  for (const [track, total, safety, min, critical, minutes, pass] of [['kentei', 50, 10, 8, 3, 45, 40], ['manager', 60, 15, 13, 5, 60, 51]] as const) {
+    const p = DEMO_POLICIES[track];
+    assert.equal(Object.values(p.blueprint).reduce((n, x) => n + x, 0), total);
+    assert.deepEqual([p.blueprint[p.safety.field], p.safety.min, p.criticalCount, p.minutes, Math.ceil(total * p.passRate - 1e-9)], [safety, min, critical, minutes, pass]);
+    const who = `${track}-person`;
+    if (track === 'manager') {
+      store.rights.set('k', { id: 'k', candidateId: who, track: 'kentei', maxAttempts: 1, expiresAt: Infinity, revokedAt: null, orderId: null });
+      await submitAttempt(env, (await take(env, who, 'kentei')).id, who);
+    }
+    store.rights.set(track, { id: track, candidateId: who, track, maxAttempts: 3, expiresAt: Infinity, revokedAt: null, orderId: null });
+    const a = await startAttempt(env, who, track);
+    assert.equal(a.items.length, total);
+    const topics = a.items.flatMap((i) => DEMO_QUESTIONS.find((q) => q.id === i.questionId)!.critical ?? []);
+    assert.equal(new Set(topics).size, critical);
+    assert.equal(topics.length, critical);
+  }
+});
+
+test('呼吸マネージャーは、呼吸検定に合格していなければ始められない', async () => {
+  const { env } = setup({}, SMALL_QUESTIONS, DEMO_QUALIFICATIONS);
+  await assert.rejects(startAttempt(env, 'me', 'manager'), code('needs_prerequisite'));
+  await submitAttempt(env, (await take(env, 'me', 'kentei')).id, 'me');
+  assert.ok(await startAttempt(env, 'me', 'manager'));
+});
+
+test('資格を足しても、コードを変えずに同じ流れで使える', async () => {
+  const yoga = { track: 'yoga3', name: 'ヨガ検定3級（見本）', prefix: 'YK', certifier: '別の団体（見本）', examiner: '別の団体（見本）', requires: [], study: {} };
+  const store = demoStore([{ ...DEMO_POLICIES.kentei, ...SMALL, track: 'yoga3' }], SMALL_QUESTIONS.filter((q) => q.track === 'kentei').map((q) => ({ ...q, track: 'yoga3' })), { yoga3: yoga });
+  let n = 0;
+  const env: Env = { store, now: () => 1_000, random: Math.random, newId: () => `y${++n}` };
+  store.rights.set('y', { id: 'y', candidateId: 'me', track: 'yoga3', maxAttempts: 1, expiresAt: 2_000, revokedAt: null, orderId: null });
+  const a = await take(env, 'me', 'yoga3');
+  await submitAttempt(env, a.id, 'me');
+  const c = await issueCredential(env, a.id, 'me');
+  assert.match(c.number, /^YK-/);
+  assert.equal((await verifyCredential(env, c.number)).status, 'valid');
+});
+
+test('受験中に合格点が変わっても、始めたときの制度で採点する', async () => {
+  const { env, store } = setup();
+  const a = await take(env, 'me', 'kentei', { 分野A: 2 });
+  store.policies.push({ ...store.policies[0], version: 'demo-2', passRate: 1 });
+  assert.equal((await submitAttempt(env, a.id, 'me')).passed, true);
+});
+
+test('受験中に問題が改訂されても、出した版のまま答えて採点する', async () => {
+  const { env, store } = setup();
+  const a = await take(env, 'me', 'kentei');
+  const q = store.bank.find((x) => x.id === a.items[0].questionId)!;
+  store.bank.push({ ...q, version: 2, answer: 3 });
+  assert.equal((await submitAttempt(env, a.id, 'me')).correct, 8);
+});
+
+test('止めた受験権では始められない', async () => {
+  const { env, store, clock } = setup();
+  store.rights.get('me/kentei')!.revokedAt = clock.t;
+  await assert.rejects(startAttempt(env, 'me', 'kentei'), code('no_entitlement'));
+});
+
+test('運営側の障害で無効にした受験は、回数にも待ち時間にも数えない。合格は無効にできない', async () => {
+  const { env, clock } = setup({ retakeAfterHours: 24 });
+  const a = await startAttempt(env, 'me', 'kentei');
+  await assert.rejects(voidAttempt(env, a.id, 'staff', ' '), code('bad_choice'));
+  await voidAttempt(env, a.id, 'staff', 'サーバーの障害');
+  await assert.rejects(submitAttempt(env, a.id, 'me'), code('closed'));
+  const b = await take(env, 'me', 'kentei', { 分野A: 3 });
+  await submitAttempt(env, b.id, 'me');
+  clock.t += 24 * 3_600_000;
+  const c = await take(env, 'me', 'kentei');
+  await submitAttempt(env, c.id, 'me');
+  await assert.rejects(voidAttempt(env, c.id, 'staff', '障害'), code('too_late'));
+});
+
+test('問題に誤りがあったら、受けた全員を正解として数え直す。前の結果も残す', async () => {
+  const { env, store } = setup();
+  const a = await take(env, 'me', 'kentei', { 分野A: 3 });
+  assert.equal((await submitAttempt(env, a.id, 'me')).passed, false);
+  const wrong = a.items.find((i) => i.questionId.startsWith('kentei-0-'))!;
+  const ok = await take(env, 'x', 'kentei');
+  await submitAttempt(env, ok.id, 'x');
+  const changed = await regradeQuestion(env, wrong.questionId, 1, 'staff', '正答の誤り');
+  assert.deepEqual(changed, [{ attemptId: a.id, nowPassed: true }]);
+  const after = (await env.store.attempt(a.id))!;
+  assert.equal(after.result!.correct, 6);
+  assert.equal(after.history[0].before.correct, 5);
+  // 2回行っても、同じ結果になる。
+  assert.deepEqual(await regradeQuestion(env, wrong.questionId, 1, 'staff', '正答の誤り'), []);
+  assert.ok(store.credentials.size === 0);
+});
+
+test('不合格のとき、復習する分野と教科書のページを返す。安全の不合格も分かる', () => {
+  const r: Result = { correct: 7, total: 10, safetyCorrect: 5, overallOk: false, safetyOk: true, criticalOk: false, passed: false, byField: { 呼吸の仕組み: { correct: 2, total: 5 }, 安全: { correct: 5, total: 5 } } };
+  const p = publicResult(r, DEMO_QUALIFICATIONS.kentei.study, 0.8);
+  assert.deepEqual(p.review.map((x) => x.field), ['呼吸の仕組み', '安全']);
+  assert.ok(p.review.every((x) => x.pages.every((y) => y.href.startsWith('?entry=textbook#'))));
 });
