@@ -20,6 +20,16 @@ import seated from '../assets/textbook/seated.webp';
 import sunrise from '../assets/textbook/sunrise.webp';
 import cell from '../assets/textbook/cell.webp';
 import spo2Devices from '../assets/textbook/spo2-devices.webp';
+import airwayRoute from '../assets/textbook/airway-route.webp';
+import alveoliClose from '../assets/textbook/alveoli-close.webp';
+import breathIn from '../assets/textbook/breath-in.webp';
+import breathOut from '../assets/textbook/breath-out.webp';
+import sensors from '../assets/textbook/sensors.webp';
+import redCell from '../assets/textbook/red-cell.webp';
+import vocalFolds from '../assets/textbook/vocal-folds.webp';
+import walkAfterRun from '../assets/textbook/walk-after-run.webp';
+import chairYoga from '../assets/textbook/chair-yoga.webp';
+import deskPause from '../assets/textbook/desk-pause.webp';
 
 const MEDIA: Record<string, { src: string; w: number; h: number }> = {
   'o2-body': { src: o2Body, w: 720, h: 2041 },
@@ -36,6 +46,16 @@ const MEDIA: Record<string, { src: string; w: number; h: number }> = {
   'sunrise': { src: sunrise, w: 1000, h: 626 },
   cell: { src: cell, w: 1100, h: 733 },
   'spo2-devices': { src: spo2Devices, w: 1100, h: 733 },
+  'airway-route': { src: airwayRoute, w: 675, h: 1000 },
+  'alveoli-close': { src: alveoliClose, w: 1000, h: 763 },
+  'breath-in': { src: breathIn, w: 750, h: 1000 },
+  'breath-out': { src: breathOut, w: 750, h: 1000 },
+  'sensors': { src: sensors, w: 536, h: 1000 },
+  'red-cell': { src: redCell, w: 1000, h: 590 },
+  'vocal-folds': { src: vocalFolds, w: 1000, h: 725 },
+  'walk-after-run': { src: walkAfterRun, w: 484, h: 1000 },
+  'chair-yoga': { src: chairYoga, w: 1000, h: 897 },
+  'desk-pause': { src: deskPause, w: 1000, h: 926 },
 };
 
 const UI = {

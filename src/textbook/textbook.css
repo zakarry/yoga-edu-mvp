@@ -46,7 +46,7 @@
 .tb-leads line + line { stroke:#1f5fb4; stroke-width:2; }
 .tb-target { position:absolute; width:12px; height:12px; transform:translate(-50%,-50%); border:2px solid #1f5fb4; outline:2px solid #fff; border-radius:50%; pointer-events:none; }
 .tb-route[data-wide] .tb-route-figure { width:100%; max-width:620px; }
-.tb-picture { display:block; width:100%; max-width:420px; height:auto; margin:0 auto 14px; }
+.tb-picture { display:block; width:auto; max-width:min(100%, 420px) !important; height:auto; max-height:460px; margin:0 auto 14px; }
 .tb-stops, .tb-flow, .tb-steps { list-style:none; margin:0; padding:0; }
 .tb-stops li { border-top:1px solid var(--line); }
 .tb .tb-stops button { display:flex; gap:12px; align-items:center; width:100%; border:0; background:none; padding:6px 4px; font-weight:700; text-align:left; }
@@ -192,7 +192,7 @@
   .tb-practice-head { margin-bottom:6px; }
   .tb-practice-head img { width:30mm; }
   .tb-square { width:36mm; }
-  .tb-picture { max-width:50mm !important; margin-bottom:6px; }
+  .tb-picture { max-width:50mm !important; max-height:42mm; margin-bottom:6px; }
   .tb-answer { display:none; }
   .tb-options button { min-height:0; padding:3px 10px; }
   .tb-options { grid-template-columns:repeat(3, 1fr); margin:0; }
