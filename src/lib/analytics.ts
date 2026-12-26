@@ -131,25 +131,48 @@ export function initAnalytics(): void {
     ad_personalization: 'denied',
     analytics_storage: 'granted',
   });
-  gtag('js', new Date());
-  gtag('config', MEASUREMENT_ID, {
+  /*
+    2026-12-26: 本物のタグで確かめて直した。
+    このIDでは config に渡した値がすべて無視され、画面表示の自動の1件が、
+    書き換える前のアドレスのまま出ていた（Googleへ届く手前で止めて確認）。
+    タグが動き出す前に set で渡すと効く。config が効く設定に変わっても困らないよう、
+    同じ値を両方に渡す。順番（set → js → config）を変えないこと。
+  */
+  const settings = {
     // 画面の切り替えは trackPageView で自分で送る。二重に数えないため。
-    //
-    // 注意：これだけでは足りない。Googleの資料に「send_page_view: false を
-    // 設定していても、ブラウザ履歴の変更に基づいて page_view が送信される」と
-    // 明記されている。このサイトは画面移動のたびに history を書き換えるので、
-    // GA4管理画面のウェブデータストリーム → 拡張計測機能で
-    // 「ブラウザの履歴イベントに基づくページの変更」を必ずオフにすること。
-    // 手順は docs/ANALYTICS_SETUP.md に書いた。
+    // これだけでは足りない。GA4管理画面 → データストリーム → 拡張計測機能で
+    // 「ブラウザの履歴イベントに基づくページの変更」も必ずオフにする（docs/ANALYTICS_SETUP.md）。
     send_page_view: false,
-    // 広告用の追跡機能は既定で切る。入れるなら別途判断する。
+    // 広告用の追跡機能は切る。入れるなら別途判断する。
     allow_google_signals: false,
     allow_ad_personalization_signals: false,
-    ...(isProductionHost(window.location.hostname) ? {} : { debug_mode: true }),
     // gtag が自動で付ける URL・題名・参照元を、こちらで安全な形に差し替える。
-    // 差し替えないと、そのときのURLがまるごと送られる。
     ...safeContext(),
-  });
+  };
+  gtag('set', settings);
+  if (!isProductionHost(window.location.hostname)) stopUnmarkedEvents();
+  gtag('js', new Date());
+  gtag('config', MEASUREMENT_ID, { ...settings, ...debugMark() });
+}
+
+/**
+ * 試験の印。本番のアドレスでは項目そのものを付けない（false でも有効になるため）。
+ * config や set に入れても効かなかったので、イベント1件ずつに付ける。
+ */
+function debugMark(): { debug_mode?: true } {
+  return isProductionHost(window.location.hostname) ? {} : { debug_mode: true };
+}
+
+/**
+ * 画面を離れるときに gtag が自動で送るもの（user_engagement）には、印を付けられない。
+ * 印の無い試験データが集計に混ざらないよう、本番以外では離れるときに送信を止める。
+ * タグの読み込みより先に登録するので、gtag の処理より前に動く。
+ */
+function stopUnmarkedEvents(): void {
+  document.addEventListener('visibilitychange', () => {
+    applyGaDisableFlag(MEASUREMENT_ID, document.visibilityState !== 'hidden' && isAnalyticsAllowed());
+  }, true);
+  window.addEventListener('pagehide', () => applyGaDisableFlag(MEASUREMENT_ID, false), true);
 }
 
 /**
@@ -183,7 +206,7 @@ function sendCurrentPage(): void {
   if (!current || current.sent || !canSend() || !window.gtag) return;
   current.sent = true;
   window.gtag('set', safeContext());
-  window.gtag('event', 'page_view', sanitizeParams({ page_key: current.key, page_title: current.title }));
+  window.gtag('event', 'page_view', { ...sanitizeParams({ page_key: current.key, page_title: current.title }), ...debugMark() });
   // 診断は「始めた人」と「終えた人」の差が一番見たいので、画面に入った時点で1件数える。
   // 診断の画面で「協力する」を選んだ人も、ここを通るので数えられる。
   if (current.key === 'diagnosis') trackEvent(GA_EVENTS.diagnosisStart, { page_key: current.key });
@@ -212,7 +235,7 @@ export function onAnalyticsChoice(listener: () => void): () => void {
 /** 出来事を1つ送る。params は PARAM_RULES に合うものだけが通る。送ったら true。 */
 export function trackEvent(name: GaEventName, params?: Record<string, unknown>): boolean {
   if (!canSend() || !window.gtag) return false;
-  window.gtag('event', name, sanitizeParams(params));
+  window.gtag('event', name, { ...sanitizeParams(params), ...debugMark() });
   return true;
 }
 

@@ -247,6 +247,10 @@ test('登録ボタンを押しただけの場所では、登録を数えない',
 
 test('本番のアドレス以外からの送信には、必ず試験の印を付ける', () => {
   assert.match(src, /isProductionHost\(window\.location\.hostname\) \? \{\} : \{ debug_mode: true \}/);
+  // 印は config では効かない。イベントを送る2か所の両方に付いていること。
+  assert.equal(src.match(/window\.gtag\('event',[^;]*\.\.\.debugMark\(\) \}\);/g)?.length, 2);
+  // 安全な値は、タグが動き出す前に set で渡す。
+  assert.ok(src.indexOf("gtag('set', settings)") < src.indexOf("gtag('js', new Date())"));
   assert.ok(!/debug_mode: false/.test(src));
   assert.match(src, /host === 'yogai\.net' \|\| host === 'www\.yogai\.net'/);
 });

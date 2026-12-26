@@ -100,7 +100,7 @@ test('会員登録は、成り立ったときに1回だけ。読み込み直し�
   await page.waitForTimeout(1500);
   expect(await count(page, 'sign_up')).toBe(1);
   const c = (await calls(page)).find((x) => x[1] === 'sign_up')!;
-  expect(c[2]).toEqual({ method: 'email' });
+  expect(c[2]).toEqual({ method: 'email', debug_mode: true });
   expect(JSON.stringify(await calls(page))).not.toMatch(new RegExp(`${EMAIL}|${UID}|dummy@`));
   await page.reload(); await page.waitForTimeout(2500);
   expect(await count(page, 'sign_up')).toBe(0);
@@ -171,4 +171,26 @@ test('画面の表示は、移動・戻る・進む・再読み込み・直リ�
   const again = await context.newPage();
   await again.goto('/learn'); await again.waitForTimeout(1500);
   expect(await views(again)).toEqual(['learn']);
+});
+
+test('試験の印は全部のイベントに付く。本番のアドレスでは1つも付かない', async ({ page, baseURL }) => {
+  await setup(page);
+  await page.goto('/diagnosis'); await agree(page); await page.waitForTimeout(800);
+  const ev = (await calls(page)).filter((c) => c[0] === 'event');
+  expect(ev.length).toBeGreaterThan(1);
+  for (const c of ev) expect(c[2]).toMatchObject({ debug_mode: true });
+  const order = (await calls(page)).map((c) => c[0]);
+  expect(order.slice(0, 4)).toEqual(['consent', 'set', 'js', 'config']);
+
+  // yogai.net のアドレスで、手元のビルドを開く（本物の本番へは通信しない）。
+  await page.context().route('https://yogai.net/**', async (r) => {
+    const u = new URL(r.request().url());
+    const res = await fetch(baseURL + u.pathname + u.search);
+    await r.fulfill({ status: res.status, contentType: res.headers.get('content-type') ?? 'text/plain', body: Buffer.from(await res.arrayBuffer()) });
+  });
+  const prod = await page.context().newPage();
+  await prod.goto('https://yogai.net/diagnosis'); await agree(prod); await prod.waitForTimeout(800);
+  expect(await prod.evaluate(() => location.hostname)).toBe('yogai.net');
+  expect((await events(prod)).length).toBeGreaterThan(1);
+  expect(JSON.stringify(await calls(prod))).not.toContain('debug');
 });
