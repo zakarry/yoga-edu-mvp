@@ -1,3 +1,5 @@
+import { TEXTBOOK } from '../lib/breathingLineup';
+
 interface SiteMapPageProps {
   onNavigate: (page: string) => void;
   onOpenSearchWithType: (type: 'all' | 'school' | 'teacher' | 'event' | 'club') => void;
@@ -69,7 +71,11 @@ export function SiteMapPage({ onNavigate, onOpenSearchWithType, onOpenKarte, onO
       items: [
         { label: 'ヨガ検定3級', href: 'https://yogaorg.jp/exam/index.html' },
         { label: 'ヨガ検定2級', comingSoon: true },
-        { label: '呼吸マネージャー検定', href: 'https://breathing-manager-ce-rktk.bolt.host' },
+        { label: `${TEXTBOOK.title}（呼吸の教科書）`, href: TEXTBOOK.url },
+        { label: '呼吸図鑑', page: 'breathwork-dictionary' },
+        { label: '呼吸トレーナー', href: TEXTBOOK.trainerUrl },
+        { label: '呼吸検定（一般向け）', comingSoon: true },
+        { label: '呼吸マネージャー（専門資格）', comingSoon: true },
         { label: 'ヨガマネージャー認定講座', href: 'https://yogaorg.jp/exam/index.html#manager' },
         { label: 'Pro Yoga', page: 'pro-yoga' },
       ],

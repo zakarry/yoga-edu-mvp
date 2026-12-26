@@ -1,4 +1,5 @@
 import { PageHeader, SectionToc } from './PageHeader';
+import { BreathingLineup } from './BreathingLineup';
 
 interface LearnHubPageProps {
   onBackHome: () => void;
@@ -43,12 +44,13 @@ export function LearnHubPage({
       />
       <SectionToc items={[
         { id: 'learn-knowledge', label: 'Yoga Knowledge' },
+        { id: 'learn-breath', label: '呼吸を学ぶ' },
         { id: 'learn-cert', label: '資格・検定' },
         { id: 'learn-practice', label: '今日から実践' },
         { id: 'learn-sacred', label: 'ヨガの聖地と文化' },
       ]} />
 
-      {/* A. Yoga Knowledge + 呼吸図鑑 */}
+      {/* A. Yoga Knowledge */}
       <section id="learn-knowledge" className="panel learn-hub-section">
         <div className="section-inline-header">
           <h3>Yoga Knowledge</h3>
@@ -60,14 +62,11 @@ export function LearnHubPage({
             <p>ヨガの哲学、人体、指導、アーサナ、呼吸、瞑想まで。体系的に理解するための知識ライブラリ。</p>
             <span className="top-knowledge-cta">ヨガ図鑑を見る →</span>
           </button>
-          <button className="top-knowledge-card" onClick={onOpenBreathingZukan}>
-            <span className="top-knowledge-icon">🫁</span>
-            <strong>呼吸図鑑</strong>
-            <p>呼吸マネージャー検定 第5版をベースにした呼吸の知識ライブラリ。基礎から安全まで、体系的に学べます。</p>
-            <span className="top-knowledge-cta">呼吸図鑑を見る →</span>
-          </button>
         </div>
       </section>
+
+      {/* 呼吸：教科書・図鑑・体験・資格を役割で分ける */}
+      <BreathingLineup onOpenZukan={onOpenBreathingZukan} onOpenAITeacher={onOpenAITeacher} />
 
       {/* B. 資格・検定 */}
       <section id="learn-cert" className="panel learn-hub-section">
@@ -88,8 +87,6 @@ export function LearnHubPage({
             <h4>一般向け</h4>
             <a className="top-learning-item" href="https://yogaorg.jp/exam/index.html" target="_blank" rel="noopener noreferrer">ヨガ検定3級</a>
             <a className="top-learning-item" href="https://mem.yogaorg.jp/ent/e/Sw8T5uAYnpjxcEdm/" target="_blank" rel="noopener noreferrer">ヨガ検定3級 申込</a>
-            <a className="top-learning-item" href="https://yogaorg.jp/breathing/" target="_blank" rel="noopener noreferrer">呼吸マネージャー検定 教科書</a>
-            <a className="top-learning-item" href="https://breathing-manager-ce-rktk.bolt.host/" target="_blank" rel="noopener noreferrer">呼吸マネージャー検定 ビジュアル教科書・呼吸トレーナー</a>
           </div>
           <div className="top-learning-group">
             <h4>深く学ぶ</h4>

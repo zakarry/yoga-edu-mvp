@@ -1,3 +1,4 @@
+import { TEXTBOOK } from '../lib/breathingLineup';
 import { CameraMirrorStatus, useCameraMirror } from './CameraMirrorStatus';
 import { TreeHoldTimer } from './TreeHoldTimer';
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
@@ -2080,7 +2081,7 @@ export function MyAITeacherPage({ onBackHome, onOpenDiagnosis, onOpenMyPage, onO
                 <div key={idx} className={`chat-message ${msg.role} ${msg.isSafety ? 'safety' : ''}`}>
                   <span className="chat-role">{msg.role === 'teacher' ? (persona?.name ?? 'AI先生') : 'あなた'}</span>
                   <p>{msg.text}</p>
-                  {msg.knowledgeUsed && <span className="chat-knowledge-badge">{msg.knowledgeSource === 'bm5' ? '呼吸マネージャー検定 第5版を参考にしています' : msg.knowledgeSource === 'mixed' ? '呼吸マネージャー検定 第5版・Yoga Knowledgeを参考にしています' : 'Yoga Knowledgeを参考にしています'}</span>}
+                  {msg.knowledgeUsed && <span className="chat-knowledge-badge">{msg.knowledgeSource === 'bm5' ? `教科書「${TEXTBOOK.title}」を参考にしています` : msg.knowledgeSource === 'mixed' ? `教科書「${TEXTBOOK.title}」とYoga Knowledgeを参考にしています` : 'Yoga Knowledgeを参考にしています'}</span>}
                   {(() => {
                     const list = (msg.actions && msg.actions.length > 0 ? msg.actions : msg.action ? [msg.action] : [])
                       .filter((a) => a.type !== 'none' && a.label);
