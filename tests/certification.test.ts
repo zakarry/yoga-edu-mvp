@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import {
-  issueCredential, readQuestion, saveAnswer, startAttempt, submitAttempt, verifyCredential, type Env, type Policy, type Track,
+  issueCredential, publicResult, readQuestion, saveAnswer, startAttempt, submitAttempt, verifyCredential, type Env, type Policy, type Track,
 } from '../supabase/functions/_shared/certification';
 import { DEMO_POLICIES, DEMO_QUESTIONS, demoStore } from '../src/certification/demoServer';
 import { showCertificationPreview } from '../src/certification/preview';
@@ -13,17 +13,18 @@ function setup(over: Partial<Policy> = {}, questions = DEMO_QUESTIONS) {
   const clock = { t: Date.UTC(2026, 11, 26, 3) };
   let seed = 7; let n = 0;
   const env: Env = { store, now: () => clock.t, random: () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }, newId: () => `a${++n}` };
+  for (const c of ['me', 'x', 'other']) for (const t of ['kentei', 'manager'] as const) store.entitlements.set(`${c}/${t}`, { id: `e-${c}-${t}`, candidateId: c, track: t, maxAttempts: 2, expiresAt: clock.t + 30 * 86_400_000 });
   return { env, store, clock };
 }
 /** wrong に入れた分野の問題を、わざと間違える。 */
-async function take(env: Env, who: string, track: Track, wrong: Record<string, number> = {}) {
+async function take(env: Env, who: string, track: Track, wrong: Record<string, number> = {}, critical = false) {
   const a = await startAttempt(env, who, track);
   const miss = { ...wrong };
   for (const [i, item] of a.items.entries()) {
     const q = (await env.store.question(item.questionId, item.version))!;
     const right = item.order.indexOf(q.answer);
-    const bad = (miss[q.field] ?? 0) > 0;
-    if (bad) miss[q.field] -= 1;
+    const bad = q.critical ? critical : (miss[q.field] ?? 0) > 0;
+    if (bad && !q.critical) miss[q.field] -= 1;
     await saveAnswer(env, a.id, who, i, bad ? (right + 1) % 4 : right);
   }
   return a;
@@ -53,7 +54,7 @@ test('分野ごとの数どおりに出し、全問正解なら合格', async ()
   const a = await take(env, 'me', 'kentei');
   const r = await submitAttempt(env, a.id, 'me');
   assert.deepEqual(Object.fromEntries(Object.entries(r.byField).map(([k, v]) => [k, v.total])), DEMO_POLICIES.kentei.blueprint);
-  assert.ok(r.passed && r.correct === 7);
+  assert.ok(r.passed && r.correct === 8);
 });
 
 test('合格点ちょうどは合格、1問足りなければ不合格', async () => {
@@ -67,7 +68,7 @@ test('全体が合格点でも、安全の問題が足りなければ不合格',
   const { env } = setup();
   const a = await take(env, 'me', 'kentei', { 安全: 2 });
   const r = await submitAttempt(env, a.id, 'me');
-  assert.equal(r.correct, 5);
+  assert.equal(r.correct, 6);
   assert.equal(r.passed, false);
 });
 
@@ -89,7 +90,7 @@ test('時間が過ぎたら答えを変えられず、そこまでの答えで�
   await assert.rejects(saveAnswer(env, a.id, 'me', 0, 0), code('closed'));
   await assert.rejects(readQuestion(env, a.id, 'me', 0), code('closed'));
   clock.t += 3_600_000;
-  assert.equal((await submitAttempt(env, a.id, 'me')).correct, 7);
+  assert.equal((await submitAttempt(env, a.id, 'me')).correct, 8);
   assert.equal((await env.store.attempt(a.id))!.submittedAt, a.endsAt);
 });
 
@@ -173,4 +174,59 @@ test('見本の問題は足し算だけ。呼吸の試験の問題をリポジ�
 test('まだ本番のDBと配備には入れていない', () => {
   assert.equal(readdirSync('supabase/migrations').some((f) => readFileSync(`supabase/migrations/${f}`, 'utf8').includes('cert_attempts')), false);
   assert.equal(readdirSync('supabase/functions').some((f) => f.startsWith('cert')), false);
+});
+
+test('救急・中止の必須問題を間違えたら、ほかが全問正解でも不合格', async () => {
+  const { env } = setup();
+  const a = await take(env, 'me', 'kentei', {}, true);
+  const r = await submitAttempt(env, a.id, 'me');
+  assert.equal(r.correct, 7);
+  assert.equal(r.passed, false);
+  assert.equal(publicResult(r).safetyReview, true);
+  for (let i = 0; i < 20; i += 1) {
+    const s = setup(); for (let k = 0; k < i; k += 1) s.env.random();
+    const b = await startAttempt(s.env, 'me', 'kentei');
+    assert.equal(b.items.filter((x) => DEMO_QUESTIONS.find((q) => q.id === x.questionId)!.critical).length, DEMO_POLICIES.kentei.criticalCount);
+  }
+});
+
+test('受験権が無い、期限切れ、回数切れでは始められない。途中の受験は続けられる', async () => {
+  const { env, store, clock } = setup();
+  await assert.rejects(startAttempt(env, 'nobody', 'kentei'), code('no_entitlement'));
+  const a = await startAttempt(env, 'me', 'kentei');
+  store.entitlements.get('me/kentei')!.expiresAt = clock.t;
+  assert.equal((await startAttempt(env, 'me', 'kentei')).id, a.id);
+  await submitAttempt(env, a.id, 'me');
+  await assert.rejects(startAttempt(env, 'me', 'kentei'), code('no_entitlement'));
+  store.entitlements.get('me/kentei')!.expiresAt = clock.t + 1000;
+  const b = await startAttempt(env, 'me', 'kentei');
+  await submitAttempt(env, b.id, 'me');
+  await assert.rejects(startAttempt(env, 'me', 'kentei'), code('no_attempts_left'));
+});
+
+test('同時に2回押しても受験は1つ。同時の提出でも結果は1つ', async () => {
+  const { env } = setup();
+  const [a, b] = await Promise.all([startAttempt(env, 'me', 'kentei'), startAttempt(env, 'me', 'kentei')]);
+  assert.equal(a.id, b.id);
+  assert.equal((await env.store.attempts('me', 'kentei')).length, 1);
+  const [r, s] = await Promise.all([submitAttempt(env, a.id, 'me'), submitAttempt(env, a.id, 'me')]);
+  assert.deepEqual(r, s);
+});
+
+test('古い画面からの上書きを受け取らない', async () => {
+  const { env } = setup();
+  const a = await startAttempt(env, 'me', 'kentei');
+  const r = await Promise.allSettled([saveAnswer(env, a.id, 'me', 0, 1), saveAnswer(env, a.id, 'me', 1, 1)]);
+  const failed = r.filter((x) => x.status === 'rejected');
+  assert.ok(failed.every((x) => code('conflict')((x as PromiseRejectedResult).reason)));
+  const saved = (await env.store.attempt(a.id))!.items.filter((i) => i.picked !== null).length;
+  assert.equal(saved, 2 - failed.length);
+});
+
+test('問題が少ない分野の正解数は、そのまま見せない', () => {
+  const base = { correct: 6, total: 8, safetyCorrect: 3, criticalOk: true, passed: true };
+  const one = publicResult({ ...base, byField: { A: { correct: 3, total: 3 }, B: { correct: 0, total: 1 }, C: { correct: 3, total: 4 } } });
+  assert.deepEqual(one.groups, []);
+  const two = publicResult({ ...base, byField: { A: { correct: 3, total: 4 }, B: { correct: 1, total: 2 }, C: { correct: 2, total: 2 } } });
+  assert.deepEqual(two.groups, [{ name: 'A', correct: 3, total: 4 }, { name: 'その他', correct: 3, total: 4 }]);
 });

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import './certification.css';
 import {
-  issueCredential, readQuestion, saveAnswer, startAttempt, submitAttempt, verifyCredential,
-  type Attempt, type PublicQuestion, type Result, type Track, type Verification,
+  issueCredential, publicResult, readQuestion, saveAnswer, startAttempt, submitAttempt, verifyCredential,
+  type Attempt, type PublicQuestion, type PublicResult, type Track, type Verification,
 } from '../../supabase/functions/_shared/certification';
 import { DEMO_POLICIES, demoEnv, demoStore } from './demoServer';
 
@@ -17,7 +17,7 @@ function Verify({ check, initial }: { check: (n: string) => Promise<Verification
   return (
     <section className="ct-card">
       <h2>認定番号を確かめる</h2>
-      <p>認定証を見せられた人が、番号が本物かを確かめる画面です。名前や点数は出ません。</p>
+      <p>認定証を見せられた人が、番号が本物かを確かめる画面です。名前や点数は出ません。番号が有効でも、見せた人が本人だという証明にはなりません。</p>
       <form className="ct-verify" onSubmit={(e) => { e.preventDefault(); void check(number).then(setFound); }}>
         <label>認定番号<input value={number} onChange={(e) => setNumber(e.target.value)} placeholder="BK-XXXXX-XXXXX" autoComplete="off" /></label>
         <button type="submit" className="ct-main">確かめる</button>
@@ -35,14 +35,19 @@ function Verify({ check, initial }: { check: (n: string) => Promise<Verification
 }
 
 export function CertificationPreview() {
-  const store = useMemo(() => demoStore(), []);
+  const store = useMemo(() => {
+    const s = demoStore();
+    // 見本の受験者に、受験権を渡しておく。本番では、申込と決済と本人確認が済んだときにサーバーが書く。
+    for (const t of ['kentei', 'manager'] as const) s.entitlements.set(`${ME}/${t}`, { id: `demo-${t}`, candidateId: ME, track: t, maxAttempts: 20, expiresAt: Date.now() + 86_400_000 });
+    return s;
+  }, []);
   const env = useMemo(() => demoEnv(store), [store]);
   const [track, setTrack] = useState<Track>('kentei');
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [index, setIndex] = useState(0);
   const [question, setQuestion] = useState<PublicQuestion | null>(null);
   const [answered, setAnswered] = useState<ReadonlySet<number>>(new Set());
-  const [result, setResult] = useState<Result | null>(null);
+  const [result, setResult] = useState<PublicResult | null>(null);
   const [number, setNumber] = useState('');
   const [left, setLeft] = useState(0);
   const [error, setError] = useState('');
@@ -61,7 +66,7 @@ export function CertificationPreview() {
     setLeft(Math.ceil((a.endsAt - Date.now()) / 1000));
     await show(a, 0);
   });
-  const submit = (a: Attempt) => run(async () => { setResult(await submitAttempt(env, a.id, ME)); setQuestion(null); });
+  const submit = (a: Attempt) => run(async () => { setResult(publicResult(await submitAttempt(env, a.id, ME))); setQuestion(null); });
   const reset = () => { setAttempt(null); setQuestion(null); setResult(null); setNumber(''); setError(''); };
 
   useEffect(() => {
@@ -95,6 +100,7 @@ export function CertificationPreview() {
             <div><dt>時間</dt><dd>{policy.minutes}分</dd></div>
             <div><dt>合格</dt><dd>{Math.ceil(total * policy.passRate)}問以上</dd></div>
             <div><dt>安全の問題</dt><dd>{policy.blueprint[policy.safety.field]}問中{policy.safety.min}問以上</dd></div>
+            <div><dt>必ず正解する問題</dt><dd>{policy.criticalCount}問（救急・中止の判断）</dd></div>
             <div><dt>実技の審査</dt><dd>{policy.needsReview ? 'あり' : 'なし'}</dd></div>
             <div><dt>認定の期限</dt><dd>{policy.validMonths ? `${policy.validMonths / 12}年` : 'なし'}</dd></div>
           </dl>
@@ -128,8 +134,9 @@ export function CertificationPreview() {
           <h2>{result.passed ? '合格です' : '今回は、合格に届きませんでした'}</h2>
           <dl className="ct-facts">
             <div><dt>全体</dt><dd>{result.correct} / {result.total}問</dd></div>
-            {Object.entries(result.byField).map(([f, x]) => <div key={f}><dt>{f}</dt><dd>{x.correct} / {x.total}問</dd></div>)}
+            {result.groups.map((g) => <div key={g.name}><dt>{g.name}</dt><dd>{g.correct} / {g.total}問</dd></div>)}
           </dl>
+          {result.safetyReview && <p><b>救急や中止の判断を問う問題に、間違いがありました。</b>全体の点数にかかわらず、この問題は正解が必要です。教科書の「すぐ119番へ」を読み返してください。</p>}
           <p>どの問題を間違えたかは出しません。次に受ける人へ問題が伝わるのを防ぐためです。</p>
           {result.passed && !number && (
             <div className="ct-row">
