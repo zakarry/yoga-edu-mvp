@@ -18,7 +18,7 @@ const one = <T,>(rows: Row[]): T | null => (rows[0] as T | undefined) ?? null;
 const whole = (v: number | null) => (v === null ? null : Math.round(v));
 
 const ATTEMPT = `id, candidate_id as "candidateId", track, policy_version as "policyVersion", entitlement_id as "entitlementId", revision,
-  ${ms('started_at', 'startedAt')}, ${ms('ends_at', 'endsAt')}, ${ms('submitted_at', 'submittedAt')}, items, result, voided, history`;
+  ${ms('started_at', 'startedAt')}, ${ms('ends_at', 'endsAt')}, ${ms('submitted_at', 'submittedAt')}, items, result, voided, history, supplement`;
 const toAttempt = (r: Row): Attempt => ({ ...(r as unknown as Attempt), startedAt: Math.round(r.startedAt as number), endsAt: Math.round(r.endsAt as number), submittedAt: whole(r.submittedAt as number | null) });
 const QUESTION = 'id, version, track, field, body as text, choices, answer, critical, group_name as "group", approved_at is not null as approved';
 const RIGHT = `id, candidate_id as "candidateId", track, max_attempts as "maxAttempts", ${ms('expires_at', 'expiresAt')}, ${ms('revoked_at', 'revokedAt')}, order_id as "orderId"`;
@@ -37,7 +37,7 @@ export function certificationStore(q: Query): Store {
       return { ...rest, status: status === 'approved' ? 'approved' : 'draft', safety: { field: safety_field, min: safety_min } } as unknown as Policy;
     },
     // 誤りの見つかった問題は、新しい試験には出さない。
-    questions: async (track) => (await q(`select ${QUESTION} from cert_questions c where track = $1 and approved_at is not null and freed_at is null
+    questions: async (track) => (await q(`select ${QUESTION} from cert_questions c where track = $1 and approved_at is not null and freed_at is null and retired_at is null and materials_ready
       and version = (select max(version) from cert_questions n where n.id = c.id and n.approved_at is not null)`, [track])) as unknown as Question[],
     question: async (id, version) => one<Question>(await q(`select ${QUESTION} from cert_questions where id = $1 and version = $2`, [id, version])),
     entitlements: async (c, t) => (await q(`select ${RIGHT} from cert_entitlements where candidate_id = $1 and track = $2`, [c, t])) as unknown as Entitlement[],
@@ -47,12 +47,12 @@ export function certificationStore(q: Query): Store {
     freeQuestion: async (id, version) => { await q('update cert_questions set freed_at = coalesce(freed_at, now()) where id = $1 and version = $2', [id, version]); return freed(); },
     freedQuestions: freed,
     saveAttempt: async (a, expected) => {
-      const json = [JSON.stringify(a.items), a.result && JSON.stringify(a.result), a.voided && JSON.stringify(a.voided), JSON.stringify(a.history)];
+      const json = [JSON.stringify(a.items), a.result && JSON.stringify(a.result), a.voided && JSON.stringify(a.voided), JSON.stringify(a.history), JSON.stringify(a.supplement ?? [])];
       const rows = expected === null
-        ? await q(`insert into cert_attempts (id, candidate_id, track, policy_version, entitlement_id, revision, started_at, ends_at, submitted_at, items, result, voided, history)
-            values ($1, $2, $3, $4, $5, $6, ${at(7)}, ${at(8)}, ${at(9)}, $10::text::jsonb, $11::text::jsonb, $12::text::jsonb, $13::text::jsonb) on conflict do nothing returning id`,
+        ? await q(`insert into cert_attempts (id, candidate_id, track, policy_version, entitlement_id, revision, started_at, ends_at, submitted_at, items, result, voided, history, supplement)
+            values ($1, $2, $3, $4, $5, $6, ${at(7)}, ${at(8)}, ${at(9)}, $10::text::jsonb, $11::text::jsonb, $12::text::jsonb, $13::text::jsonb, $14::text::jsonb) on conflict do nothing returning id`,
         [a.id, a.candidateId, a.track, a.policyVersion, a.entitlementId, a.revision, a.startedAt, a.endsAt, a.submittedAt, ...json])
-        : await q(`update cert_attempts set revision = $2, submitted_at = ${at(3)}, items = $4::text::jsonb, result = $5::text::jsonb, voided = $6::text::jsonb, history = $7::text::jsonb where id = $1 and revision = $8 returning id`,
+        : await q(`update cert_attempts set revision = $2, submitted_at = ${at(3)}, items = $4::text::jsonb, result = $5::text::jsonb, voided = $6::text::jsonb, history = $7::text::jsonb, supplement = $8::text::jsonb where id = $1 and revision = $9 returning id`,
           [a.id, a.revision, a.submittedAt, ...json, expected]);
       return rows.length === 1;
     },
@@ -64,33 +64,118 @@ export function certificationStore(q: Query): Store {
 }
 
 const ORDER = `o.id, o.candidate_id as "candidateId", o.product_id as "productId", p.track, o.price_id as "priceId", o.audience, o.amount, o.status, ${ms('o.created_at', 'createdAt')}, ${ms('o.paid_at', 'paidAt')},
-  o.provider_ref as "providerRef", o.fee, o.refunded_amount as "refundedAmount", o.attention,
-  json_build_object('operator', x.operator, 'seller', x.seller, 'payee', x.payee, 'certifier', x.certifier, 'examiner', x.examiner, 'contentOwner', x.content_owner, 'dataController', x.data_controller) as parties
+  o.provider_ref as "providerRef", o.fee, o.refunded_amount as "refundedAmount", o.attention, o.duplicate_ref as "duplicateRef", o.duplicate_amount as "duplicateAmount", ${ms('o.refund_asked_at', 'refundAskedAt')}, o.terms_version as "termsVersion", o.member_rule as "memberRule",
+  json_build_object('operator', x.operator, 'seller', x.seller, 'paymentContractor', x.payment_contractor, 'payee', x.payee, 'certifier', x.certifier, 'examiner', x.examiner, 'contentOwner', x.content_owner, 'dataController', x.data_controller) as parties
   from cert_orders o join cert_products p on p.id = o.product_id join cert_parties x on x.id = o.parties_id`;
-const PARTIES = 'operator, seller, payee, certifier, examiner, content_owner as "contentOwner", data_controller as "dataController"';
+const PARTIES = 'operator, seller, payment_contractor as "paymentContractor", payee, certifier, examiner, content_owner as "contentOwner", data_controller as "dataController"';
 
 export function orderStore(q: Query): OrderStore {
   return {
     product: async (id) => one<Product>(await q('select id, kind, track, name, attempts, window_days as "windowDays" from cert_products where id = $1', [id])),
     prices: async (id) => (await q(`select id, product_id as "productId", audience, kind, amount, ${ms('starts_at', 'startsAt')}, ${ms('ends_at', 'endsAt')}, status from cert_prices where product_id = $1`, [id])) as unknown as Price[],
     parties: async (track) => (await q(`select ${PARTIES} from cert_parties where id = (select parties_id from cert_products where track = $1 order by id limit 1)`, [track]))[0] as unknown as Parties,
-    settings: async () => (await q('select member_min_paid_months as "memberMinPaidMonths", pending_minutes as "pendingMinutes" from cert_settings'))[0] as unknown as Settings ?? { memberMinPaidMonths: 3, pendingMinutes: 60 },
+    settings: async (track) => {
+      const rule = one<{ months: number; once: boolean }>(await q('select min_paid_months as months, once_per_person as once from cert_member_rules where track = $1 and starts_at <= now() order by starts_at desc limit 1', [track]));
+      const minutes = one<{ m: number }>(await q('select pending_minutes as m from cert_settings'))?.m ?? 60;
+      // 条件がまだ決まっていない資格では、割引を出さない。
+      return { memberMinPaidMonths: rule?.months ?? Number.MAX_SAFE_INTEGER, memberOnce: rule?.once ?? true, pendingMinutes: minutes } as Settings;
+    },
     membership: async (c) => {
-      const r = one<{ paidMonths: number; paidThrough: number }>(await q(`select paid_months as "paidMonths", ${ms('paid_through', 'paidThrough')} from cert_member_checks where candidate_id = $1`, [c]));
+      const r = one<{ paidMonths: number; paidThrough: number; key: string | null }>(await q(`select paid_months as "paidMonths", ${ms('paid_through', 'paidThrough')}, member_key as key from cert_member_checks where candidate_id = $1`, [c]));
       return (r ? { state: 'active', ...r } : { state: 'none', paidMonths: 0, paidThrough: null }) as Membership;
     },
     orders: async (c) => (await q(`select ${ORDER} where o.candidate_id = $1 order by o.created_at`, [c])) as unknown as Order[],
     order: async (id) => one<Order>(await q(`select ${ORDER} where o.id = $1`, [id])),
     saveOrder: async (o) => {
-      await q(`insert into cert_orders (id, candidate_id, product_id, price_id, parties_id, audience, amount, status, created_at, paid_at, provider_ref, fee, refunded_amount, attention)
-        values ($1, $2, $3, $4, (select parties_id from cert_products where id = $3), $5, $6, $7, ${at(8)}, ${at(9)}, $10, $11, $12, $13)
-        on conflict (id) do update set status = excluded.status, paid_at = excluded.paid_at, provider_ref = excluded.provider_ref, fee = excluded.fee, refunded_amount = excluded.refunded_amount, attention = excluded.attention`,
-      [o.id, o.candidateId, o.productId, o.priceId, o.audience, o.amount, o.status, o.createdAt, o.paidAt, o.providerRef, o.fee, o.refundedAmount, o.attention]);
+      await q(`insert into cert_orders (id, candidate_id, product_id, price_id, parties_id, audience, amount, status, created_at, paid_at, provider_ref, fee, refunded_amount, attention, duplicate_ref, duplicate_amount, refund_asked_at, terms_version, member_rule)
+        values ($1, $2, $3, $4, (select parties_id from cert_products where id = $3), $5, $6, $7, ${at(8)}, ${at(9)}, $10, $11, $12, $13, $14, $15, ${at(16)}, $17, $18)
+        on conflict (id) do update set status = excluded.status, paid_at = excluded.paid_at, provider_ref = excluded.provider_ref, fee = excluded.fee, refunded_amount = excluded.refunded_amount, attention = excluded.attention,
+          duplicate_ref = excluded.duplicate_ref, duplicate_amount = excluded.duplicate_amount, refund_asked_at = excluded.refund_asked_at, terms_version = excluded.terms_version`,
+      [o.id, o.candidateId, o.productId, o.priceId, o.audience, o.amount, o.status, o.createdAt, o.paidAt, o.providerRef, o.fee, o.refundedAmount, o.attention,
+        o.duplicateRef ?? null, o.duplicateAmount ?? null, o.refundAskedAt ?? null, o.termsVersion ?? null, o.memberRule ?? null]);
     },
     eventDone: async (id) => (await q('select 1 from cert_payment_events where id = $1', [id])).length > 0,
     markEvent: async (id) => { await q("insert into cert_payment_events (id, type) values ($1, 'done') on conflict do nothing", [id]); },
     addEntitlement: async (e) => (await q(`insert into cert_entitlements (id, candidate_id, track, max_attempts, expires_at, order_id) values ($1, $2, $3, $4, ${at(5)}, $6) on conflict do nothing returning id`, [e.id, e.candidateId, e.track, e.maxAttempts, e.expiresAt, e.orderId])).length === 1,
     entitlementByOrder: async (id) => one<Entitlement>(await q(`select ${RIGHT} from cert_entitlements where order_id = $1`, [id])),
     revokeEntitlement: async (id, t) => { await q(`update cert_entitlements set revoked_at = ${at(2)} where id = $1`, [id, t]); },
+    discountUsed: async (track, key) => (await q('select 1 from cert_discount_uses where track = $1 and member_key = $2', [track, key])).length > 0,
+    useDiscount: async (track, key, orderId) => (await q('insert into cert_discount_uses (track, member_key, order_id) values ($1, $2, $3) on conflict (track, member_key) do update set order_id = excluded.order_id where cert_discount_uses.order_id = excluded.order_id returning order_id', [track, key, orderId])).length === 1,
+    releaseDiscount: async (orderId) => { await q('delete from cert_discount_uses where order_id = $1', [orderId]); },
+  };
+}
+
+export interface Holder { number: string; name: string | null; recoveryHash: string; failed: number; failedAt: number | null; hidden: boolean }
+export interface BankQuestion { id: string; version: number; track: string; field: string; text: string; choices: string[]; answer: number; critical: string | null; group: string | null; approved: boolean; retired: boolean; materialsReady: boolean; details: Row; reviews: { version: number; decision: Decision; comment: string; at: number }[] }
+export type Decision = 'approve' | 'revise' | 'hold' | 'reject';
+export type NewQuestion = Pick<BankQuestion, 'id' | 'track' | 'field' | 'text' | 'choices' | 'answer' | 'critical' | 'group' | 'materialsReady' | 'details'> & { evidence: string[] };
+/** 氏名、再発行、会員の確認、問題の承認。試験と申込の決まりとは分けて置く。 */
+export interface DeskStore {
+  name(candidateId: string): Promise<string | null>;
+  setName(candidateId: string, name: string): Promise<void>;
+  holder(number: string): Promise<Holder | null>;
+  saveHolder(h: Holder): Promise<void>;
+  credentials(candidateId: string): Promise<Credential[]>;
+  cooldown(keys: string[], track: string): Promise<number | null>;
+  setCooldown(key: string, track: string, until: number): Promise<void>;
+  clearCooldowns(now: number): Promise<void>;
+  askMember(candidateId: string, memberNo: string, at: number): Promise<void>;
+  memberRequests(): Promise<{ candidate: string; memberNo: string; askedAt: number }[]>;
+  closeMemberRequest(candidateId: string): Promise<void>;
+  /** その会員番号が、別の登録で使われていたら false。 */
+  grantMember(g: { candidateId: string; paidMonths: number; paidThrough: number; key: string; by: string; at: number }): Promise<boolean>;
+  extendRight(entitlementId: string, until: number): Promise<void>;
+  attention(): Promise<Row[]>;
+  attempts(orderId: string): Promise<Row[]>;
+  bank(track: string): Promise<BankQuestion[]>;
+  addQuestion(n: NewQuestion): Promise<number>;
+  reviewQuestion(id: string, version: number, decision: Decision, comment: string, by: string): Promise<boolean>;
+}
+
+export function deskStore(q: Query): DeskStore {
+  return {
+    name: async (c) => one<{ name: string }>(await q('select name from cert_candidate_names where candidate_id = $1', [c]))?.name ?? null,
+    setName: async (c, name) => { await q('insert into cert_candidate_names (candidate_id, name) values ($1, $2) on conflict (candidate_id) do update set name = excluded.name, updated_at = now()', [c, name]); },
+    holder: async (n) => one<Holder>(await q(`select number, name, recovery_hash as "recoveryHash", failed, ${ms('failed_at', 'failedAt')}, hidden_at is not null as hidden from cert_credential_holders where number = $1`, [n])),
+    saveHolder: async (h) => {
+      await q(`insert into cert_credential_holders (number, name, recovery_hash, failed, failed_at, hidden_at) values ($1, $2, $3, $4, ${at(5)}, case when $6 then now() end)
+        on conflict (number) do update set name = excluded.name, recovery_hash = excluded.recovery_hash, failed = excluded.failed, failed_at = excluded.failed_at,
+          hidden_at = case when $6 then coalesce(cert_credential_holders.hidden_at, now()) end, updated_at = now()`, [h.number, h.name, h.recoveryHash, h.failed, h.failedAt, h.hidden]);
+    },
+    credentials: async (c) => (await q(`select ${CREDENTIAL} from cert_credentials where candidate_id = $1 order by issued_at`, [c])) as unknown as Credential[],
+    cooldown: async (keys, track) => one<{ u: number | null }>(await q(`select max(extract(epoch from until) * 1000)::float8 as u from cert_cooldowns where person_key = any($1::text[]) and track = $2`, [keys, track]))?.u ?? null,
+    setCooldown: async (key, track, until) => { await q(`insert into cert_cooldowns (person_key, track, until) values ($1, $2, ${at(3)}) on conflict (person_key, track) do update set until = greatest(cert_cooldowns.until, excluded.until)`, [key, track, until]); },
+    clearCooldowns: async (t) => { await q(`delete from cert_cooldowns where until <= ${at(1)}`, [t]); },
+    askMember: async (c, no, t) => { await q(`insert into cert_member_requests (candidate_id, member_no, asked_at) values ($1, $2, ${at(3)}) on conflict (candidate_id) do update set member_no = excluded.member_no, asked_at = excluded.asked_at`, [c, no, t]); },
+    memberRequests: async () => (await q(`select candidate_id as candidate, member_no as "memberNo", ${ms('asked_at', 'askedAt')} from cert_member_requests order by asked_at limit 200`)) as never,
+    closeMemberRequest: async (c) => { await q('delete from cert_member_requests where candidate_id = $1', [c]); },
+    grantMember: async (g) => {
+      if ((await q('select 1 from cert_member_checks where member_key = $1 and candidate_id <> $2', [g.key, g.candidateId])).length) return false;
+      await q(`insert into cert_member_checks (candidate_id, paid_months, paid_through, member_key, checked_by, checked_at) values ($1, $2, ${at(3)}, $4, $5, ${at(6)})
+        on conflict (candidate_id) do update set paid_months = excluded.paid_months, paid_through = excluded.paid_through, member_key = excluded.member_key, checked_by = excluded.checked_by, checked_at = excluded.checked_at`, [g.candidateId, g.paidMonths, g.paidThrough, g.key, g.by, g.at]);
+      return true;
+    },
+    extendRight: async (id, until) => { await q(`update cert_entitlements set expires_at = greatest(expires_at, ${at(2)}) where id = $1`, [id, until]); },
+    attention: () => q(`select id, product_id as product, amount, status, attention, duplicate_amount as "duplicateAmount", ${ms('refund_asked_at', 'refundAskedAt')}, ${ms('created_at', 'createdAt')} from cert_orders where attention is not null order by created_at limit 200`),
+    // 運営が障害の対応をするときに見る。答えや点数は出さない。
+    attempts: (order) => q(`select a.id, ${ms('a.started_at', 'startedAt')}, ${ms('a.submitted_at', 'submittedAt')}, a.voided is not null as voided, coalesce((a.result->>'passed')::boolean, false) as passed from cert_attempts a join cert_entitlements e on e.id = a.entitlement_id where e.order_id = $1 order by a.started_at`, [order]),
+    bank: async (track) => (await q(`select ${QUESTION}, track, retired_at is not null as retired, materials_ready as "materialsReady", details,
+        coalesce((select json_agg(json_build_object('version', r.version, 'decision', r.decision, 'comment', r.comment, 'at', (extract(epoch from r.reviewed_at) * 1000)::float8) order by r.id) from cert_question_reviews r where r.question_id = c.id), '[]') as reviews
+      from cert_questions c where track = $1 and version = (select max(version) from cert_questions n where n.id = c.id) order by field, id`, [track])) as unknown as BankQuestion[],
+    addQuestion: async (n) => {
+      const [{ v }] = (await q('select coalesce(max(version), 0) + 1 as v from cert_questions where id = $1', [n.id])) as { v: number }[];
+      await q(`insert into cert_questions (id, version, track, field, body, choices, answer, critical, group_name, evidence, materials_ready, details) values ($1, $2, $3, $4, $5, $6::text[], $7, $8, $9, $10::text[], $11, $12::text::jsonb)`,
+        [n.id, v, n.track, n.field, n.text, n.choices, n.answer, n.critical, n.group, n.evidence, n.materialsReady, JSON.stringify(n.details)]);
+      return v;
+    },
+    reviewQuestion: async (id, version, decision, comment, by) => {
+      // 見ていた間に新しい版ができていたら、承認しない。
+      const last = one<{ version: number; evidence: string[] }>(await q('select version, evidence from cert_questions where id = $1 order by version desc limit 1', [id]));
+      if (!last || last.version !== version || (decision === 'approve' && !last.evidence.length)) return false;
+      await q('insert into cert_question_reviews (question_id, version, decision, comment, reviewer_id) values ($1, $2, $3, $4, $5)', [id, version, decision, comment, by]);
+      if (decision === 'approve') await q('update cert_questions set approved_by = coalesce(approved_by, $3), approved_at = coalesce(approved_at, now()), retired_at = null where id = $1 and version = $2', [id, version, by]);
+      else await q('update cert_questions set retired_at = coalesce(retired_at, now()) where id = $1 and version = $2 and approved_at is not null', [id, version]);
+      return true;
+    },
   };
 }

@@ -5,9 +5,14 @@ import {
   type Attempt, type PublicQuestion, type PublicResult, type Track, type Verification,
 } from '../../supabase/functions/_shared/certification';
 import { JourneyPreview } from './JourneyPreview';
+import { NumberCheck } from './NumberCheck';
+import { Landing } from './Landing';
 import { OrdersPreview } from './OrdersPreview';
 import { PracticalPreview } from './PracticalPreview';
+import { RuleCompare } from './RuleCompare';
+import { StaffPreview } from './StaffPreview';
 import { DEMO_POLICIES, DEMO_QUALIFICATIONS, demoEnv, demoStore } from './demoServer';
+import { demoWorld } from './demoWorld';
 
 const NAME = (t: Track) => DEMO_QUALIFICATIONS[t].name;
 const ME = 'demo-candidate';
@@ -37,20 +42,28 @@ function Verify({ check, initial }: { check: (n: string) => Promise<Verification
   );
 }
 
-const VIEWS = { journey: '受験者の画面', exam: '試験の決まり', orders: '申込と支払い', practical: '実技と資格の状態', report: '経営の数字' } as const;
+const VIEWS = { landing: '募集ページ', journey: '受験者の画面', number: '合格番号の確認', staff: '運営の画面', exam: '試験の決まり', orders: '申込と支払い', practical: '実技と資格の状態', report: '経営の数字' } as const;
 /** 試作の入口。検定の流れを、場面ごとに見せる。 */
-export function CertificationPreview() {
-  const [view, setView] = useState<keyof typeof VIEWS>('journey');
+export function CertificationPreview({ textbookUrl = '?entry=textbook' }: { textbookUrl?: string }) {
+  const [view, setView] = useState<keyof typeof VIEWS>('landing');
+  const [world] = useState(demoWorld);
+  const anyone = useMemo(() => world.call(null), [world]);
+  const show = (v: keyof typeof VIEWS) => { setView(v); window.scrollTo({ top: 0 }); };
+  const p = DEMO_POLICIES.kentei;
   return (
     <main className="ct">
       <p className="ct-draft">確認用の見本です。価格、問題数、合格点は設計用の仮の数字で、お金は動きません。入れた内容は、画面を閉じると消えます。</p>
       <nav className="ct-views" aria-label="見本の場面">
-        {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((v) => <button key={v} type="button" aria-current={view === v ? 'page' : undefined} onClick={() => setView(v)}>{VIEWS[v]}</button>)}
+        {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((v) => <button key={v} type="button" aria-current={view === v ? 'page' : undefined} onClick={() => show(v)}>{VIEWS[v]}</button>)}
       </nav>
-      <div hidden={view !== 'journey'}><JourneyPreview /></div>
+      {view === 'landing' && <Landing open={false} onApply={() => show('journey')} onTextbook={() => { window.open(textbookUrl, '_blank', 'noopener'); }}
+        facts={{ questions: 50, minutes: p.minutes, pass: Math.round(p.passRate * 100), safety: `10問中${p.safety.min}問以上`, attempts: 3, days: 90, general: 5500, member: 3300, dues: 1100, memberMonths: 1 }} />}
+      <div hidden={view !== 'journey'}><JourneyPreview world={world} /></div>
+      {view === 'number' && <NumberCheck call={anyone} />}
+      {view === 'staff' && <StaffPreview world={world} />}
       <div hidden={view !== 'exam'}><ExamPreview /></div>
       <div hidden={view !== 'practical'}><PracticalPreview /></div>
-      <div hidden={view !== 'orders' && view !== 'report'}><OrdersPreview view={view === 'report' ? 'report' : 'orders'} /></div>
+      <div hidden={view !== 'orders' && view !== 'report'}><OrdersPreview view={view === 'report' ? 'report' : 'orders'} />{view === 'report' && <RuleCompare />}</div>
     </main>
   );
 }

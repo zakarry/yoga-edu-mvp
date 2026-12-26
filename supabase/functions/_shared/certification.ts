@@ -95,9 +95,11 @@ export interface Attempt {
   voided: { at: number; by: string; reason: string } | null;
   /** 問題の誤りで採点し直す前の結果。消さずに残す。 */
   history: { at: number; by: string; reason: string; before: Result }[];
+  /** 必須の問題に誤りが見つかったとき、同じ領域の別の問題で確かめた記録。 */
+  supplement?: { questionId: string; version: number; order: number[]; picked: number | null; right: boolean }[];
 }
 /** 総合・安全・必須の3つを別々に判定し、3つともそろったときだけ合格。 */
-export interface Result { correct: number; total: number; safetyCorrect: number; overallOk: boolean; safetyOk: boolean; criticalOk: boolean; passed: boolean; byField: Record<string, { correct: number; total: number }> }
+export interface Result { correct: number; total: number; safetyCorrect: number; overallOk: boolean; safetyOk: boolean; criticalOk: boolean; passed: boolean; byField: Record<string, { correct: number; total: number }>; /** 誤りのあった必須の問題の領域。別の問題で確かめるまで、合格証を出さない。 */ pending?: CriticalTopic[] }
 /** 受験権。本人確認・申込・決済が済んだことを、サーバーの別のしくみが書く。 */
 export interface Entitlement {
   id: string; candidateId: string; track: Track; maxAttempts: number; expiresAt: number;
@@ -132,7 +134,7 @@ export interface Store {
 export interface Env { store: Store; now: () => number; random: () => number; newId: () => string }
 
 export class CertificationError extends Error {
-  constructor(readonly code: 'not_open' | 'no_entitlement' | 'no_attempts_left' | 'conflict' | 'not_enough_questions' | 'too_soon' | 'not_found' | 'closed' | 'bad_choice' | 'not_passed' | 'waiting_review' | 'needs_prerequisite' | 'too_late', message: string) { super(message); }
+  constructor(readonly code: 'not_open' | 'no_entitlement' | 'no_attempts_left' | 'conflict' | 'not_enough_questions' | 'too_soon' | 'not_found' | 'closed' | 'bad_choice' | 'not_passed' | 'waiting_review' | 'needs_prerequisite' | 'too_late' | 'needs_supplement', message: string) { super(message); }
 }
 const fail = (code: CertificationError['code'], message: string): never => { throw new CertificationError(code, message); };
 const HOUR = 3_600_000;
@@ -172,6 +174,65 @@ export async function usableEntitlement(env: Pick<Env, 'store' | 'now'>, candida
   return { right: null, left: 0, reason: 'used' };
 }
 
+type Picked = { q: Question; must: boolean }[];
+
+/** まだ出していない問題だけで、その分野をあと何問つくれるか。同じ組からは1回に1問なので、組は残りの回数までしか数えない。 */
+function capacity(pool: readonly Question[], used: ReadonlySet<string>, field: string, times: number): number {
+  const groups = new Map<string, number>();
+  let n = 0;
+  for (const q of pool) {
+    if (q.field !== field || used.has(q.id)) continue;
+    if (q.group) groups.set(q.group, (groups.get(q.group) ?? 0) + 1); else n += 1;
+  }
+  for (const k of groups.values()) n += Math.min(k, times);
+  return n;
+}
+
+/** 決まりを守った組み合わせを1つ、くじで作る。 */
+function draft(pool: readonly Question[], policy: Policy, seen: ReadonlySet<string>, random: () => number): Picked {
+  const picked: Picked = [];
+  const groups = new Set<string>();
+  const add = (q: Question, must: boolean) => { picked.push({ q, must }); if (q.group) groups.add(q.group); };
+  const free = (q: Question) => !picked.some((p) => p.q.id === q.id) && !(q.group && groups.has(q.group));
+  // 必須問題を先に決める。あとに回すと、同じ組の別の問題に場所をとられることがある。
+  const fields = shuffled(Object.entries(policy.blueprint), random).sort(([a], [b]) => Number(b === policy.safety.field) - Number(a === policy.safety.field));
+  for (const [field, count] of fields) {
+    const inField = shuffled(pool.filter((q) => q.field === field), random);
+    // 前に出た問題は、後回しにする。
+    const sorted = [...inField.filter((q) => !seen.has(q.id)), ...inField.filter((q) => seen.has(q.id))];
+    const must = field === policy.safety.field ? policy.criticalCount : 0;
+    // 必須問題は、領域が重ならないように選ぶ。
+    const topics = new Set<string>();
+    for (const q of sorted) if (topics.size < must && q.critical && !topics.has(q.critical) && free(q)) { topics.add(q.critical); add(q, true); }
+    if (topics.size < must) fail('not_enough_questions', `承認された必須の問題が足りません（${field}）。`);
+    let left = count - must;
+    for (const q of sorted) if (left > 0 && free(q)) { add(q, false); left -= 1; }
+    // 組の決まりで足りなくなったときは、試験を止めずに、組を気にせず補う。
+    for (const q of sorted) if (left > 0 && !picked.some((p) => p.q.id === q.id)) { add(q, false); left -= 1; }
+    if (left > 0) fail('not_enough_questions', `承認された問題が足りません（${field}）。`);
+  }
+  return picked;
+}
+
+const TRIES = 60;
+/**
+ * くじを何度か引き、いちばんよい組み合わせを使う。よさの順は、
+ * 前と同じ問題が少ない → 同じ組が重ならない → 残りの回でも、新しい問題だけで作れる。
+ */
+export function pickQuestions(pool: readonly Question[], policy: Policy, seen: ReadonlySet<string>, later: number, random: () => number): Picked {
+  let best: Picked = [];
+  let least = Infinity;
+  for (let i = 0; i < TRIES && least > 0; i += 1) {
+    const d = draft(pool, policy, seen, random);
+    const groups = d.flatMap(({ q }) => (q.group ? [q.group] : []));
+    const used = new Set([...seen, ...d.map(({ q }) => q.id)]);
+    const short = later > 0 ? Object.entries(policy.blueprint).reduce((n, [field, count]) => n + Math.max(0, count * later - capacity(pool, used, field, later)), 0) : 0;
+    const cost = d.filter(({ q }) => seen.has(q.id)).length * 10_000 + (groups.length - new Set(groups).size) * 100 + short;
+    if (cost < least) { best = d; least = cost; }
+  }
+  return best;
+}
+
 /** 受験を始める。途中の受験があれば、同じ問題・同じ残り時間でその続きを返す。 */
 export async function startAttempt(env: Env, candidateId: string, track: Track): Promise<Attempt> {
   const policy = await env.store.policy(track);
@@ -197,25 +258,8 @@ export async function startAttempt(env: Env, candidateId: string, track: Track):
 
   const pool = (await env.store.questions(track)).filter((q) => q.approved && q.track === track);
   const seen = new Set(past.flatMap((a) => a.items.map((i) => i.questionId)));
-  const picked: { q: Question; must: boolean }[] = [];
-  const groups = new Set<string>();
-  const add = (q: Question, must: boolean) => { picked.push({ q, must }); if (q.group) groups.add(q.group); };
-  const has = (q: Question) => picked.some((p) => p.q.id === q.id);
-  for (const [field, count] of Object.entries(policy.blueprint)) {
-    const inField = shuffled(pool.filter((q) => q.field === field), env.random);
-    // 前に出た問題は、後回しにする。
-    const sorted = [...inField.filter((q) => !seen.has(q.id)), ...inField.filter((q) => seen.has(q.id))];
-    const must = field === policy.safety.field ? policy.criticalCount : 0;
-    // 必須問題は、領域が重ならないように選ぶ。
-    const topics = new Set<string>();
-    for (const q of sorted) if (topics.size < must && q.critical && !topics.has(q.critical) && !(q.group && groups.has(q.group))) { topics.add(q.critical); add(q, true); }
-    if (topics.size < must) fail('not_enough_questions', `承認された必須の問題が足りません（${field}）。`);
-    let left = count - must;
-    for (const q of sorted) if (left > 0 && !has(q) && !(q.group && groups.has(q.group))) { add(q, false); left -= 1; }
-    // 組の決まりで足りなくなったときは、試験を止めずに、組を気にせず補う。
-    for (const q of sorted) if (left > 0 && !has(q)) { add(q, false); left -= 1; }
-    if (left > 0) fail('not_enough_questions', `承認された問題が足りません（${field}）。`);
-  }
+  const later = right.maxAttempts - counted.filter((a) => a.entitlementId === right.id).length - 1;
+  const picked = pickQuestions(pool, policy, seen, later, env.random);
   const startedAt = env.now();
   const attempt: Attempt = {
     id: env.newId(), candidateId, track, policyVersion: policy.version, entitlementId: right.id, revision: 1, startedAt,
@@ -255,11 +299,15 @@ async function grade(env: Env, a: Attempt, free: ReadonlySet<string> = new Set()
   const policy = (await env.store.policy(a.track, a.policyVersion)) ?? fail('not_open', '制度の記録がありません。');
   const byField: Result['byField'] = {};
   let criticalOk = true;
+  const pending: CriticalTopic[] = [];
   for (const item of a.items) {
     const q = (await env.store.question(item.questionId, item.version)) ?? fail('not_found', '問題が見つかりません。');
     const f = (byField[q.field] ??= { correct: 0, total: 0 });
     f.total += 1;
-    if (free.has(`${q.id}@${q.version}`) || (item.picked !== null && item.order[item.picked] === q.answer)) f.correct += 1;
+    const freed = free.has(`${q.id}@${q.version}`);
+    // 点は全員に付けるが、必須の領域を判断できたことにはしない。
+    if (freed && item.must && q.critical) pending.push(q.critical);
+    if (freed || (item.picked !== null && item.order[item.picked] === q.answer)) f.correct += 1;
     else if (item.must) criticalOk = false;
   }
   const correct = Object.values(byField).reduce((n, f) => n + f.correct, 0);
@@ -267,7 +315,7 @@ async function grade(env: Env, a: Attempt, free: ReadonlySet<string> = new Set()
   const total = a.items.length;
   const overallOk = correct >= Math.ceil(total * policy.passRate - 1e-9);
   const safetyOk = safetyCorrect >= policy.safety.min;
-  return { correct, total, safetyCorrect, overallOk, safetyOk, criticalOk, byField, passed: overallOk && safetyOk && criticalOk };
+  return { correct, total, safetyCorrect, overallOk, safetyOk, criticalOk, byField, passed: overallOk && safetyOk && criticalOk, ...(pending.length ? { pending } : {}) };
 }
 
 /** 提出して採点する。2回呼んでも、最初の結果を返す。 */
@@ -304,7 +352,7 @@ export async function regradeQuestion(env: Env, questionId: string, version: num
       const a = (await env.store.attempt(id))!;
       if (!a.result || a.voided) break;
       const after = await grade(env, a, free);
-      if (after.correct === a.result.correct) break;
+      if (after.correct === a.result.correct && (after.pending?.length ?? 0) === (a.result.pending?.length ?? 0)) break;
       const saved = await env.store.saveAttempt({ ...a, revision: a.revision + 1, result: after, history: [...a.history, { at: env.now(), by, reason, before: a.result }] }, a.revision);
       if (!saved) continue;
       changed.push({ attemptId: id, nowPassed: after.passed && !a.result.passed });
@@ -351,6 +399,44 @@ export function addMonths(ms: number, months: number): number {
   return d.getTime();
 }
 
+/** あと何問、安全の確認が必要か。 */
+export const supplementLeft = (a: Pick<Attempt, 'result' | 'supplement'>): number => (a.result?.pending?.length ?? 0) - (a.supplement ?? []).filter((x) => x.right).length;
+
+/** 誤りのあった必須の問題のかわりに、同じ領域の別の問題を1問出す。答えていない問題があれば、それを返す。 */
+export async function readSupplement(env: Env, attemptId: string, candidateId: string): Promise<{ left: number; question: PublicQuestion | null }> {
+  const a = await owned(env, attemptId, candidateId);
+  const left = a.result?.passed && !a.voided ? supplementLeft(a) : 0;
+  if (left <= 0) return { left: 0, question: null };
+  const done = a.supplement ?? [];
+  let item = done.find((x) => x.picked === null);
+  if (!item) {
+    const freed = await env.store.freedQuestions();
+    const used = new Set([...a.items, ...done].map((x) => x.questionId));
+    const topic = a.result!.pending![done.filter((x) => x.right).length];
+    const pool = (await env.store.questions(a.track)).filter((q) => q.approved && q.critical && !used.has(q.id) && !freed.has(`${q.id}@${q.version}`));
+    const q = shuffled(pool.filter((x) => x.critical === topic), env.random)[0] ?? shuffled(pool, env.random)[0] ?? fail('not_enough_questions', '確認に使える問題がありません。連盟から連絡します。');
+    item = { questionId: q.id, version: q.version, order: shuffled(q.choices.map((_, i) => i), env.random), picked: null, right: false };
+    if (!(await env.store.saveAttempt({ ...a, revision: a.revision + 1, supplement: [...done, item] }, a.revision))) return readSupplement(env, attemptId, candidateId);
+  }
+  const q = (await env.store.question(item.questionId, item.version)) ?? fail('not_found', '問題が見つかりません。');
+  return { left, question: { number: 1, total: left, text: q.text, choices: item.order.map((i) => q.choices[i]), picked: null } };
+}
+
+/** 確認の問題に答える。違っていたら、教科書を読み直してから、別の問題で確かめる。 */
+export async function answerSupplement(env: Env, attemptId: string, candidateId: string, choice: number): Promise<{ right: boolean; left: number }> {
+  const a = await owned(env, attemptId, candidateId);
+  const done = a.supplement ?? [];
+  const at = done.findIndex((x) => x.picked === null);
+  if (at < 0) return fail('closed', '答える問題がありません。');
+  const item = done[at];
+  if (!Number.isInteger(choice) || choice < 0 || choice >= item.order.length) fail('bad_choice', '選択肢が正しくありません。');
+  const q = (await env.store.question(item.questionId, item.version)) ?? fail('not_found', '問題が見つかりません。');
+  const right = item.order[choice] === q.answer;
+  const next = { ...a, revision: a.revision + 1, supplement: done.map((x, i) => (i === at ? { ...x, picked: choice, right } : x)) };
+  if (!(await env.store.saveAttempt(next, a.revision))) fail('conflict', '別の画面で変更されました。画面を読み直してください。');
+  return { right, left: supplementLeft(next) };
+}
+
 const LETTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
 /** 合格と、必要なら審査が済んだ人に認定番号を出す。番号は推測しにくい並びにし、受験者の情報を含めない。 */
@@ -359,6 +445,7 @@ export async function issueCredential(env: Env, attemptId: string, candidateId: 
   if (!a.result?.passed || a.voided) return fail('not_passed', '合格の記録がありません。');
   const already = await env.store.credentialByAttempt(attemptId);
   if (already) return already;
+  if (supplementLeft(a) > 0) fail('needs_supplement', '合格証の前に、安全の確認をもう少し行います。');
   const policy = (await env.store.policy(a.track, a.policyVersion)) ?? fail('not_open', '制度の記録がありません。');
   const { prefix } = (await env.store.qualification(a.track)) ?? fail('not_open', '資格の設定がありません。');
   if (policy.needsReview && (await env.store.review(attemptId))?.decision !== 'approved') fail('waiting_review', '実技の審査が終わっていません。');
@@ -373,7 +460,7 @@ export async function issueCredential(env: Env, attemptId: string, candidateId: 
   return c;
 }
 
-export type Verification = { status: 'valid' | 'expired' | 'revoked'; track: Track; issuedOn: string; expiresOn: string | null } | { status: 'not_found' };
+export type Verification = { status: 'valid' | 'expired' | 'revoked'; number: string; track: Track; issuedOn: string; expiresOn: string | null } | { status: 'not_found' };
 
 /** だれでも番号で確かめられる。名前や受験者の番号、点数は返さない。 */
 export async function verifyCredential(env: Pick<Env, 'store' | 'now'>, raw: string): Promise<Verification> {
@@ -384,5 +471,5 @@ export async function verifyCredential(env: Pick<Env, 'store' | 'now'>, raw: str
   // 日付は日本時間で示す。
   const day = (ms: number) => new Date(ms + 9 * 3_600_000).toISOString().slice(0, 10);
   const status = c.revokedAt !== null ? 'revoked' : c.expiresAt !== null && env.now() >= c.expiresAt ? 'expired' : 'valid';
-  return { status, track: c.track, issuedOn: day(c.issuedAt), expiresOn: c.expiresAt === null ? null : day(c.expiresAt) };
+  return { status, number, track: c.track, issuedOn: day(c.issuedAt), expiresOn: c.expiresAt === null ? null : day(c.expiresAt) };
 }

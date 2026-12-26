@@ -1,8 +1,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { handleRequest, type Caller } from '../_shared/certificationApi.ts';
-import { enabled, runtime } from '../_shared/certificationRuntime.ts';
+import { keyed, runtime, setup, tester } from '../_shared/certificationRuntime.ts';
 
-/* 検定の受付（試作。配備していない）。中身は _shared/certificationApi.ts。 */
+/* 検定の受付（試作。試験用の環境にだけ置く）。中身は _shared/certificationApi.ts。 */
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -25,19 +25,26 @@ async function caller(req: Request): Promise<Caller | null> {
     const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     mfa = JSON.parse(atob(part.padEnd(Math.ceil(part.length / 4) * 4, '='))).aal === 'aal2';
   } catch { /* 読めなければ、済んでいないとする。 */ }
-  return { id: user.id, admin: profile?.is_admin === true, mfa };
+  // メールやLINEの番号そのものは渡さない。登録し直したときに、24時間の待ち時間を引き継ぐためだけに使う。
+  const logins = [user.email?.trim().toLowerCase(), ...(user.identities ?? []).map((i) => `${i.provider}:${i.id}`)].filter((x): x is string => !!x);
+  return { id: user.id, admin: profile?.is_admin === true, mfa, keys: await Promise.all(logins.map((x) => keyed('login', x))) };
 }
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
-  if (!enabled()) return json({ error: '準備中です。' }, 503);
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   try {
+    const env = await setup();
+    if (!env) return json({ error: '準備中です。' }, 503);
     const text = await req.text();
-    if (text.length > 4000) return json({ error: '送られた内容が正しくありません。' }, 400);
+    // 問題の登録だけは長くなる。
+    if (text.length > 24_000) return json({ error: '送られた内容が正しくありません。' }, 400);
     let body: unknown;
     try { body = JSON.parse(text); } catch { return json({ error: '送られた内容が正しくありません。' }, 400); }
-    const r = await handleRequest(runtime(), await caller(req), body);
+    const who = await caller(req);
+    // 試験中は、番号の照会のほかは、登録した架空の利用者だけが使える。
+    if (who ? !(await tester(who.id)) : (body as { action?: unknown } | null)?.action !== 'verify') return json({ error: '試験中のため、ご利用いただけません。' }, who ? 403 : 401);
+    const r = await handleRequest(runtime(env), who, body);
     return json(r.body, r.status);
   } catch (e) {
     // 答えや会員の番号は記録に残さない。

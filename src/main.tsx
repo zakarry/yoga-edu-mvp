@@ -3,10 +3,11 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './styles/global.css';
-import { showCertificationPreview } from './certification/preview';
+import { showCertificationPreview, showKentei } from './certification/preview';
 
 /* 資格のしくみの試作。確認用の画面で ?entry=certification を開いたときだけ読み込む。本番では出ない。 */
 const CertificationPreview = React.lazy(() => import('./certification/CertificationPreview').then((m) => ({ default: m.CertificationPreview })));
+const Kentei = React.lazy(() => import('./certification/Kentei').then((m) => ({ default: m.Kentei })));
 
 /*
   2026-12-22: 公開するたびに古いJSファイルはサーバーから消える。サイトを開いた
@@ -43,6 +44,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     {showCertificationPreview(window.location.hostname, window.location.search)
       ? <React.Suspense fallback={null}><CertificationPreview /></React.Suspense>
-      : <App />}
+      : showKentei(import.meta.env.VITE_KENTEI, window.location.search)
+        ? <React.Suspense fallback={null}><Kentei /></React.Suspense>
+        : <App />}
   </React.StrictMode>,
 );

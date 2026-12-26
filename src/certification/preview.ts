@@ -5,3 +5,6 @@ export function showCertificationPreview(hostname: string, search: string): bool
     || /^deploy-preview-\d+--[a-z0-9-]+\.netlify\.app$/.test(hostname);
   return preview && new URLSearchParams(search).get('entry') === 'certification';
 }
+
+/** 本物の検定の画面。設定（VITE_KENTEI=on）があるときだけ出す。 */
+export const showKentei = (setting: unknown, search: string): boolean => setting === 'on' && new URLSearchParams(search).get('entry') === 'kentei';

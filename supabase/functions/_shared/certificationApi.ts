@@ -1,8 +1,10 @@
 import {
-  CertificationError, issueCredential, publicResult, readQuestion, regradeQuestion, saveAnswer, startAttempt, submitAttempt, usableEntitlement, verifyCredential, voidAttempt,
-  type Env,
+  CRITICAL_TOPICS, CertificationError, answerSupplement, issueCredential, readSupplement, supplementLeft, publicResult, readQuestion, regradeQuestion, saveAnswer, startAttempt, submitAttempt, usableEntitlement, verifyCredential, voidAttempt,
+  type Credential, type Env,
 } from './certification.ts';
-import { OrderError, handlePaymentEvent, placeOrder, quote, requestRefund, type OrderEnv, type OrderStore, type PaymentEvent, type PaymentProvider } from './orders.ts';
+import { OrderError, cancelOrder, handlePaymentEvent, placeOrder, quote, refundDuplicate, requestRefund, type OrderEnv, type OrderStore, type PaymentEvent, type PaymentProvider } from './orders.ts';
+import type { Decision, DeskStore, Holder, NewQuestion } from './certificationSql.ts';
+import { TERMS } from './certificationTerms.ts';
 
 /*
   2026-12-26: 検定の受付の窓口（試作）。画面は、ここにだけ頼む。DBには触れない。
@@ -11,8 +13,12 @@ import { OrderError, handlePaymentEvent, placeOrder, quote, requestRefund, type 
   - 正答・問題の番号・分野・必須かどうかは、画面へ返さない。
 */
 
-export interface Caller { id: string; admin: boolean; mfa: boolean }
-export interface Scope { store: Env['store']; orders: OrderStore; attention: () => Promise<unknown[]> }
+export interface Caller {
+  id: string; admin: boolean; mfa: boolean;
+  /** ログインに使ったメールやLINEから作った、鍵つきの照合用の値。もとのメールなどは渡さない。 */
+  keys?: string[];
+}
+export interface Scope { store: Env['store']; orders: OrderStore; desk: DeskStore }
 export interface Deps {
   /** 1人の操作を1つずつ順に行い、途中で失敗したら全部を元に戻す。 */
   locked<T>(who: string, work: (s: Scope) => Promise<T>): Promise<T>;
@@ -20,6 +26,8 @@ export interface Deps {
   now: () => number;
   random: () => number;
   newId: () => string;
+  /** 鍵つきの照合用の値を作る（64けた）。同じ文からは、いつも同じ値になる。元の文には戻せない。 */
+  hash: (kind: 'member' | 'code' | 'login', text: string) => Promise<string>;
 }
 export interface Reply { status: number; body: unknown }
 
@@ -30,22 +38,47 @@ const name = (v: unknown): string => { if (typeof v !== 'string' || !/^[a-z][a-z
 const int = (v: unknown): number => { if (!Number.isInteger(v) || (v as number) < 0 || (v as number) > 1000) throw new Bad(); return v as number; };
 const words = (v: unknown): string => { if (typeof v !== 'string' || !v.trim() || v.length > 500) throw new Bad(); return v.trim(); };
 
-type Handler = (env: OrderEnv, b: Record<string, unknown>, who: Caller, s: Scope) => Promise<unknown>;
+/** 合格証に入れる氏名。改行や制御文字、記号だけの名前は受け取らない。 */
+const person = (v: unknown): string => {
+  if (typeof v !== 'string') throw new Bad();
+  const t = v.normalize('NFC').replace(/\s+/g, ' ').trim();
+  if (!/^[\p{L}\p{M}\p{N}ー々〆・.'’ -]{1,40}$/u.test(t) || !/\p{L}/u.test(t)) throw new Bad();
+  return t;
+};
+const DECISIONS: readonly Decision[] = ['approve', 'revise', 'hold', 'reject'];
+const DAY = 86_400_000;
+const CODE = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+
+type Handler = (env: OrderEnv, b: Record<string, unknown>, who: Caller, s: Scope, d: Deps) => Promise<unknown>;
+
+/** 自分の合格の記録か。登録を消したあとは、番号と再発行コードで確かめる。 */
+async function ownHolder(who: Caller, s: Scope, number: unknown): Promise<Holder> {
+  const n = typeof number === 'string' ? number : '';
+  if (!(await s.desk.credentials(who.id)).some((c) => c.number === n)) throw new CertificationError('not_found', '合格の記録が見つかりません。');
+  return (await s.desk.holder(n)) ?? fail404();
+}
+const fail404 = (): never => { throw new CertificationError('not_found', '合格の記録が見つかりません。'); };
+async function certificateOf(s: Pick<Scope, 'store'>, c: Credential, holder: Holder | null) {
+  const q = await s.store.qualification(c.track);
+  return { number: c.number, qualification: q?.name, certifier: q?.certifier, holder: holder?.name ?? null, issuedAt: c.issuedAt, expiresAt: c.expiresAt, hidden: holder?.hidden ?? false };
+}
 
 const MEMBER: Record<string, Handler> = {
   quote: async (env, b, who) => {
     const q = await quote(env, who.id, name(b.product));
-    return { product: q.product.id, name: q.product.name, amount: q.price.amount, general: q.general, member: q.memberAllowed, memberAmount: q.memberAmount, attempts: q.product.attempts, days: q.product.windowDays };
+    return { product: q.product.id, name: q.product.name, amount: q.price.amount, general: q.general, member: q.memberAllowed, memberAmount: q.memberAmount, memberReason: q.memberReason, memberMonths: q.rule > 24 ? null : q.rule, attempts: q.product.attempts, days: q.product.windowDays, terms: TERMS };
   },
   order: async (env, b, who) => {
     // 最後の確認画面を見て「申し込む」を押した人だけ。見せた金額と違えば、申し込まずに知らせる。
     const product = name(b.product);
+    // 取り消しと返金の条件を見た人だけ。条件が変わっていたら、見直してもらう。
+    if (b.terms !== TERMS.version) throw new CertificationError('conflict', '取り消しと返金の条件を、もう一度確かめてください。');
     const q = await quote(env, who.id, product);
     if (b.shownAmount !== q.price.amount) return { changed: true, amount: q.price.amount };
-    const { order, url } = await placeOrder(env, who.id, product);
+    const { order, url } = await placeOrder(env, who.id, product, TERMS.version);
     return { order: order.id, url };
   },
-  status: async (env, b, who) => {
+  status: async (env, b, who, s) => {
     const track = name(b.track);
     const r = await usableEntitlement(env, who.id, track);
     const attempts = await env.store.attempts(who.id, track);
@@ -53,10 +86,29 @@ const MEMBER: Record<string, Handler> = {
       left: r.left, until: r.right?.expiresAt ?? null, reason: r.reason,
       open: attempts.some((a) => a.submittedAt === null && env.now() < a.endsAt),
       passed: attempts.find((a) => a.voided === null && a.result?.passed)?.id ?? null,
+      // 安全の確認の問題が残っているか。
+      supplement: Math.max(0, ...attempts.filter((a) => a.voided === null && a.result?.passed).map(supplementLeft)),
+      name: await s.desk.name(who.id),
     };
   },
-  start: async (env, b, who) => {
-    const a = await startAttempt(env, who.id, name(b.track));
+  start: async (env, b, who, s) => {
+    const track = name(b.track);
+    const open = (await env.store.attempts(who.id, track)).some((a) => a.submittedAt === null && env.now() < a.endsAt);
+    // 新しく始めるときだけ、開始後の返金の条件を見たことを確かめる。続きから受けるときは聞かない。
+    if (!open) {
+      if (b.terms !== TERMS.version) throw new CertificationError('conflict', '始める前に、返金の条件を確かめてください。');
+      // 登録を消して入り直した人の待ち時間。今の登録で受けたことがある人は、startAttempt がいつもどおり確かめる。
+      const again = (await env.store.attempts(who.id, track)).length === 0;
+      const wait = again && who.keys?.length ? await s.desk.cooldown(who.keys, track) : null;
+      if (wait !== null && env.now() < wait) throw new CertificationError('too_soon', 'もう一度受けられる時刻が、まだ来ていません。');
+    }
+    const a = await startAttempt(env, who.id, track);
+    if (!open) {
+      // 登録の消し方によらず待ち時間を引き継げるように、始めたときに照合用の値だけを置く。時間が過ぎたものは、ここで消す。
+      await s.desk.clearCooldowns(env.now());
+      const hours = (await env.store.policy(track, a.policyVersion))?.retakeAfterHours ?? 0;
+      if (hours) for (const k of who.keys ?? []) await s.desk.setCooldown(k, track, a.startedAt + hours * 3_600_000);
+    }
     return { attempt: a.id, total: a.items.length, endsAt: a.endsAt, now: env.now(), answered: a.items.flatMap((x, i) => (x.picked === null ? [] : [i])) };
   },
   question: (env, b, who) => readQuestion(env, id(b.attempt), who.id, int(b.index)),
@@ -67,23 +119,120 @@ const MEMBER: Record<string, Handler> = {
     const [q, p] = [await env.store.qualification(a.track), await env.store.policy(a.track, a.policyVersion)];
     return publicResult(r, q?.study, p?.passRate, p?.safety.field);
   },
-  certificate: async (env, b, who) => {
+  /** 必須の問題に誤りが見つかった人の、追加の確認。費用はかからない。 */
+  supplement: (env, b, who) => readSupplement(env, id(b.attempt), who.id),
+  'supplement.answer': (env, b, who) => answerSupplement(env, id(b.attempt), who.id, int(b.choice)),
+  name: async (_env, b, who, s) => {
+    // 合格証を出したあとの名前の変更は、本人確認がいるので運営が行う。
+    if ((await s.desk.credentials(who.id)).length) throw new CertificationError('closed', '合格証を出したあとの変更は、連盟へ連絡してください。');
+    const n = person(b.name);
+    await s.desk.setName(who.id, n);
+    return { name: n };
+  },
+  certificate: async (env, b, who, s, d) => {
+    const holderName = await s.desk.name(who.id);
     const c = await issueCredential(env, id(b.attempt), who.id);
-    const q = await env.store.qualification(c.track);
-    return { number: c.number, name: q?.name, certifier: q?.certifier, issuedAt: c.issuedAt };
+    const already = await s.desk.holder(c.number);
+    if (already) return certificateOf(s, c, already);
+    if (!holderName) throw new CertificationError('bad_choice', '合格証に入れる氏名を、先に登録してください。');
+    // 再発行コードは、この1回だけ見せる。こちらには照合用の値だけを残す。
+    const code = Array.from({ length: 16 }, () => CODE[Math.floor(env.random() * CODE.length)]).join('').replace(/(.{4})(?=.)/g, '$1-');
+    const holder: Holder = { number: c.number, name: holderName, recoveryHash: await d.hash('code', `${c.number}:${code}`), failed: 0, failedAt: null, hidden: false };
+    await s.desk.saveHolder(holder);
+    return { ...await certificateOf(s, c, holder), code };
+  },
+  /** 番号の照会を止める・再開する。 */
+  'certificate.hide': async (_env, b, who, s) => { const h = await ownHolder(who, s, b.number); await s.desk.saveHolder({ ...h, hidden: b.on === true }); return { hidden: b.on === true }; },
+  /** 合格証の氏名を消す。番号・資格・発行日は残る。 */
+  'certificate.forgetName': async (_env, b, who, s) => { const h = await ownHolder(who, s, b.number); await s.desk.saveHolder({ ...h, name: null }); return { name: null }; },
+  orders: async (env, _b, who) => ({
+    orders: await Promise.all((await env.orders.orders(who.id)).filter((o) => o.status === 'paid' || o.status === 'refunded').map(async (o) => {
+      const right = await env.orders.entitlementByOrder(o.id);
+      const started = right !== null && (await env.store.attempts(who.id, o.track)).some((a) => a.entitlementId === right.id && a.voided === null);
+      return { id: o.id, name: (await env.orders.product(o.productId))?.name, amount: o.amount, status: o.status, paidAt: o.paidAt, refunding: !!o.refundAskedAt && o.status !== 'refunded', canCancel: o.status === 'paid' && !started && !o.refundAskedAt };
+    })),
+  }),
+  cancel: (env, b, who) => cancelOrder(env, who.id, id(b.order)),
+  /** 正会員の確認を頼む。会員番号は、連盟が確かめ終わるまでだけ置く。 */
+  'member.ask': async (env, b, who, s) => {
+    if (typeof b.memberNo !== 'string' || !/^[A-Za-z0-9-]{1,40}$/.test(b.memberNo.trim())) throw new Bad();
+    await s.desk.askMember(who.id, b.memberNo.trim().toUpperCase(), env.now());
+    return { asked: true };
   },
 };
 
 /** 運営の操作。管理者で、追加の認証も済んだ人だけ。 */
 const STAFF: Record<string, Handler> = {
-  'staff.attention': async (_env, _b, _who, s) => ({ orders: await s.attention() }),
+  'staff.attention': async (_env, _b, _who, s) => ({ orders: await s.desk.attention() }),
+  'staff.attempts': async (_env, b, _who, s) => ({ attempts: await s.desk.attempts(id(b.order)) }),
+  'staff.refundDuplicate': async (env, b) => { await refundDuplicate(env, id(b.order)); return { asked: true }; },
+  /** 確かめて、返金などがいらないと決めた注文を、一覧から外す。 */
+  'staff.settle': async (env, b) => {
+    words(b.reason);
+    const o = await env.orders.order(id(b.order));
+    if (!o) throw new OrderError('not_found', '注文が見つかりません。');
+    if (o.attention === 'duplicate_payment' && !o.refundAskedAt) throw new OrderError('not_refundable', '二重の支払いは、重なった分を返金してから外します。');
+    await env.orders.saveOrder({ ...o, attention: null });
+    return { settled: true };
+  },
+  'staff.members': async (_env, _b, _who, s) => ({ requests: await s.desk.memberRequests() }),
+  /** 会員サイトと照らした結果を、期限つきで登録する。会員番号の行は、ここで消す。 */
+  'staff.member': async (env, b, who, s, d) => {
+    const candidateId = id(b.candidate);
+    const asked = (await s.desk.memberRequests()).find((r) => r.candidate === candidateId);
+    if (!asked) throw new CertificationError('not_found', '確認の依頼が見つかりません。');
+    if (b.ok !== true) { await s.desk.closeMemberRequest(candidateId); return { granted: false }; }
+    const paidThrough = int(b.days) * DAY + env.now();
+    // 長すぎる期限は入れさせない。会費は毎月なので、長くても40日で見直す。
+    if (int(b.days) < 1 || int(b.days) > 40) throw new Bad();
+    const done = await s.desk.grantMember({ candidateId, paidMonths: int(b.paidMonths), paidThrough, key: await d.hash('member', asked.memberNo), by: who.id, at: env.now() });
+    if (!done) throw new CertificationError('closed', 'この会員番号は、別の登録で使われています。');
+    await s.desk.closeMemberRequest(candidateId);
+    return { granted: true };
+  },
+  'staff.questions': async (_env, b, _who, s) => ({ questions: await s.desk.bank(name(b.track)) }),
+  'staff.review': async (_env, b, who, s) => {
+    const decision = DECISIONS.find((x) => x === b.decision);
+    if (!decision) throw new Bad();
+    const comment = typeof b.comment === 'string' ? b.comment.trim().slice(0, 1000) : '';
+    if (decision === 'revise' && !comment) throw new CertificationError('bad_choice', '直してほしいことを書いてください。');
+    if (!(await s.desk.reviewQuestion(id(b.question), int(b.version), decision, comment, who.id))) throw new CertificationError('conflict', '新しい版があるか、根拠が登録されていません。画面を読み直してください。');
+    return { saved: true };
+  },
+  /** 新しい問題、または直した版を登録する。登録しただけでは試験に出ない。 */
+  'staff.addQuestion': async (_env, b, _who, s) => ({ version: await s.desk.addQuestion(newQuestion(b.item)) }),
+  'staff.rename': async (_env, b, _who, s) => {
+    const h = (await s.desk.holder(typeof b.number === 'string' ? b.number : '')) ?? fail404();
+    words(b.reason);
+    await s.desk.saveHolder({ ...h, name: person(b.name) });
+    return { saved: true };
+  },
   'staff.refund': async (env, b) => { await requestRefund(env, id(b.order), b.force === true); return { asked: true }; },
-  'staff.void': async (env, b, who) => { await voidAttempt(env, id(b.attempt), who.id, words(b.reason)); return { voided: true }; },
+  /** 障害で受けられなかった受験を無効にし、回数を戻す。期限が近ければ、14日は受けられるように延ばす。 */
+  'staff.void': async (env, b, who, s) => {
+    await voidAttempt(env, id(b.attempt), who.id, words(b.reason));
+    const a = (await env.store.attempt(id(b.attempt)))!;
+    await s.desk.extendRight(a.entitlementId, env.now() + 14 * DAY);
+    return { voided: true };
+  },
   'staff.regrade': async (env, b, who) => {
     const changed = await regradeQuestion(env, id(b.question), int(b.version), who.id, words(b.reason));
     return { changed: changed.length, nowPassed: changed.filter((x) => x.nowPassed).length };
   },
 };
+
+function newQuestion(v: unknown): NewQuestion {
+  const q = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+  const text = (x: unknown, max: number): string => { if (typeof x !== 'string' || !x.trim() || x.length > max) throw new Bad(); return x.trim(); };
+  const list = (x: unknown, max: number): string[] => { if (!Array.isArray(x) || x.length > max) throw new Bad(); return x.map((y) => text(y, 400)); };
+  const choices = list(q.choices, 6);
+  const answer = int(q.answer);
+  if (choices.length < 2 || new Set(choices).size !== choices.length || answer >= choices.length) throw new Bad();
+  const critical = q.critical === null || q.critical === undefined ? null : text(q.critical, 20);
+  if (critical !== null && !Object.prototype.hasOwnProperty.call(CRITICAL_TOPICS, critical)) throw new Bad();
+  const details = (q.details && typeof q.details === 'object' && !Array.isArray(q.details) ? q.details : {}) as Record<string, unknown>;
+  return { id: id(q.id), track: name(q.track), field: text(q.field, 40), text: text(q.text, 600), choices, answer, critical, group: q.group ? text(q.group, 40) : null, materialsReady: q.materialsReady === true, evidence: list(q.evidence, 12), details };
+}
 
 const envOf = (d: Deps, s: Scope): OrderEnv => ({ store: s.store, orders: s.orders, pay: d.pay, now: d.now, random: d.random, newId: d.newId });
 /** あとでやり直せるものは409、できないものは400。 */
@@ -98,21 +247,47 @@ export async function handleRequest(d: Deps, who: Caller | null, body: unknown):
       if (typeof b.number !== 'string' || b.number.length > 40) throw new Bad();
       const found = await d.locked('verify', async (s) => {
         const v = await verifyCredential({ store: s.store, now: d.now }, b.number as string);
-        return v.status === 'not_found' ? v : { ...v, name: (await s.store.qualification(v.track))?.name };
+        // 本人の求めで照会を止めた番号は、無い番号と同じ答えにする。
+        if (v.status === 'not_found' || (await s.desk.holder(v.number))?.hidden) return { status: 'not_found' };
+        const q = await s.store.qualification(v.track);
+        return { ...v, name: q?.name, certifier: q?.certifier };
       });
       return { status: 200, body: found };
     }
+    // 登録を消したあとでも、合格番号と再発行コードがあれば、合格証を出し直せる。
+    if (action === 'recover') return { status: 200, body: await recover(d, b) };
     if (!who) return { status: 401, body: { error: 'ログインしてください。' } };
     const staff = Object.prototype.hasOwnProperty.call(STAFF, action) ? STAFF[action] : null;
     if (staff && !(who.admin && who.mfa)) return { status: 403, body: { error: 'この操作はできません。' } };
     const run = staff ?? (Object.prototype.hasOwnProperty.call(MEMBER, action) ? MEMBER[action] : null);
     if (!run) throw new Bad();
-    return { status: 200, body: await d.locked(who.id, (s) => run(envOf(d, s), b, who, s)) };
+    return { status: 200, body: await d.locked(who.id, (s) => run(envOf(d, s), b, who, s, d)) };
   } catch (e) {
     if (e instanceof Bad) return { status: 400, body: { error: '送られた内容が正しくありません。' } };
     if (e instanceof CertificationError || e instanceof OrderError) return { status: LATER.has(e.code) ? 409 : 400, body: { error: e.message, code: e.code } };
     throw e;
   }
+}
+
+async function recover(d: Deps, b: Record<string, unknown>) {
+  if (typeof b.number !== 'string' || typeof b.code !== 'string' || b.number.length > 40 || b.code.length > 40) throw new Bad();
+  const number = b.number.trim().toUpperCase();
+  const code = b.code.trim().toUpperCase();
+  const done = await d.locked(`recover-${number}`, async (s) => {
+    const [c, h] = [await s.store.credentialByNumber(number), await s.desk.holder(number)];
+    if (!c || !h) return null;
+    // 5回続けて違ったら、1日待ってもらう。
+    const now = d.now();
+    const failed = h.failedAt !== null && now - h.failedAt < DAY ? h.failed : 0;
+    if (failed >= 5) return null;
+    if ((await d.hash('code', `${number}:${code}`)) !== h.recoveryHash) { await s.desk.saveHolder({ ...h, failed: failed + 1, failedAt: now }); return null; }
+    const next = { ...h, failed: 0, failedAt: null, ...(b.hide === true || b.hide === false ? { hidden: b.hide } : {}), ...(b.forgetName === true ? { name: null } : {}) };
+    await s.desk.saveHolder(next);
+    return certificateOf(s, c, next);
+  });
+  // 番号が無いのか、コードが違うのか、待ち時間なのかは区別して教えない。
+  if (!done) throw new CertificationError('not_found', '番号か再発行コードが違います。続けて間違えると、1日待っていただきます。');
+  return done;
 }
 
 /** 署名を確かめたあとの、決済会社からの知らせ。 */
