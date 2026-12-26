@@ -97,10 +97,18 @@ const MEMBER: Record<string, Handler> = {
     // 新しく始めるときだけ、開始後の返金の条件を見たことを確かめる。続きから受けるときは聞かない。
     if (!open) {
       if (b.terms !== TERMS.version) throw new CertificationError('conflict', '始める前に、返金の条件を確かめてください。');
-      const wait = who.keys?.length ? await s.desk.cooldown(who.keys, track) : null;
+      // 登録を消して入り直した人の待ち時間。今の登録で受けたことがある人は、startAttempt がいつもどおり確かめる。
+      const again = (await env.store.attempts(who.id, track)).length === 0;
+      const wait = again && who.keys?.length ? await s.desk.cooldown(who.keys, track) : null;
       if (wait !== null && env.now() < wait) throw new CertificationError('too_soon', 'もう一度受けられる時刻が、まだ来ていません。');
     }
     const a = await startAttempt(env, who.id, track);
+    if (!open) {
+      // 登録の消し方によらず待ち時間を引き継げるように、始めたときに照合用の値だけを置く。時間が過ぎたものは、ここで消す。
+      await s.desk.clearCooldowns(env.now());
+      const hours = (await env.store.policy(track, a.policyVersion))?.retakeAfterHours ?? 0;
+      if (hours) for (const k of who.keys ?? []) await s.desk.setCooldown(k, track, a.startedAt + hours * 3_600_000);
+    }
     return { attempt: a.id, total: a.items.length, endsAt: a.endsAt, now: env.now(), answered: a.items.flatMap((x, i) => (x.picked === null ? [] : [i])) };
   },
   question: (env, b, who) => readQuestion(env, id(b.attempt), who.id, int(b.index)),
@@ -280,23 +288,6 @@ async function recover(d: Deps, b: Record<string, unknown>) {
   // 番号が無いのか、コードが違うのか、待ち時間なのかは区別して教えない。
   if (!done) throw new CertificationError('not_found', '番号か再発行コードが違います。続けて間違えると、1日待っていただきます。');
   return done;
-}
-
-/**
- * YOGA AI の登録を消す直前に呼ぶ。24時間の待ち時間だけを、照合用の値で引き継ぐ。
- * 合格の記録は、人とのつながりが外れて、番号・資格・発行日・氏名（本人が消していなければ）だけが残る。
- */
-export async function beforeAccountDelete(d: Deps, who: Caller): Promise<void> {
-  await d.locked(who.id, async (s) => {
-    await s.desk.clearCooldowns(d.now());
-    const tracks = new Set((await s.orders.orders(who.id)).map((o) => o.track));
-    for (const track of tracks) {
-      const [policy, past] = [await s.store.policy(track), await s.store.attempts(who.id, track)];
-      const last = Math.max(0, ...past.filter((a) => a.voided === null).map((a) => a.startedAt));
-      const until = last + (policy?.retakeAfterHours ?? 0) * 3_600_000;
-      if (last && until > d.now()) for (const k of who.keys ?? []) await s.desk.setCooldown(k, track, until);
-    }
-  });
 }
 
 /** 署名を確かめたあとの、決済会社からの知らせ。 */

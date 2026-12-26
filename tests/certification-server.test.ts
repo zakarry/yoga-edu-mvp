@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash, createHmac } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
-import { beforeAccountDelete, handleRequest, handleWebhook, type Caller, type Deps } from '../supabase/functions/_shared/certificationApi';
+import { handleRequest, handleWebhook, type Caller, type Deps } from '../supabase/functions/_shared/certificationApi';
 import { certificationStore, deskStore, orderStore, type Query, type Row } from '../supabase/functions/_shared/certificationSql';
 import { TERMS } from '../supabase/functions/_shared/certificationTerms';
 import { isTestKey, stripeProvider, toPaymentEvent, verifySignature } from '../supabase/functions/_shared/stripe';
@@ -366,10 +366,11 @@ test('登録を消しても合格の記録は残り、番号とコードで出�
 test('登録を消して入り直しても、24時間の待ち時間は残る。終わった記録は消える', async () => {
   const x = await setup();
   const key = 'b'.repeat(64);
-  await x.buy();
-  const a = await x.ok('start', { track: 'kentei' });
-  await x.ok('submit', { attempt: a.attempt });
-  await beforeAccountDelete(x.deps, { ...me, keys: [key] });
+  const first: Caller = { ...me, keys: [key] };
+  await x.buy(first);
+  const a = await x.ok('start', { track: 'kentei' }, first);
+  await x.ok('submit', { attempt: a.attempt }, first);
+  // 登録がどの方法で消されても引き継ぐ（消す側の処理に頼らない）。
   await x.db.query('delete from auth.users where id = $1', [ME]);
   const again: Caller = { ...other, keys: [key] };
   await x.buy(again);
@@ -377,8 +378,7 @@ test('登録を消して入り直しても、24時間の待ち時間は残る。
   assert.deepEqual([soon.status, (soon.body as { code: string }).code], [409, 'too_soon']);
   x.clock.t += DAY;
   await x.ok('start', { track: 'kentei' }, again);
-  await beforeAccountDelete(x.deps, { ...staff, keys: [] });
-  assert.equal(await x.count('cert_cooldowns'), 0);
+  assert.deepEqual((await x.db.query<{ n: number }>("select count(*)::int as n from cert_cooldowns where until <= to_timestamp($1::float8 / 1000)", [x.clock.t])).rows, [{ n: 0 }]);
   await x.db.close();
 });
 
@@ -468,11 +468,20 @@ test('Stripe：試験用の鍵でしか動かず、注文ごとに同じ支払�
   await assert.rejects(odd.checkout(order, { name: 'x' } as never));
 });
 
-test('まだ配備もDBの変更もしていない。設定が無ければ動かない', () => {
+test('本番の移行には入れていない。設定の行が無ければ動かず、試験中は登録した人だけが使える', () => {
   assert.equal(readdirSync('supabase/migrations').some((f) => readFileSync(`supabase/migrations/${f}`, 'utf8').includes('cert_')), false);
   assert.doesNotMatch(readFileSync('supabase/config.toml', 'utf8'), /certification/);
-  for (const f of ['certification', 'certification-webhook']) assert.match(readFileSync(`supabase/functions/${f}/index.ts`, 'utf8'), /if \(!enabled\(\)\) return/);
-  assert.match(readFileSync('supabase/functions/_shared/certificationRuntime.ts', 'utf8'), /=== 'test'/);
+  for (const f of ['certification', 'certification-webhook']) assert.match(readFileSync(`supabase/functions/${f}/index.ts`, 'utf8'), /const env = await setup\(\);\s+if \(!env\) return/);
+  const runtime = readFileSync('supabase/functions/_shared/certificationRuntime.ts', 'utf8');
+  assert.match(runtime, /mode === 'test' \? .* : null/);
+  const entry = readFileSync('supabase/functions/certification/index.ts', 'utf8');
+  assert.ok(entry.indexOf('await tester(who.id)') > 0 && entry.indexOf('await tester(who.id)') < entry.indexOf('handleRequest(runtime'));
+});
+
+test('元に戻すSQLは、cert_ で始まるものだけを消す', () => {
+  const sql = readFileSync('docs/drafts/certification-rollback.sql', 'utf8').replace(/--.*$/gm, '');
+  for (const line of sql.split('\n').filter((l) => /\b(drop|delete)\b/.test(l))) assert.match(line, /cert_|r\.tablename/, line);
+  assert.match(sql, /tablename like 'cert\\_%'/);
 });
 
 test('JSONの値は、文字のまま渡してDBの側で直す（二重に変換されるのを防ぐ）', () => {
