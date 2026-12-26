@@ -39,6 +39,8 @@ import {
   type GaEventName,
 } from './analyticsEvents';
 
+import { SIGN_UP_MARK_KEY, freshSignUp, type SignUpUser } from './signUpEvent';
+
 export { GA_EVENTS, DB_METRICS, sanitizeParams, safePageLocation, safeReferrer } from './analyticsEvents';
 export type { GaEventName } from './analyticsEvents';
 
@@ -56,6 +58,15 @@ function canSend(): boolean {
   return isAnalyticsConfigured && isAnalyticsAllowed();
 }
 
+/**
+ * 本番のアドレスか。それ以外（プレビュー・手元）からの送信には必ず debug_mode を付ける。
+ * GA4の「デベロッパー トラフィック」のフィルタを有効にすると、試験の分が集計から外れる。
+ * debug_mode は false を渡しても有効になるので、本番では項目そのものを付けない。
+ */
+export function isProductionHost(host: string): boolean {
+  return host === 'yogai.net' || host === 'www.yogai.net';
+}
+
 /** 互換のための別名。 */
 export const isAnalyticsEnabled = isAnalyticsConfigured;
 
@@ -69,6 +80,7 @@ declare global {
 }
 
 let started = false;
+let signUpMark: string | null = null;
 /** いま開いている画面。あとから「協力する」を選んだときに、この画面から数え始める。 */
 let current: { key: string; title: string; sent: boolean } | null = null;
 
@@ -111,6 +123,14 @@ export function initAnalytics(): void {
     if (!allowed) clearGaCookies();
   });
 
+  // 広告用の保存と利用は、Googleの「同意モード」でも明示して断る（Google広告とは連携しない）。
+  // ここへ来るのは「協力する」を選んだ人だけなので、解析用だけを許可する。
+  gtag('consent', 'default', {
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    analytics_storage: 'granted',
+  });
   gtag('js', new Date());
   gtag('config', MEASUREMENT_ID, {
     // 画面の切り替えは trackPageView で自分で送る。二重に数えないため。
@@ -125,6 +145,7 @@ export function initAnalytics(): void {
     // 広告用の追跡機能は既定で切る。入れるなら別途判断する。
     allow_google_signals: false,
     allow_ad_personalization_signals: false,
+    ...(isProductionHost(window.location.hostname) ? {} : { debug_mode: true }),
     // gtag が自動で付ける URL・題名・参照元を、こちらで安全な形に差し替える。
     // 差し替えないと、そのときのURLがまるごと送られる。
     ...safeContext(),
@@ -188,14 +209,27 @@ export function onAnalyticsChoice(listener: () => void): () => void {
   return () => { choiceListeners.delete(listener); };
 }
 
-/** 出来事を1つ送る。params は PARAM_RULES に合うものだけが通る。 */
-export function trackEvent(name: GaEventName, params?: Record<string, unknown>): void {
-  if (!canSend() || !window.gtag) return;
+/** 出来事を1つ送る。params は PARAM_RULES に合うものだけが通る。送ったら true。 */
+export function trackEvent(name: GaEventName, params?: Record<string, unknown>): boolean {
+  if (!canSend() || !window.gtag) return false;
   window.gtag('event', name, sanitizeParams(params));
+  return true;
+}
+
+/** 会員登録が成り立ったことを1回だけ送る。判定は signUpEvent.ts。 */
+export function trackSignUp(user: SignUpUser | null | undefined): void {
+  let last: string | null = null;
+  try { last = window.localStorage.getItem(SIGN_UP_MARK_KEY); } catch { /* 読めなければ、この画面の中だけで見る */ }
+  const found = freshSignUp(user, Date.now(), last ?? signUpMark);
+  if (!found || found.mark === signUpMark) return;
+  if (!trackEvent(GA_EVENTS.signUp, { method: found.method })) return;
+  signUpMark = found.mark;
+  try { window.localStorage.setItem(SIGN_UP_MARK_KEY, found.mark); } catch { /* 残せなくても二重に送らない */ }
 }
 
 /** 試験用。モジュールの読み込み状態を戻す。 */
 export function __resetAnalyticsForTest(): void {
   started = false;
+  signUpMark = null;
   current = null;
 }

@@ -93,7 +93,7 @@ test('測定IDが無ければ、スクリプトを読み込まない作りにな
   // 送信側は canSend() を通す。canSend は測定IDの有無と利用者のON/OFFの両方を見る。
   assert.match(src, /function canSend\(\): boolean \{[\s\S]{0,160}isAnalyticsConfigured[\s\S]{0,60}isAnalyticsAllowed\(\)/);
   assert.match(src, /function sendCurrentPage[\s\S]{0,120}!canSend\(\) \|\| !window\.gtag\) return;/);
-  assert.match(src, /export function trackEvent[\s\S]{0,200}if \(!canSend\(\) \|\| !window\.gtag\) return;/);
+  assert.match(src, /export function trackEvent[\s\S]{0,200}if \(!canSend\(\) \|\| !window\.gtag\) return false;/);
 });
 
 test('画面表示の二重計測を止めている', () => {
@@ -223,4 +223,30 @@ test('拡張計測機能の注意が、コードに書かれている', () => {
   // 管理画面側の設定が要ることを、コードを読む人に伝える。
   assert.match(src, /拡張計測機能/);
   assert.match(src, /ブラウザの履歴イベントに基づくページの変更/);
+});
+
+test('会員登録は、できたばかりの会員を1回だけ数える。登録済みの人のログインは数えない', async () => {
+  const { freshSignUp } = await import('../src/lib/signUpEvent.ts');
+  const now = Date.parse('2026-12-26T00:05:00Z');
+  const at = '2026-12-26T00:00:00Z';
+  const line = { created_at: at, email_confirmed_at: at, app_metadata: { provider: 'email' }, user_metadata: { provider: 'line' } };
+  const first = freshSignUp(line, now, null);
+  assert.equal(first?.method, 'line');
+  assert.equal(freshSignUp(line, now, first!.mark), null); // 再読み込み・別の画面
+  assert.equal(freshSignUp({ created_at: at, app_metadata: { provider: 'google' } }, now, null)?.method, 'google');
+  assert.equal(freshSignUp({ created_at: at, app_metadata: { provider: 'email' } }, now, null)?.method, 'email');
+  assert.equal(freshSignUp({ created_at: '2026-10-01T00:00:00Z', email_confirmed_at: '2026-10-01T00:00:00Z' }, now, null), null); // 既存会員
+  assert.equal(freshSignUp({ created_at: '2026-12-20T00:00:00Z', email_confirmed_at: at }, now, null)?.method, 'email'); // 後から確認が済んだ
+  assert.equal(freshSignUp(null, now, null), null);
+});
+
+test('登録ボタンを押しただけの場所では、登録を数えない', () => {
+  const panel = readFileSync(new URL('../src/components/AuthPanel.tsx', import.meta.url), 'utf8');
+  assert.ok(!/trackEvent|trackSignUp\(/.test(panel));
+});
+
+test('本番のアドレス以外からの送信には、必ず試験の印を付ける', () => {
+  assert.match(src, /isProductionHost\(window\.location\.hostname\) \? \{\} : \{ debug_mode: true \}/);
+  assert.ok(!/debug_mode: false/.test(src));
+  assert.match(src, /host === 'yogai\.net' \|\| host === 'www\.yogai\.net'/);
 });

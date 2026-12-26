@@ -79,7 +79,7 @@ const SuryaNamaskarExperience = lazy(() => import('./components/SuryaNamaskarExp
 import { getActiveSequences, getSequenceEntry } from './lib/sequenceCatalog';
 import { saveDiagnosis, getDiagnosisHistory, type DiagnosisRecord } from './services/diagnosisService';
 import { type ListingContactInput, submitListing } from './services/directoryService';
-import { GA_EVENTS, initAnalytics, trackEvent, trackPageView } from './lib/analytics';
+import { GA_EVENTS, initAnalytics, trackEvent, trackPageView, trackSignUp } from './lib/analytics';
 import { AnalyticsSettings } from './components/AnalyticsSettings';
 import { AnalyticsConsentBar } from './components/AnalyticsConsentBar';
 import { toStorableDiagnosisInput } from './lib/healthData';
@@ -1774,17 +1774,21 @@ export default function App() {
 
   // 掲載の登録。保存と同時に公開される（DBの番人が登録時に公開にする）。
   const [listingSubmit, setListingSubmit] = useState<{ state: 'idle' | 'saving' | 'done' | 'error'; message: string }>({ state: 'idle', message: '' });
+  const listingSaving = useRef(false);
   const submitListingFromForm = async (item: SearchItem, contact?: ListingContactInput, formValues?: Record<string, string | string[]>) => {
     if (!auth.user) {
       setListingSubmit({ state: 'error', message: '掲載の登録にはログインが必要です。ログインしてから、もう一度お試しください。' });
       return;
     }
-    setListingSubmit({ state: 'saving', message: '' });
     if (contact && !contact.contactEmail.trim()) {
       setListingSubmit({ state: 'error', message: '掲載の確認にメールが必要です。メール欄を入力してください。公開はされません。' });
       return;
     }
-    const result = await submitListing(item, auth.user.id, contact, formValues);
+    // 続けて押されても、保存は1回だけ（同じ掲載が2件できるのを防ぐ）。
+    if (listingSaving.current) return;
+    listingSaving.current = true;
+    setListingSubmit({ state: 'saving', message: '' });
+    const result = await submitListing(item, auth.user.id, contact, formValues).finally(() => { listingSaving.current = false; });
     if (result.error) {
       setListingSubmit({ state: 'error', message: `保存できませんでした：${result.error}` });
       return;
@@ -1842,6 +1846,9 @@ export default function App() {
     initAnalytics();
     trackPageView(key ?? 'home', meta.title);
   }, [page, todaySeated, liffState.initialized]);
+
+  // 会員登録の完了。ログインが成り立った後に、できたばかりの会員なら1回だけ数える（メール・LINE・Google共通）。
+  useEffect(() => { trackSignUp(auth.user); }, [auth.user, page]);
 
   useEffect(() => { if (page !== 'today-practice') setTodaySeated(false); }, [page]);
 
