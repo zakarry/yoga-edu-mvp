@@ -208,3 +208,8 @@
   .tb-sources li:not(:last-child)::after { content:' ／ '; }
   .tb-sources a { text-decoration:none; }
 }
+
+.tb-legacy { margin:16px 0; padding:4px 16px; border:1px solid #c9d6e6; border-radius:12px; background:#fff; }
+.tb-legacy summary { min-height:44px; display:flex; align-items:center; font-weight:700; cursor:pointer; }
+.tb-legacy ul { margin:0; padding:0; list-style:none; } .tb-legacy li { padding:10px 0; border-top:1px solid #e3eaf3; } .tb-legacy li > * { display:block; }
+@media print { .tb-legacy { display:none; } }

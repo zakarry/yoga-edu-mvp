@@ -151,3 +151,13 @@ test('追加のページは、承認ずみと番号が重ならず、承認前�
 test('薬・病名・息止めについて、危ない言い方をしていない', () => {
   for (const w of ['薬をやめてよい', '必ず治', '治ります', '血圧が下が', '長く止めるほど上達', '袋を口に当てます']) assert.ok(!added.includes(w), w);
 });
+
+test('以前の図版との食い違い：21件すべてに、直した説明と行き先がある。行き先は今の教科書のページ', () => {
+  const legacy = JSON.parse(readFileSync('src/textbook/legacy.json', 'utf8')) as { old: string; page: string; way: string; was: string; now: string }[];
+  assert.equal(legacy.length, 21);
+  assert.equal(new Set(legacy.map((x) => x.old)).size, 21);
+  for (const x of legacy) {
+    assert.ok(PAGES.some((p) => p.id === x.page), x.old);
+    assert.ok(['replace', 'exclude', 'remove'].includes(x.way) && x.was && x.now, x.old);
+  }
+});
