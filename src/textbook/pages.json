@@ -1,0 +1,3201 @@
+{
+ "schema": 1,
+ "book": {
+  "ja": "呼吸の科学",
+  "en": "Science of Breathing"
+ },
+ "sources": {
+  "S1": {
+   "title": "NHLBI What Breathing Does for the Body",
+   "url": "https://www.nhlbi.nih.gov/health/lungs/breathing-benefits"
+  },
+  "S2": {
+   "title": "NHLBI How Your Body Controls Breathing",
+   "url": "https://www.nhlbi.nih.gov/health/lungs/body-controls-breathing"
+  },
+  "S4": {
+   "title": "NIGMS ATP's Amazing Power",
+   "url": "https://www.nigms.nih.gov/biobeat/2022/11/science-snippet-atps-amazing-power"
+  },
+  "S8": {
+   "title": "OpenStax Anatomy and Physiology 22.5 Transport of Gases",
+   "url": "https://openstax.org/books/anatomy-and-physiology/pages/22-5-transport-of-gases"
+  },
+  "S10": {
+   "title": "NHLBI Sleep Phases and Stages",
+   "url": "https://www.nhlbi.nih.gov/health/sleep/stages-of-sleep"
+  },
+  "S11": {
+   "title": "NHLBI Sleep Apnea Symptoms",
+   "url": "https://www.nhlbi.nih.gov/health/sleep-apnea/symptoms"
+  },
+  "S12": {
+   "title": "CDC About Sleep",
+   "url": "https://www.cdc.gov/sleep/about/index.html"
+  },
+  "FDA": {
+   "title": "FDA Pulse Oximeter Basics",
+   "url": "https://www.fda.gov/consumers/consumer-updates/pulse-oximeter-basics"
+  },
+  "CYP": {
+   "title": "Common Yoga Protocol（インドAYUSH省・MDNIY、2026年5月版）",
+   "url": "https://yoga.ayush.gov.in/uploads/assets/cyp/CYP_Book_English_2026.pdf"
+  },
+  "TX": {
+   "title": "教材の記述と方針（伝統的な説明を含む）",
+   "url": null
+  },
+  "S5": {
+   "title": "NHGRI Mitochondria",
+   "url": "https://www.genome.gov/genetics-glossary/Mitochondria"
+  },
+  "S13": {
+   "title": "NCCIH Yoga: Effectiveness and Safety",
+   "url": "https://www.nccih.nih.gov/health/yoga-effectiveness-and-safety"
+  },
+  "S14": {
+   "title": "NCCIH 5 Things To Know About Relaxation Techniques for Stress",
+   "url": "https://www.nccih.nih.gov/health/tips/things-to-know-about-relaxation-techniques-for-stress"
+  },
+  "HYP": {
+   "title": "『ハタ・ヨーガ・プラディーピカー』第1章、第2章第1節（Pancham Sinh 英訳、1914年）",
+   "url": "https://sacred-texts.com/hin/hyp/hyp04.htm"
+  },
+  "OS22": {
+   "title": "OpenStax Anatomy and Physiology 22.3 The Process of Breathing",
+   "url": "https://openstax.org/books/anatomy-and-physiology/pages/22-3-the-process-of-breathing"
+  },
+  "HEART": {
+   "title": "NHLBI How Blood Flows through the Heart",
+   "url": "https://www.nhlbi.nih.gov/health/heart/blood-flow"
+  },
+  "NOSE": {
+   "title": "Cleveland Clinic Nose",
+   "url": "https://my.clevelandclinic.org/health/body/21778-nose"
+  },
+  "GLY": {
+   "title": "OpenStax Biology 2e 7.2 Glycolysis",
+   "url": "https://openstax.org/books/biology-2e/pages/7-2-glycolysis"
+  },
+  "MUSCLE": {
+   "title": "OpenStax Anatomy and Physiology 10.3 Muscle Fiber Contraction and Relaxation",
+   "url": "https://openstax.org/books/anatomy-and-physiology/pages/10-3-muscle-fiber-contraction-and-relaxation"
+  },
+  "AMY": {
+   "title": "Cleveland Clinic Amygdala",
+   "url": "https://my.clevelandclinic.org/health/body/24894-amygdala"
+  },
+  "FRONT": {
+   "title": "Cleveland Clinic Frontal Lobe",
+   "url": "https://my.clevelandclinic.org/health/body/24501-frontal-lobe"
+  },
+  "BOX": {
+   "title": "Cleveland Clinic How Box Breathing Can Help You Destress",
+   "url": "https://health.clevelandclinic.org/box-breathing-benefits"
+  },
+  "FDMA": {
+   "title": "総務省消防庁 ためらわず救急車を呼んでほしい症状",
+   "url": "https://www.fdma.go.jp/publication/portal/items/portal009_seijim.pdf"
+  },
+  "NHS": {
+   "title": "NHS Blue skin or lips (cyanosis)",
+   "url": "https://www.nhs.uk/symptoms/blue-skin-or-lips-cyanosis/"
+  }
+ },
+ "safety": {
+  "stop": {
+   "ja": [
+    "苦しさ",
+    "めまい",
+    "手足や口のしびれ",
+    "胸の痛み",
+    "強い動悸",
+    "不安が増す"
+   ],
+   "en": [
+    "Breathlessness",
+    "Dizziness",
+    "Tingling in the hands, feet or mouth",
+    "Chest pain",
+    "Pounding heartbeat",
+    "Rising anxiety"
+   ]
+  },
+  "then": {
+   "ja": "無理に深く吸わず、ふだんの呼吸に戻します。症状が続くときは医療機関に相談します。",
+   "en": "Do not force a deep breath. Return to your usual breathing. If symptoms go on, talk to a doctor."
+  },
+  "ask": {
+   "ja": "妊娠中の方と、持病や痛みがある方、心臓に不安がある方は、始める前に医師に相談してください。姿勢や手順は指導者に聞きましょう。月経中は体調に合わせ、無理をしません。",
+   "en": "If you are pregnant, or have a chronic condition, pain or heart concerns, ask a doctor before you start. Ask a teacher about posture and method. During your period, go by how you feel and do not push yourself."
+  },
+  "emergency": {
+   "ja": [
+    "急な息切れ、呼吸困難",
+    "突然の激しい胸の痛み",
+    "胸の中央を締めつけられる、または圧迫されるような痛みが続く",
+    "呼びかけても返事がない、返事がおかしい、ぐったりしている",
+    "唇が青い、顔色が明らかに悪い",
+    "突然のしびれ、片方の手足に急に力が入らない"
+   ],
+   "en": [
+    "Sudden breathlessness or trouble breathing",
+    "Sudden severe chest pain",
+    "Tight, squeezing or pressing pain in the middle of the chest that goes on",
+    "No response when called, confused answers, or going limp",
+    "Blue lips or a clearly bad colour in the face",
+    "Sudden numbness, or sudden weakness in one arm or leg"
+   ]
+  },
+  "call": {
+   "ja": "次のときは、練習や測り直しをせず、すぐ119番へ",
+   "en": "Call an ambulance at once (119 in Japan). Do not practise or measure again"
+  },
+  "unsure": {
+   "ja": "救急車を呼ぶか迷うときは、#7119に相談できる地域があります。",
+   "en": "In some areas of Japan you can call #7119 if you are unsure."
+  },
+  "short": {
+   "ja": "急な息切れや呼吸困難、突然の激しい胸の痛み、呼びかけても返事がないときは、すぐ119番へ。",
+   "en": "For sudden breathlessness, sudden severe chest pain or no response, call an ambulance at once (119 in Japan)."
+  },
+  "sources": [
+   "FDMA",
+   "NHS"
+  ]
+ },
+ "pages": [
+  {
+   "id": "1-6",
+   "assetId": "BM-CH01-A006",
+   "theme": "sky",
+   "chapter": {
+    "ja": "第1章 なぜ人は呼吸するのか",
+    "en": "Chapter 1: Why We Breathe"
+   },
+   "title": {
+    "ja": "いまの呼吸を観察しよう",
+    "en": "Notice how you breathe now"
+   },
+   "lead": {
+    "ja": "よい・悪いを決めるページではありません。今日の自分の呼吸に気づき、書きとめます。",
+    "en": "This page does not grade you. Notice your breathing today and write it down."
+   },
+   "fixed": [
+    "I006",
+    "I068"
+   ],
+   "blocks": [
+    {
+     "id": "count",
+     "type": "observe",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "1分間、数えてみる",
+      "en": "Count for one minute"
+     },
+     "text": {
+      "ja": "楽にして、ふだんの呼吸を数えます。吸って、吐いて、次に吸い始めるまでが1回です。",
+      "en": "Relax and count your usual breathing. One breath is in, out, and up to the start of the next in-breath."
+     }
+    },
+    {
+     "id": "number",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "S2",
+      "TX"
+     ],
+     "heading": {
+      "ja": "回数の見方",
+      "en": "What the number tells you"
+     },
+     "text": {
+      "ja": "呼吸の回数は、体調や、動いたあとかどうかで変わります。回数だけで、健康かどうかは決められません。じっとしていても急に息苦しくなったときは、数え直さずに、すぐ119番へ連絡してください。気になる変化が続くときは医療機関に相談します。",
+      "en": "Your breathing rate changes with your health and with activity. The number alone does not show whether you are well. If you suddenly become breathless at rest, do not count again. Call an ambulance at once (119 in Japan). If a change goes on, see a doctor."
+     }
+    },
+    {
+     "id": "touch",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "手で触れて感じる",
+      "en": "Feel it with your hands"
+     },
+     "text": {
+      "ja": "両手を肋骨の横に当てます。次に、胸とお腹に手を置きます。どこが動くかを感じるだけで、広げようと頑張りません。",
+      "en": "Place your hands on the sides of your ribs. Then rest them on your chest and belly. Just feel what moves. Do not try to push it wider."
+     },
+     "media": "chest-hands",
+     "alt": {
+      "ja": "脚を組んで座り、両手を肋骨の横に当てている人",
+      "en": "A person sitting cross-legged with both hands on the sides of the ribs"
+     }
+    },
+    {
+     "id": "nose",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "鼻と口",
+      "en": "Nose and mouth"
+     },
+     "text": {
+      "ja": "いま、空気は鼻と口のどちらを通っていますか。両方のこともあります。鼻づまりが続くときは、無理に鼻で呼吸せず、医療機関に相談します。",
+      "en": "Is the air passing through your nose or your mouth? It may be both. If your nose stays blocked, do not force nose breathing. See a doctor."
+     }
+    },
+    {
+     "id": "guide",
+     "type": "note",
+     "levels": [
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "説明できるようになろう：観察を手伝うとき",
+      "en": "Be able to explain: helping someone observe"
+     },
+     "text": {
+      "ja": "「肩呼吸タイプ」「理想の呼吸」のように、人を分けたり、点をつけたりしません。同じ人でも、姿勢や気分で呼吸は変わります。数字ではなく、本人が気づいたことを聞きます。",
+      "en": "Do not sort people into types or give scores. The same person breathes differently with posture and mood. Ask what they noticed, not just the number."
+     }
+    },
+    {
+     "id": "flow",
+     "type": "flow",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "からだで確かめる",
+      "en": "Feel it in your body"
+     },
+     "steps": [
+      {
+       "kind": "asana",
+       "text": {
+        "ja": "椅子なら足の裏が、あぐらならお尻が、床や座面に触れているのを感じる。肩を一度すくめて下ろす。肩や首が痛むときは、すくめない。",
+        "en": "Feel your soles on the floor if you are on a chair, or your seat if you are cross-legged. Raise your shoulders once and let them drop. Skip this if your neck or shoulders hurt."
+       }
+      },
+      {
+       "kind": "breath",
+       "text": {
+        "ja": "楽な呼吸を5回。息は止めない。",
+        "en": "Take five easy breaths. Do not hold your breath."
+       }
+      },
+      {
+       "kind": "meditation",
+       "text": {
+        "ja": "目を閉じ、呼吸を変えようとせずに1分ほど見守る。",
+        "en": "Close your eyes and watch your breathing for about a minute without changing it."
+       }
+      }
+     ]
+    },
+    {
+     "id": "check",
+     "type": "check",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "question": {
+      "ja": "呼吸を数えるとき、「1回」はどこからどこまでですか。",
+      "en": "When you count breaths, what makes one breath?"
+     },
+     "options": [
+      {
+       "text": {
+        "ja": "吸い始めてから、吸い終わるまで",
+        "en": "From the start to the end of the in-breath"
+       },
+       "why": {
+        "ja": "吐く息も入れて1回です。",
+        "en": "The out-breath counts too."
+       }
+      },
+      {
+       "text": {
+        "ja": "吸って、吐いて、次に吸い始めるまで",
+        "en": "In, out, and up to the next in-breath"
+       },
+       "why": {
+        "ja": "この数え方にそろえると、前の記録と比べられます。",
+        "en": "Counting the same way lets you compare notes."
+       },
+       "correct": true
+      },
+      {
+       "text": {
+        "ja": "吸うと1回、吐くともう1回",
+        "en": "In is one, out is another"
+       },
+       "why": {
+        "ja": "これだと、回数が2倍になります。",
+        "en": "That would double the number."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3-9",
+   "assetId": "BM-CH03-A010",
+   "theme": "leaf",
+   "chapter": {
+    "ja": "第3章 肺はどうやって動いているのか",
+    "en": "Chapter 3: How the Lungs Move"
+   },
+   "title": {
+    "ja": "呼吸の動きに気づく、3つの練習",
+    "en": "Three ways to feel your breath move"
+   },
+   "lead": {
+    "ja": "人を型に分けるためのページではありません。同じ人でも、姿勢や気分で動く場所は変わります。やりやすいものを1つ選びましょう。",
+    "en": "This page does not sort people into types. What moves changes with posture and mood. Choose the one that feels easy."
+   },
+   "fixed": [
+    "I017",
+    "I025",
+    "I055",
+    "I060"
+   ],
+   "blocks": [
+    {
+     "id": "flow",
+     "type": "flow",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "始める前と後",
+      "en": "Before and after"
+     },
+     "steps": [
+      {
+       "kind": "asana",
+       "text": {
+        "ja": "足の指を広げ、足の裏で床を押してから、楽に座る。",
+        "en": "Spread your toes, press the floor with your soles, then sit comfortably."
+       }
+      },
+      {
+       "kind": "breath",
+       "text": {
+        "ja": "下の3つから1つを選ぶ。",
+        "en": "Choose one of the three below."
+       }
+      },
+      {
+       "kind": "meditation",
+       "text": {
+        "ja": "手を下ろして、1分ほど静かに座る。",
+        "en": "Lower your hands and sit quietly for about a minute."
+       }
+      }
+     ]
+    },
+    {
+     "id": "shoulders",
+     "type": "practice",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "catalogId": "",
+     "visual": "wave",
+     "heading": {
+      "ja": "肩をゆるめる",
+      "en": "Let the shoulders go"
+     },
+     "text": {
+      "ja": "肩に力を入れてから抜き、違いを感じます。",
+      "en": "Tense your shoulders, let go, and feel the difference."
+     },
+     "dose": {
+      "ja": "肩を1回上げて下ろし、楽な呼吸を3回ほど",
+      "en": "Raise and drop your shoulders once, then take about 3 easy breaths"
+     },
+     "steps": [
+      {
+       "dir": "ready",
+       "text": {
+        "ja": "楽に座り、肩をすくめる",
+        "en": "Sit comfortably and raise your shoulders"
+       }
+      },
+      {
+       "dir": "ready",
+       "text": {
+        "ja": "ふっと力を抜いて、肩を下ろす",
+        "en": "Let go and drop them"
+       }
+      },
+      {
+       "dir": "in",
+       "text": {
+        "ja": "鼻から楽に吸う",
+        "en": "Breathe in easily through the nose"
+       }
+      },
+      {
+       "dir": "out",
+       "text": {
+        "ja": "楽に、ゆっくり吐く",
+        "en": "Breathe out slowly and easily"
+       }
+      }
+     ],
+     "avoid": {
+      "ja": "肩や首に痛みがあるとき。",
+      "en": "When your shoulders or neck hurt."
+     },
+     "media": "shoulders-up",
+     "alt": {
+      "ja": "肩をすくめて座る人",
+      "en": "A person raising the shoulders"
+     }
+    },
+    {
+     "id": "ribs",
+     "type": "practice",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "catalogId": "",
+     "visual": "wave",
+     "heading": {
+      "ja": "肋骨の動きを感じる",
+      "en": "Feel your ribs"
+     },
+     "text": {
+      "ja": "手のひらで、肋骨が横に動くのを感じます。",
+      "en": "Use your palms to feel your ribs move sideways."
+     },
+     "dose": {
+      "ja": "5回ほど",
+      "en": "About 5 times"
+     },
+     "steps": [
+      {
+       "dir": "ready",
+       "text": {
+        "ja": "両手を肋骨の横に当てる",
+        "en": "Place your hands on the sides of your ribs"
+       }
+      },
+      {
+       "dir": "in",
+       "text": {
+        "ja": "鼻から楽に吸い、手が動くのを感じる",
+        "en": "Breathe in easily and feel your hands move"
+       }
+      },
+      {
+       "dir": "out",
+       "text": {
+        "ja": "楽に吐き、手が戻るのを感じる",
+        "en": "Breathe out easily and feel them return"
+       }
+      }
+     ],
+     "avoid": {
+      "ja": "苦しいとき、鼻づまりが強いとき。",
+      "en": "When you are short of breath or your nose is badly blocked."
+     },
+     "media": "ribs-hands",
+     "alt": {
+      "ja": "両手を肋骨の横に当てた人",
+      "en": "A person with hands on the sides of the ribs"
+     }
+    },
+    {
+     "id": "belly",
+     "type": "practice",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "catalogId": "",
+     "visual": "wave",
+     "heading": {
+      "ja": "お腹と肋骨を一緒に感じる",
+      "en": "Feel your belly and ribs together"
+     },
+     "text": {
+      "ja": "どちらが大きく動いてもかまいません。",
+      "en": "Either one may move more. Both are fine."
+     },
+     "dose": {
+      "ja": "5回ほど",
+      "en": "About 5 times"
+     },
+     "steps": [
+      {
+       "dir": "ready",
+       "text": {
+        "ja": "片手をお腹、片手を肋骨に当てる",
+        "en": "Put one hand on your belly and one on your ribs"
+       }
+      },
+      {
+       "dir": "in",
+       "text": {
+        "ja": "楽に吸い、両方の手の動きを感じる",
+        "en": "Breathe in easily and feel both hands"
+       }
+      },
+      {
+       "dir": "out",
+       "text": {
+        "ja": "楽に吐き、両方が戻るのを感じる",
+        "en": "Breathe out easily and feel both return"
+       }
+      }
+     ],
+     "avoid": {
+      "ja": "苦しいとき、鼻づまりが強いとき。",
+      "en": "When you are short of breath or your nose is badly blocked."
+     },
+     "media": "belly-ribs",
+     "alt": {
+      "ja": "片手をお腹、片手を肋骨に当てた人",
+      "en": "A person with one hand on the belly and one on the ribs"
+     }
+    },
+    {
+     "id": "rules",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "練習のきまり",
+      "en": "Simple rules"
+     },
+     "text": {
+      "ja": "息は止めません。秒数にもこだわりません。食後すぐは避けます。",
+      "en": "Do not hold your breath. Do not worry about seconds. Avoid practising right after a meal."
+     }
+    },
+    {
+     "id": "teach",
+     "type": "note",
+     "levels": [
+      2
+     ],
+     "sources": [
+      "OS22"
+     ],
+     "heading": {
+      "ja": "説明できるようになろう：横隔膜と肋骨",
+      "en": "Be able to explain: diaphragm and ribs"
+     },
+     "text": {
+      "ja": "楽に吸うときは、横隔膜が縮んで下がり、肋骨の間の筋肉も働いて、胸の空間が広がります。お腹の中の臓器も動くため、お腹が前に出ることがあります。空気が入るのは肺です。楽に吐くときは、これらの筋肉がゆるんで戻ります。",
+      "en": "In easy breathing in, the diaphragm contracts and moves down, muscles between the ribs help, and the chest gets wider. The organs in the belly move too, so the belly may come forward. The air goes into the lungs. In easy breathing out, these muscles relax."
+     }
+    },
+    {
+     "id": "check",
+     "type": "check",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "question": {
+      "ja": "痛みも息苦しさもなく、いつもと違う場所が動きました。どう考えるとよいですか。",
+      "en": "Nothing hurts and you are not breathless, but a different place moves today. How should you take it?"
+     },
+     "options": [
+      {
+       "text": {
+        "ja": "まちがった呼吸なので、すぐ直す",
+        "en": "It is wrong breathing and must be fixed"
+       },
+       "why": {
+        "ja": "1回の違いで、まちがいとは決めません。",
+        "en": "One difference does not make it wrong."
+       }
+      },
+      {
+       "text": {
+        "ja": "動きが大きくなるまで、強く吸う",
+        "en": "Breathe harder until it moves more"
+       },
+       "why": {
+        "ja": "強く吸う練習ではありません。",
+        "en": "This is not about breathing hard."
+       }
+      },
+      {
+       "text": {
+        "ja": "姿勢や気分でも変わるので、気づくだけでよい",
+        "en": "It changes with posture and mood, so just notice it"
+       },
+       "why": {
+        "ja": "観察が目的です。直そうとしなくてかまいません。",
+        "en": "The aim is to notice, not to correct."
+       },
+       "correct": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "4-1",
+   "assetId": "BM-CH04-A001",
+   "theme": "sky",
+   "chapter": {
+    "ja": "第4章 酸素の旅",
+    "en": "Chapter 4: The Journey of Oxygen"
+   },
+   "title": {
+    "ja": "吸った酸素は、どこへ行く？",
+    "en": "Where does the oxygen go?"
+   },
+   "lead": {
+    "ja": "肺で血液に移った酸素は、心臓のポンプで全身へ運ばれ、細胞で使われます。",
+    "en": "Oxygen passes into the blood in your lungs, is pumped around the body by the heart, and is used in your cells."
+   },
+   "fixed": [
+    "I035",
+    "I054",
+    "I066",
+    "I069",
+    "I036"
+   ],
+   "blocks": [
+    {
+     "id": "route",
+     "type": "route",
+     "levels": [
+      1,
+      2
+     ],
+     "media": "o2-body",
+     "sources": [
+      "S1",
+      "NOSE",
+      "S8",
+      "HEART",
+      "S4"
+     ],
+     "heading": {
+      "ja": "酸素の通り道",
+      "en": "The route of oxygen"
+     },
+     "hint": {
+      "ja": "番号を押すと、説明が変わります。",
+      "en": "Tap a number to read about each stop."
+     },
+     "alt": {
+      "ja": "鼻から肺、心臓、血管を通って、酸素が全身へ運ばれる道すじの図",
+      "en": "Diagram of oxygen travelling from the nose through the lungs, heart and blood vessels"
+     },
+     "stops": [
+      {
+       "x": 33,
+       "y": 8,
+       "name": {
+        "ja": "鼻と口",
+        "en": "Nose and mouth"
+       },
+       "text": {
+        "ja": "鼻や口から入った空気は、気管と気管支を通って肺へ向かいます。鼻を通るときは、温められ、湿り気を帯びます。",
+        "en": "Air enters through the nose or mouth and goes down the windpipe and bronchi to the lungs. The nose warms and moistens it."
+       }
+      },
+      {
+       "x": 36,
+       "y": 25,
+       "name": {
+        "ja": "肺胞",
+        "en": "Alveoli"
+       },
+       "text": {
+        "ja": "肺のいちばん奥にある、小さな袋です。酸素は、うすい壁を通って血液に移ります。",
+        "en": "Tiny air sacs deep in the lungs. Oxygen crosses their thin walls into the blood."
+       }
+      },
+      {
+       "x": 82,
+       "y": 11,
+       "name": {
+        "ja": "赤血球",
+        "en": "Red blood cells"
+       },
+       "text": {
+        "ja": "酸素は、血管の中を流れる赤血球に入ります。中のヘモグロビンが酸素と結びついて運びます。",
+        "en": "Oxygen enters the red blood cells flowing in the blood vessels. Haemoglobin inside them binds and carries it."
+       },
+       "to": [
+        59.7,
+        24.6
+       ]
+      },
+      {
+       "x": 56,
+       "y": 29,
+       "name": {
+        "ja": "心臓",
+        "en": "Heart"
+       },
+       "text": {
+        "ja": "肺から戻った血液を、心臓の左側が、ポンプのように全身へ送り出します。",
+        "en": "The left side of the heart pumps the blood that returns from the lungs out to the body."
+       }
+      },
+      {
+       "x": 39,
+       "y": 56,
+       "name": {
+        "ja": "血管",
+        "en": "Blood vessels"
+       },
+       "text": {
+        "ja": "太い動脈から枝分かれし、細い毛細血管になって、細胞の近くまで届きます。",
+        "en": "Large arteries branch into fine capillaries that reach close to the cells."
+       }
+      },
+      {
+       "x": 41,
+       "y": 95,
+       "name": {
+        "ja": "体の多くの細胞（足の例）",
+        "en": "Most cells of the body (here, the foot)"
+       },
+       "text": {
+        "ja": "酸素は、体の多くの細胞で、ATPをつくる過程に使われます。酸素がATPに変わるわけではありません。下の絵は、細胞を大きくしたものです。",
+        "en": "Most cells of the body use oxygen in the process that makes ATP. Oxygen itself does not turn into ATP. The picture shows one cell, enlarged."
+       },
+       "media": "cell"
+      },
+      {
+       "x": 48,
+       "y": 40,
+       "name": {
+        "ja": "帰り道",
+        "en": "The way back"
+       },
+       "text": {
+        "ja": "全身の組織から、静脈、心臓の右側、肺の順に戻ります。細胞でできた二酸化炭素も血液で運ばれ、吐く息と一緒に外へ出ます。",
+        "en": "Blood returns from the tissues through the veins to the right side of the heart, then to the lungs. Carbon dioxide from the cells travels with it and leaves with your out-breath."
+       }
+      }
+     ]
+    },
+    {
+     "id": "part",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "S8"
+     ],
+     "heading": {
+      "ja": "全部を渡すわけではない",
+      "en": "Not all of it is handed over"
+     },
+     "text": {
+      "ja": "血液は、組織に酸素の一部を渡し、残りを持って肺へ戻ります。",
+      "en": "Blood gives some of its oxygen to the tissues and carries the rest back to the lungs."
+     }
+    },
+    {
+     "id": "spo2",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "FDA"
+     ],
+     "heading": {
+      "ja": "SpO₂の数字の見方",
+      "en": "How to read SpO₂"
+     },
+     "text": {
+      "ja": "SpO₂は、動脈を流れる血液のヘモグロビンが、どれくらい酸素と結びついているかを、光で推定した割合です。測定には誤差があり、数字だけで体調を決めません。急な息切れや、突然の激しい胸の痛みなどがあるときは、数字がよくても測り直さずに、すぐ119番へ連絡します。",
+      "en": "SpO₂ is an estimate, made with light, of how much of the haemoglobin in your arteries is carrying oxygen. Every reading has some error, so do not judge your health by the number alone. If you have sudden breathlessness or sudden severe chest pain, call an ambulance at once (119 in Japan) without measuring again, even if the number looks good."
+     }
+    },
+    {
+     "id": "diffusion",
+     "type": "note",
+     "levels": [
+      2
+     ],
+     "sources": [
+      "S8",
+      "HEART"
+     ],
+     "heading": {
+      "ja": "説明できるようになろう：拡散と2つの循環",
+      "en": "Be able to explain: diffusion and two circuits"
+     },
+     "text": {
+      "ja": "肺胞の空気は、肺に来た血液より酸素の分圧が高いため、酸素は血液へ移ります。これを拡散といいます。血液は2つの道を回ります。心臓の右側から肺を通って左側へ戻るのが肺循環、左側から全身を回って右側へ戻るのが体循環です。",
+      "en": "The air in the alveoli has a higher partial pressure of oxygen than the blood arriving at the lungs, so oxygen moves into the blood. This is diffusion. Blood takes two circuits. The pulmonary circuit runs from the right side of the heart through the lungs to the left side. The systemic circuit runs from the left side around the body to the right side."
+     }
+    },
+    {
+     "id": "flow",
+     "type": "flow",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "からだで確かめる",
+      "en": "Feel it in your body"
+     },
+     "steps": [
+      {
+       "kind": "asana",
+       "text": {
+        "ja": "足の指を広げて立ち、足の裏で床をそっと押す。背すじが上に伸びるのを感じる。",
+        "en": "Stand with your toes spread and press the floor gently with your soles. Feel your spine lengthen."
+       }
+      },
+      {
+       "kind": "breath",
+       "text": {
+        "ja": "鼻から楽に吸い、楽に吐く。5回ほど。息は止めない。",
+        "en": "Breathe in and out easily through the nose, about five times. Do not hold your breath."
+       }
+      },
+      {
+       "kind": "meditation",
+       "text": {
+        "ja": "座って目を閉じ、胸やお腹の動きを、変えようとせずに1分ほど見守る。",
+        "en": "Sit, close your eyes, and watch the movement of your chest and belly for about a minute without changing it."
+       }
+      }
+     ]
+    },
+    {
+     "id": "check",
+     "type": "check",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "FDA"
+     ],
+     "question": {
+      "ja": "SpO₂を測ったら、いつもと違う数字が出ました。よい考え方はどれですか。",
+      "en": "Your SpO₂ reading looks different from usual. What is a good way to think about it?"
+     },
+     "options": [
+      {
+       "text": {
+        "ja": "測り方と、今の体調も一緒にみる",
+        "en": "Consider how it was measured and how you feel"
+       },
+       "correct": true,
+       "why": {
+        "ja": "手の冷えやマニキュアでも、数字は変わることがあります。",
+        "en": "Cold hands or nail polish can change the reading."
+       }
+      },
+      {
+       "text": {
+        "ja": "数字がよければ、息苦しくても心配ない",
+        "en": "If the number is good, breathlessness is nothing to worry about"
+       },
+       "why": {
+        "ja": "症状があるときは、数字に関係なく相談します。",
+        "en": "If you have symptoms, get advice whatever the number is."
+       }
+      },
+      {
+       "text": {
+        "ja": "1回の数字で、病気かどうかを決める",
+        "en": "Decide whether you are ill from one reading"
+       },
+       "why": {
+        "ja": "推定した値なので、これだけでは決められません。",
+        "en": "It is an estimate, so it cannot settle that alone."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "4-9",
+   "assetId": "BM-CH04-A011",
+   "theme": "sky",
+   "chapter": {
+    "ja": "第4章 酸素の旅",
+    "en": "Chapter 4: The Journey of Oxygen"
+   },
+   "title": {
+    "ja": "SpO₂の数字と、つきあう",
+    "en": "Living with your SpO₂ number"
+   },
+   "lead": {
+    "ja": "SpO₂は、体調を知る手がかりの一つです。数字より先に、体のサインをみます。",
+    "en": "SpO₂ is one clue to how you are doing. Look at how your body feels before you look at the number."
+   },
+   "fixed": [
+    "I019",
+    "I035",
+    "I054"
+   ],
+   "blocks": [
+    {
+     "id": "signs",
+     "type": "emergency",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "FDMA",
+      "NHS",
+      "FDA"
+     ],
+     "heading": {
+      "ja": "体のサインを先にみる",
+      "en": "Look for signs in the body first"
+     },
+     "text": {
+      "ja": "数字がよくても、次のサインがあるときは待ちません。",
+      "en": "Do not wait if you see any of these, even when the number looks good."
+     }
+    },
+    {
+     "id": "what",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "FDA"
+     ],
+     "media": "spo2-devices",
+     "alt": {
+      "ja": "指先につける機器と、腕時計型の機器の絵。どちらも架空の製品",
+      "en": "A fingertip device and a watch-style device, both fictional"
+     },
+     "heading": {
+      "ja": "SpO₂とは",
+      "en": "What SpO₂ is"
+     },
+     "text": {
+      "ja": "SpO₂は、動脈を流れる血液のヘモグロビンが、どれくらい酸素と結びついているかを、光で推定した割合です。図は機器の形の例です。健康管理用の製品の数字で、受診が必要かどうかを判断しません。医療のために測るときは、医師の指示と機器の説明書に従います。",
+      "en": "SpO₂ is an estimate, made with light, of how much of the haemoglobin in your arteries is carrying oxygen. The picture shows example shapes only. Do not use a wellness product to decide whether you need medical care. For medical use, follow your doctor and the instructions for the device."
+     }
+    },
+    {
+     "id": "vary",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "FDA"
+     ],
+     "heading": {
+      "ja": "数字がずれる理由",
+      "en": "Why readings can be off"
+     },
+     "text": {
+      "ja": "血のめぐり、手の冷え、皮膚の色や厚さ、マニキュア、たばこなどで、数字がずれることがあります。1回の数字だけで体調を決めません。",
+      "en": "Poor circulation, cold hands, skin colour and thickness, nail polish and smoking can all affect a reading. Do not judge your health by a single number."
+     }
+    },
+    {
+     "id": "how",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "FDA"
+     ],
+     "heading": {
+      "ja": "測るとき",
+      "en": "When you measure"
+     },
+     "text": {
+      "ja": "指先の機器なら、測る指のマニキュアを落とし、手を温めます。手を動かさずに待ち、数字が落ち着いてから読みます。日時と体調も一緒に書きます。目標の数字を医師から言われている人は、その指示を優先します。健康な人が、毎日測らなければいけないものではありません。",
+      "en": "With a fingertip device, remove nail polish from that finger and warm your hand. Keep still and read the number once it settles. Note the date, time and how you feel. If your doctor has given you a target, follow that. Healthy people do not have to measure every day."
+     }
+    },
+    {
+     "id": "teach",
+     "type": "note",
+     "levels": [
+      2
+     ],
+     "sources": [
+      "FDA"
+     ],
+     "heading": {
+      "ja": "説明できるようになろう：伝えてよいこと",
+      "en": "Be able to explain: what you may say"
+     },
+     "text": {
+      "ja": "「推定した値で、ずれることがある」までを伝えます。数字を見て、病気かどうかや、安全かどうかを判断しません。不安がある人には、記録を持って医師に相談するよう伝えます。",
+      "en": "You may say that it is an estimate and can be off. Do not use the number to decide whether someone is ill or safe. If someone is worried, suggest taking the record to a doctor."
+     }
+    },
+    {
+     "id": "flow",
+     "type": "flow",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "測る前に、体を落ち着ける",
+      "en": "Settle your body first"
+     },
+     "steps": [
+      {
+       "kind": "asana",
+       "text": {
+        "ja": "座って、手の指を大きく広げ、ゆっくり閉じる。5回ほど。",
+        "en": "Sit, spread your fingers wide and slowly close them. About five times."
+       }
+      },
+      {
+       "kind": "breath",
+       "text": {
+        "ja": "楽な呼吸を続ける。数字を上げようとして、強く吸わない。",
+        "en": "Breathe comfortably. Do not breathe hard to raise the number."
+       }
+      },
+      {
+       "kind": "meditation",
+       "text": {
+        "ja": "手のひらの温かさや感覚に、1分ほど気づく。",
+        "en": "Notice the warmth and feeling in your palms for about a minute."
+       }
+      }
+     ]
+    },
+    {
+     "id": "check",
+     "type": "check",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "FDA"
+     ],
+     "question": {
+      "ja": "指先につける機器で測るとき、数字に影響することがあるのはどれですか。",
+      "en": "With a fingertip device, which of these can affect the reading?"
+     },
+     "options": [
+      {
+       "text": {
+        "ja": "測った日時を書いておく",
+        "en": "Writing down the date and time"
+       },
+       "why": {
+        "ja": "記録は、あとで変化をみるために役立ちます。",
+        "en": "Notes help you see changes later."
+       }
+      },
+      {
+       "text": {
+        "ja": "測る指の爪に、マニキュアを塗っている",
+        "en": "Nail polish on the finger being measured"
+       },
+       "correct": true,
+       "why": {
+        "ja": "光を使って測るので、爪の色が影響することがあります。",
+        "en": "The device uses light, so colour on the nail can interfere."
+       }
+      },
+      {
+       "text": {
+        "ja": "静かに座って測る",
+        "en": "Sitting still to measure"
+       },
+       "why": {
+        "ja": "静かに測るのは、よい方法です。",
+        "en": "Keeping still is good practice."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "5-7",
+   "assetId": "BM-CH05-A008",
+   "theme": "leaf",
+   "chapter": {
+    "ja": "第5章 ミトコンドリアの世界",
+    "en": "Chapter 5: The World of Mitochondria"
+   },
+   "title": {
+    "ja": "毎日のくらしと、細胞のエネルギー",
+    "en": "Daily life and the energy in your cells"
+   },
+   "lead": {
+    "ja": "多くの細胞は、ブドウ糖などを分解して得たエネルギーで、ATPをつくり直しています。動く、眠る、食べる、呼吸する。毎日の行動を、細胞の働きとつなげて考えます。",
+    "en": "Most cells break down glucose and other nutrients and use that energy to rebuild ATP. Here we connect moving, sleeping, eating and breathing with what your cells do."
+   },
+   "fixed": [
+    "I039"
+   ],
+   "blocks": [
+    {
+     "id": "cell",
+     "type": "route",
+     "levels": [
+      1,
+      2
+     ],
+     "wide": true,
+     "media": "cell",
+     "sources": [
+      "S4",
+      "S5"
+     ],
+     "heading": {
+      "ja": "細胞に入るもの、出るもの",
+      "en": "What goes in and what comes out"
+     },
+     "hint": {
+      "ja": "番号を押すと、説明が変わります。",
+      "en": "Tap a number to read about each part."
+     },
+     "alt": {
+      "ja": "栄養と酸素が細胞に入り、ATPがつくられ、二酸化炭素と水が出る絵",
+      "en": "Nutrients and oxygen enter a cell, ATP is made, and carbon dioxide and water come out"
+     },
+     "stops": [
+      {
+       "x": 8,
+       "y": 22,
+       "name": {
+        "ja": "栄養",
+        "en": "Nutrients"
+       },
+       "text": {
+        "ja": "食事からとったブドウ糖などです。絵では六角形で表しています。",
+        "en": "Glucose and other nutrients from food, shown as a hexagon."
+       }
+      },
+      {
+       "x": 8,
+       "y": 76,
+       "name": {
+        "ja": "酸素",
+        "en": "Oxygen"
+       },
+       "text": {
+        "ja": "呼吸で取り入れ、血液が運んできた酸素です。ATPをつくる過程には、酸素を使うものと、直接使わないものがあります。",
+        "en": "Oxygen you breathed in, carried here by the blood. Some ways of making ATP use oxygen and some do not use it directly."
+       }
+      },
+      {
+       "x": 48.6,
+       "y": 35,
+       "name": {
+        "ja": "ミトコンドリア",
+        "en": "Mitochondria"
+       },
+       "text": {
+        "ja": "ひだのある、オレンジ色の小さな器官です。酸素を使って、ATPの多くをつくります。図は、ミトコンドリアをいくつも持つ細胞の例です。",
+        "en": "The small orange parts with folds. They use oxygen to make most of the ATP. The picture shows a cell that has several."
+       }
+      },
+      {
+       "x": 75,
+       "y": 15,
+       "name": {
+        "ja": "ATP",
+        "en": "ATP"
+       },
+       "text": {
+        "ja": "細胞の中で使うエネルギーのもとです。絵の光る玉は、ATPを表す記号です。使われると、またつくり直されます。",
+        "en": "The fuel used inside the cell. The glowing ball is a symbol for ATP. Once used, it is rebuilt."
+       }
+      },
+      {
+       "x": 92,
+       "y": 33,
+       "name": {
+        "ja": "二酸化炭素",
+        "en": "Carbon dioxide"
+       },
+       "text": {
+        "ja": "血液で肺へ運ばれ、吐く息と一緒に外へ出ます。",
+        "en": "Carried by the blood to the lungs and breathed out."
+       }
+      },
+      {
+       "x": 90,
+       "y": 83,
+       "name": {
+        "ja": "水",
+        "en": "Water"
+       },
+       "text": {
+        "ja": "ATPをつくる過程で、水もできます。",
+        "en": "Water is also made in the process."
+       }
+      }
+     ]
+    },
+    {
+     "id": "move",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "MUSCLE"
+     ],
+     "heading": {
+      "ja": "動く",
+      "en": "Move"
+     },
+     "text": {
+      "ja": "筋肉が縮んだり、ゆるんだりする過程で、ATPが使われます。体調に合わせて、歩くことから始めます。",
+      "en": "Muscles use ATP as they contract and relax. Start with walking, at a level that suits you."
+     }
+    },
+    {
+     "id": "sleep",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "S12"
+     ],
+     "heading": {
+      "ja": "眠る",
+      "en": "Sleep"
+     },
+     "text": {
+      "ja": "眠っているあいだも、細胞は働き続けています。大人の睡眠時間の目安は、18〜60歳で7時間以上です（米国CDC）。",
+      "en": "Your cells keep working while you sleep. For ages 18–60, the US CDC recommends 7 hours or more."
+     }
+    },
+    {
+     "id": "eat",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "S4",
+      "TX"
+     ],
+     "heading": {
+      "ja": "食べる",
+      "en": "Eat"
+     },
+     "text": {
+      "ja": "食事からとったブドウ糖などを分解して、ATPをつくり直すためのエネルギーを取り出します。特定の成分だけに頼らず、いろいろな食品をとります。",
+      "en": "Your cells break down glucose and other nutrients from food to get the energy for rebuilding ATP. Eat a variety of foods and do not rely on a single ingredient."
+     }
+    },
+    {
+     "id": "breathe",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "S2",
+      "S4",
+      "TX"
+     ],
+     "heading": {
+      "ja": "呼吸する",
+      "en": "Breathe"
+     },
+     "text": {
+      "ja": "酸素は、ATPをつくる過程の多くで使われます。ふだんの呼吸は、体の状態に合わせて脳が自動で調整します。深呼吸を増やすほどエネルギーが増える、とは説明しません。",
+      "en": "Oxygen is used in much of the work of making ATP. Your brain adjusts your usual breathing to the state of your body. We do not say that more deep breathing means more energy."
+     }
+    },
+    {
+     "id": "tired",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "疲れが続くとき",
+      "en": "If you stay tired"
+     },
+     "text": {
+      "ja": "疲れには、いろいろな原因があります。くらしや呼吸のせいと決めつけず、続くときは医療機関に相談します。",
+      "en": "Tiredness has many causes. Do not blame your habits or your breathing. If it goes on, see a doctor."
+     }
+    },
+    {
+     "id": "glycolysis",
+     "type": "note",
+     "levels": [
+      2
+     ],
+     "sources": [
+      "GLY",
+      "S4"
+     ],
+     "heading": {
+      "ja": "説明できるようになろう：酸素を使わない段階",
+      "en": "Be able to explain: the step without oxygen"
+     },
+     "text": {
+      "ja": "解糖は細胞質で進み、酸素を直接使わずに、少しのATPをつくります。その後、酸素があると、ミトコンドリアでより多くのATPをつくります。絵は、この流れを簡単にしたものです。",
+      "en": "Glycolysis takes place in the cytoplasm and makes a little ATP without using oxygen directly. When oxygen is available, the mitochondria then make much more. The picture simplifies this."
+     }
+    },
+    {
+     "id": "flow",
+     "type": "flow",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "動いて、休んで、気づく",
+      "en": "Move, rest, notice"
+     },
+     "steps": [
+      {
+       "kind": "asana",
+       "text": {
+        "ja": "足の裏で床を押して立ち、腕をゆっくり上げて下ろす。3回ほど。",
+        "en": "Stand, press the floor with your soles, and slowly raise and lower your arms. About three times."
+       }
+      },
+      {
+       "kind": "breath",
+       "text": {
+        "ja": "鼻から楽に吸い、楽に吐く。息は止めない。",
+        "en": "Breathe in and out easily through the nose. Do not hold your breath."
+       }
+      },
+      {
+       "kind": "meditation",
+       "text": {
+        "ja": "座って、体の温かさや心臓の動きに、1分ほど気づく。",
+        "en": "Sit and notice your warmth and heartbeat for about a minute."
+       }
+      }
+     ]
+    },
+    {
+     "id": "check",
+     "type": "check",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "MUSCLE",
+      "S4"
+     ],
+     "question": {
+      "ja": "毎日のくらしと細胞の関係について、正しいものはどれですか。",
+      "en": "Which is true about daily life and your cells?"
+     },
+     "options": [
+      {
+       "text": {
+        "ja": "眠っているあいだ、細胞は完全に休んでいる",
+        "en": "Your cells rest completely while you sleep"
+       },
+       "why": {
+        "ja": "眠っているあいだも、細胞は働き続けています。",
+        "en": "Your cells keep working while you sleep."
+       }
+      },
+      {
+       "text": {
+        "ja": "深呼吸を増やすほど、エネルギーも増え続ける",
+        "en": "The more deep breaths you take, the more energy you get"
+       },
+       "why": {
+        "ja": "呼吸の量は、体が必要に合わせて調整しています。",
+        "en": "Your body matches your breathing to its needs."
+       }
+      },
+      {
+       "text": {
+        "ja": "筋肉は、縮んだり、ゆるんだりするときにATPを使う",
+        "en": "Muscles use ATP as they contract and relax"
+       },
+       "correct": true,
+       "why": {
+        "ja": "使ったATPは、栄養から取り出したエネルギーで、またつくり直されます。",
+        "en": "Used ATP is rebuilt with energy from nutrients."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "6-13",
+   "assetId": "BM-CH06-A005",
+   "theme": "sky",
+   "chapter": {
+    "ja": "第6章 呼吸と自律神経",
+    "en": "Chapter 6: Breathing and the Autonomic Nervous System"
+   },
+   "title": {
+    "ja": "ボックス呼吸",
+    "en": "Box Breathing"
+   },
+   "lead": {
+    "ja": "吸う、止める、吐く、止める。四つの区間を、正方形の四辺に見立てた呼吸法です。注意を呼吸に向ける練習として行います。",
+    "en": "In, hold, out, hold. Four equal parts, like the four sides of a square. Use it to practise keeping your attention on the breath."
+   },
+   "fixed": [
+    "I023",
+    "I024",
+    "I064"
+   ],
+   "blocks": [
+    {
+     "id": "ask",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "始める前に",
+      "en": "Before you start"
+     },
+     "text": {
+      "ja": "妊娠中の方、高血圧、心臓や呼吸器の病気、てんかんのある方は、医師に確認するまで、息を止める練習をしません。息を止めると不安が増す人は、止めずに楽な呼吸だけにします。観察するだけでもつらいときは、やめます。運転中、水の中や水辺、高い場所、危険な作業中、食後すぐは、だれも行いません。これは、この教材の安全の決まりです。",
+      "en": "If you are pregnant or have high blood pressure, heart or lung disease, or epilepsy, do not practise holding your breath until a doctor says you may. If holding makes you anxious, just breathe easily without holds. If even watching the breath is hard, stop. Nobody should do this while driving, in or near water, in a high place, during risky work, or right after a meal. These are the safety rules of this textbook."
+     }
+    },
+    {
+     "id": "flow",
+     "type": "flow",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "1回の流れ",
+      "en": "The shape of a session"
+     },
+     "steps": [
+      {
+       "kind": "asana",
+       "text": {
+        "ja": "手足の指を広げ、足の裏で床を押して立つ。それから楽に座り、背すじを伸ばす。",
+        "en": "Spread your fingers and toes, stand and press the floor. Then sit comfortably with a long spine."
+       }
+      },
+      {
+       "kind": "breath",
+       "text": {
+        "ja": "安定して座ってから始める。初めは止めずに楽に呼吸し、慣れたら下の四つの区間を試す。",
+        "en": "Start once you are sitting steadily. First breathe easily without holds. When that feels fine, try the four parts below."
+       }
+      },
+      {
+       "kind": "meditation",
+       "text": {
+        "ja": "数えるのをやめ、ふだんの呼吸で1分ほど静かに座る。",
+        "en": "Stop counting and sit quietly with your usual breathing for about a minute."
+       }
+      }
+     ]
+    },
+    {
+     "id": "box",
+     "type": "practice",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "BOX",
+      "TX"
+     ],
+     "catalogId": "C006",
+     "visual": "square",
+     "heading": {
+      "ja": "ボックス呼吸",
+      "en": "Box breathing"
+     },
+     "text": {
+      "ja": "四つの長さをそろえます。吸い切らず、吐き切らず、力まずに。途中でも息をしたくなったら、数えるのをやめて楽に呼吸します。",
+      "en": "Keep the four parts equal. Do not fill or empty your lungs all the way, and do not strain. If you want to breathe before the count ends, stop counting and breathe easily."
+     },
+     "dose": {
+      "ja": "3〜5回は、この教材の例です。1秒に1つ数えると、1回は約16秒です。回数をやり切ることは目標にしません。",
+      "en": "3–5 rounds is this textbook’s example. At one count per second, a round takes about 16 seconds. Finishing the rounds is not the goal."
+     },
+     "steps": [
+      {
+       "dir": "in",
+       "text": {
+        "ja": "4つ数えながら、鼻から楽に吸う",
+        "en": "Breathe in easily through the nose for a count of 4"
+       }
+      },
+      {
+       "dir": "hold",
+       "text": {
+        "ja": "4つ数える。のどや肩に力を入れない",
+        "en": "Hold for 4. Keep your throat and shoulders soft"
+       }
+      },
+      {
+       "dir": "out",
+       "text": {
+        "ja": "4つ数えながら、鼻から楽に吐く",
+        "en": "Breathe out easily through the nose for 4"
+       }
+      },
+      {
+       "dir": "hold",
+       "text": {
+        "ja": "4つ数えて待つ",
+        "en": "Wait for 4"
+       }
+      }
+     ],
+     "avoid": {
+      "ja": "上の「始める前に」に当てはまる方は、息を止めません。",
+      "en": "If anything under “Before you start” applies to you, do not hold your breath."
+     }
+    },
+    {
+     "id": "short",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "長さは変えてよい",
+      "en": "You can change the length"
+     },
+     "text": {
+      "ja": "2つや3つに短くしても、四つが同じ長さならボックス呼吸です。息を止めるのがつらい人は、止めずに、吸って吐くだけにします。",
+      "en": "A count of 2 or 3 is still box breathing if all four parts are equal. If holding is hard for you, skip the holds and simply breathe in and out."
+     }
+    },
+    {
+     "id": "kumbhaka",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "HYP",
+      "TX"
+     ],
+     "heading": {
+      "ja": "クンバカとの関係",
+      "en": "Kumbhaka"
+     },
+     "text": {
+      "ja": "ヨガでは、息を止める実践をクンバカと呼びます。『ハタ・ヨーガ・プラディーピカー』第2章第1節は、姿勢が安定してから呼吸の実践に進むと説いています。ここでの四つの区間の練習は、この教材の例で、古典にある方法そのものではありません。",
+      "en": "In yoga, holding the breath is called kumbhaka. The Hatha Yoga Pradipika (chapter 2, verse 1) says to take up breath practice once posture is steady. The four-part practice here is this textbook’s example, not a method taken from that text."
+     }
+    },
+    {
+     "id": "teach",
+     "type": "note",
+     "levels": [
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "説明できるようになろう：言ってよいこと",
+      "en": "Be able to explain: what you may say"
+     },
+     "text": {
+      "ja": "「呼吸に注意を向ける練習です。感じ方には個人差があります」と伝えます。だれが考えたか、何に効くかを、言い切りません。ページによって回数が違うのは、練習の例が違うためです。",
+      "en": "Say: “This is a way to keep attention on the breath, and people feel it differently.” Do not claim who invented it or what it cures. Different pages may use different numbers of rounds, because they are only examples."
+     }
+    },
+    {
+     "id": "check",
+     "type": "check",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "question": {
+      "ja": "「ボックス呼吸」という名前は、何を表していますか。",
+      "en": "What does the name “box breathing” describe?"
+     },
+     "options": [
+      {
+       "text": {
+        "ja": "同じ長さの四つの区間を、四角の四辺に見立てたこと",
+        "en": "Four equal parts seen as the four sides of a square"
+       },
+       "why": {
+        "ja": "長さを変えるときも、四つをそろえます。",
+        "en": "If you change the length, change all four."
+       },
+       "correct": true
+      },
+      {
+       "text": {
+        "ja": "箱の中で練習すること",
+        "en": "Practising inside a box"
+       },
+       "why": {
+        "ja": "場所を表す名前ではありません。",
+        "en": "It does not describe a place."
+       }
+      },
+      {
+       "text": {
+        "ja": "四つ数えるあいだに、できるだけ多く吸うこと",
+        "en": "Taking in as much air as possible in four counts"
+       },
+       "why": {
+        "ja": "たくさん吸う練習ではありません。",
+        "en": "It is not about taking in a lot of air."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "7-1",
+   "assetId": "BM-CH07-A001",
+   "theme": "night",
+   "chapter": {
+    "ja": "第7章 呼吸と脳",
+    "en": "Chapter 7: Breathing and the Brain"
+   },
+   "title": {
+    "ja": "呼吸は、脳が調整している",
+    "en": "Your brain runs your breathing"
+   },
+   "lead": {
+    "ja": "ふだんの呼吸は、脳が自動で調整しています。そして、自分の意思でも変えられます。",
+    "en": "Your brain adjusts your breathing by itself. You can also change it on purpose."
+   },
+   "fixed": [
+    "I044",
+    "I064"
+   ],
+   "blocks": [
+    {
+     "id": "brain",
+     "type": "route",
+     "levels": [
+      1,
+      2
+     ],
+     "wide": true,
+     "media": "brain-profile",
+     "sources": [
+      "S2",
+      "OS22",
+      "AMY",
+      "FRONT"
+     ],
+     "heading": {
+      "ja": "脳の3つの場所",
+      "en": "Three places in the brain"
+     },
+     "hint": {
+      "ja": "番号を押すと、説明が変わります。",
+      "en": "Tap a number to read about each place."
+     },
+     "alt": {
+      "ja": "左を向いた横顔。緑が前頭葉、赤が扁桃体、うすい色が脳幹",
+      "en": "A head facing left. Green is the frontal lobe, red the amygdala, and pale the brainstem"
+     },
+     "stops": [
+      {
+       "x": 67,
+       "y": 52,
+       "name": {
+        "ja": "脳幹",
+        "en": "Brainstem"
+       },
+       "text": {
+        "ja": "うすい色の所です。中に、呼吸のリズムをつくり、体のセンサーからの情報に合わせて調整する神経の集まりがあります。",
+        "en": "The pale part. Inside it are groups of nerve cells that set the rhythm of breathing and adjust it using signals from the body."
+       },
+       "to": [
+        52.5,
+        36.5
+       ]
+      },
+      {
+       "x": 33,
+       "y": 49,
+       "name": {
+        "ja": "扁桃体",
+        "en": "Amygdala"
+       },
+       "text": {
+        "ja": "赤い所です。側頭葉の奥に、左右1つずつあります。図では片側を透かして示しています。感情の働きに関わる場所の一つです。",
+        "en": "The red part. There is one deep in each temporal lobe. The picture shows one side as if see-through. It is one of the places involved in emotion."
+       },
+       "to": [
+        44.5,
+        29.2
+       ]
+      },
+      {
+       "x": 36,
+       "y": 16,
+       "name": {
+        "ja": "前頭葉",
+        "en": "Frontal lobe"
+       },
+       "text": {
+        "ja": "緑の所です。額のうしろにあり、計画を立てたり、考えたりする働きに関わります。",
+        "en": "The green part. It lies behind the forehead and is involved in planning and thinking."
+       }
+      }
+     ]
+    },
+    {
+     "id": "tense",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "S14"
+     ],
+     "heading": {
+      "ja": "緊張すると、呼吸も変わる",
+      "en": "Breathing changes when you are tense"
+     },
+     "text": {
+      "ja": "緊張すると、呼吸や心拍が速くなることがあります。変化のしかたには個人差があります。「悪い呼吸」ではありません。",
+      "en": "When you are tense, your breathing and heartbeat may speed up. How much varies from person to person. It is not “bad breathing”."
+     }
+    },
+    {
+     "id": "attention",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "S14",
+      "TX"
+     ],
+     "heading": {
+      "ja": "呼吸に注意を向ける",
+      "en": "Bringing attention to the breath"
+     },
+     "text": {
+      "ja": "呼吸の動きに気づくことは、注意を今に戻す練習になります。感じ方には個人差があり、成績や成功を約束するものではありません。",
+      "en": "Noticing the breath is a way to practise bringing your attention back to now. People feel it differently, and it does not promise results or success."
+     }
+    },
+    {
+     "id": "learn",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "この章で学ぶこと",
+      "en": "In this chapter"
+     },
+     "text": {
+      "ja": "呼吸を調整する脳の働き。緊張したときの呼吸の変化。呼吸を数えて注意を戻す練習。本番の前に、落ち着く時間をつくる方法。",
+      "en": "How the brain adjusts breathing. How breathing changes under tension. Counting breaths to bring attention back. Making a calm moment before a performance."
+     }
+    },
+    {
+     "id": "teach",
+     "type": "note",
+     "levels": [
+      2
+     ],
+     "sources": [
+      "AMY",
+      "FRONT",
+      "TX"
+     ],
+     "heading": {
+      "ja": "説明できるようになろう：言いすぎない",
+      "en": "Be able to explain: do not overclaim"
+     },
+     "text": {
+      "ja": "「呼吸で脳を変える」とは説明しません。一つの場所だけが、感情や集中を決めているわけでもありません。絵の場所はおおよそです。脳幹の全体が呼吸のためにあるのではなく、その中に呼吸を調整する神経の集まりがあります。",
+      "en": "Do not say that breathing “changes the brain”. No single place decides emotion or focus. The places in the picture are approximate. The brainstem as a whole is not only for breathing. The groups of nerve cells that adjust breathing are inside it."
+     }
+    },
+    {
+     "id": "flow",
+     "type": "flow",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "からだで確かめる",
+      "en": "Feel it in your body"
+     },
+     "steps": [
+      {
+       "kind": "asana",
+       "text": {
+        "ja": "足の裏で床を押し、背すじを上に伸ばす。",
+        "en": "Press the floor with your soles and lengthen your spine."
+       }
+      },
+      {
+       "kind": "breath",
+       "text": {
+        "ja": "息を止めず、楽に吸って、少しゆっくり吐く。5回ほど。",
+        "en": "Without holding, breathe in easily and out a little more slowly. About five times."
+       }
+      },
+      {
+       "kind": "meditation",
+       "text": {
+        "ja": "足の裏や座面に触れている感覚に、1分ほど気づく。",
+        "en": "Notice the contact of your feet and seat for about a minute."
+       }
+      }
+     ]
+    },
+    {
+     "id": "check",
+     "type": "check",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "S2",
+      "OS22"
+     ],
+     "question": {
+      "ja": "呼吸のリズムをつくる神経の集まりは、どこにありますか。",
+      "en": "Where are the nerve cells that set the rhythm of breathing?"
+     },
+     "options": [
+      {
+       "text": {
+        "ja": "肺",
+        "en": "The lungs"
+       },
+       "why": {
+        "ja": "肺には、リズムをつくる神経の集まりはありません。",
+        "en": "The lungs do not hold these nerve cells."
+       }
+      },
+      {
+       "text": {
+        "ja": "脳幹",
+        "en": "The brainstem"
+       },
+       "why": {
+        "ja": "脳幹は、大脳などと脊髄をつなぐ場所です。",
+        "en": "The brainstem connects the rest of the brain with the spinal cord."
+       },
+       "correct": true
+      },
+      {
+       "text": {
+        "ja": "心臓",
+        "en": "The heart"
+       },
+       "why": {
+        "ja": "心臓は血液を送るポンプです。",
+        "en": "The heart is a pump for blood."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "8-2",
+   "assetId": "BM-CH08-A012",
+   "theme": "night",
+   "chapter": {
+    "ja": "第8章 呼吸と睡眠",
+    "en": "Chapter 8: Breathing and Sleep"
+   },
+   "title": {
+    "ja": "睡眠とは何か",
+    "en": "What is sleep?"
+   },
+   "lead": {
+    "ja": "眠っているあいだも、脳と体は働いています。眠りの種類は、一晩のうちに何度も入れ替わります。",
+    "en": "Your brain and body keep working while you sleep. Through the night, you move between different kinds of sleep."
+   },
+   "hero": "sleep-hero",
+   "heroAlt": {
+    "ja": "眠っている人と、体の中で働き続ける脳・肺・心臓のイラスト",
+    "en": "Illustration of a person asleep, with the brain, lungs and heart still at work"
+   },
+   "fixed": [
+    "I046",
+    "I061",
+    "I067",
+    "I068"
+   ],
+   "blocks": [
+    {
+     "id": "stages",
+     "type": "stages",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "S10"
+     ],
+     "heading": {
+      "ja": "ノンレム睡眠は3段階",
+      "en": "Non-REM sleep has three stages"
+     },
+     "hint": {
+      "ja": "眠りの名前を押すと、グラフの場所が光ります。",
+      "en": "Tap a stage to see where it falls in the night."
+     },
+     "caption": {
+      "ja": "一晩の流れを表した例です。実際の眠りは、人や日によって違います。",
+      "en": "An example of one night. Real sleep differs from person to person and night to night."
+     },
+     "stages": [
+      {
+       "key": "N1",
+       "name": {
+        "ja": "N1",
+        "en": "N1"
+       },
+       "tag": {
+        "ja": "ノンレム睡眠",
+        "en": "Non-REM"
+       },
+       "text": {
+        "ja": "起きている状態から、眠りに移るとき。",
+        "en": "The change from being awake to being asleep."
+       }
+      },
+      {
+       "key": "N2",
+       "name": {
+        "ja": "N2",
+        "en": "N2"
+       },
+       "tag": {
+        "ja": "ノンレム睡眠",
+        "en": "Non-REM"
+       },
+       "text": {
+        "ja": "眠りに入った状態。",
+        "en": "You are asleep."
+       }
+      },
+      {
+       "key": "N3",
+       "name": {
+        "ja": "N3",
+        "en": "N3"
+       },
+       "tag": {
+        "ja": "ノンレム睡眠",
+        "en": "Non-REM"
+       },
+       "text": {
+        "ja": "深い眠り（徐波睡眠）。夜の前半に多い。",
+        "en": "Deep, slow-wave sleep. More of it comes early in the night."
+       }
+      },
+      {
+       "key": "R",
+       "name": {
+        "ja": "レム",
+        "en": "REM"
+       },
+       "tag": {
+        "ja": "レム睡眠",
+        "en": "REM"
+       },
+       "text": {
+        "ja": "夢を見ることが多い眠り。夜の後半に多い。",
+        "en": "The sleep in which most dreaming happens. More of it comes later in the night."
+       }
+      }
+     ]
+    },
+    {
+     "id": "cycle",
+     "type": "facts",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "S10"
+     ],
+     "heading": {
+      "ja": "眠りの周期",
+      "en": "Sleep cycles"
+     },
+     "facts": [
+      {
+       "value": {
+        "ja": "約80〜100分",
+        "en": "About 80–100 min"
+       },
+       "label": {
+        "ja": "1回の周期",
+        "en": "One cycle"
+       }
+      },
+      {
+       "value": {
+        "ja": "4〜6回",
+        "en": "4–6 times"
+       },
+       "label": {
+        "ja": "一晩にくり返す数",
+        "en": "Cycles in a night"
+       }
+      }
+     ],
+     "text": {
+      "ja": "長さには個人差があります。「90分の倍数で起きるとよい」とは決められません。",
+      "en": "Length varies between people, so waking at multiples of 90 minutes is not a rule."
+     }
+    },
+    {
+     "id": "hours",
+     "type": "facts",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "S12"
+     ],
+     "heading": {
+      "ja": "大人の睡眠時間の目安（米国CDC）",
+      "en": "Recommended sleep for adults (US CDC)"
+     },
+     "facts": [
+      {
+       "value": {
+        "ja": "7時間以上",
+        "en": "7 hours or more"
+       },
+       "label": {
+        "ja": "18〜60歳",
+        "en": "Ages 18–60"
+       }
+      },
+      {
+       "value": {
+        "ja": "7〜9時間",
+        "en": "7–9 hours"
+       },
+       "label": {
+        "ja": "61〜64歳",
+        "en": "Ages 61–64"
+       }
+      },
+      {
+       "value": {
+        "ja": "7〜8時間",
+        "en": "7–8 hours"
+       },
+       "label": {
+        "ja": "65歳以上",
+        "en": "Ages 65 and over"
+       }
+      }
+     ],
+     "text": {
+      "ja": "時間の長さだけでなく、途中で目が覚めにくく、起きたときに休めた感じがあることも大切です。",
+      "en": "Hours are not everything. Sleeping without many breaks and waking up rested matter too."
+     }
+    },
+    {
+     "id": "breath",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "S2",
+      "S11"
+     ],
+     "heading": {
+      "ja": "眠りと呼吸",
+      "en": "Sleep and breathing"
+     },
+     "text": {
+      "ja": "眠っているあいだも、呼吸は自動で続きます。「寝ているときに息が止まっている」と言われた、大きないびきが続く、昼間に強く眠い、というときは、医療機関に相談してください。",
+      "en": "Breathing continues by itself while you sleep. If someone says your breathing stops at night, if you often snore loudly, or if you are very sleepy in the daytime, see a doctor."
+     }
+    },
+    {
+     "id": "teach",
+     "type": "note",
+     "levels": [
+      2
+     ],
+     "sources": [
+      "S10",
+      "S11"
+     ],
+     "heading": {
+      "ja": "説明できるようになろう：古い分け方と、役割の線引き",
+      "en": "Be able to explain: the older system, and your role"
+     },
+     "text": {
+      "ja": "古い本には、ノンレム睡眠を4段階に分けた図があります。この教科書では、N1・N2・N3の3段階で説明します。また、呼吸法で睡眠時無呼吸が治るとは説明しません。気づいたことを記録し、必要な人を医療につなぎます。",
+      "en": "Older books show four stages of non-REM sleep. This textbook uses three: N1, N2 and N3. Never say that breathing exercises cure sleep apnoea. Record what you notice and guide people to medical care when needed."
+     }
+    },
+    {
+     "id": "flow",
+     "type": "flow",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "寝る前の、小さな流れ",
+      "en": "A short routine before bed"
+     },
+     "steps": [
+      {
+       "kind": "asana",
+       "text": {
+        "ja": "仰向けになり、手足の指を大きく広げて、ふっとゆるめる。3回ほど。",
+        "en": "Lie on your back. Spread your fingers and toes wide, then let go. About three times."
+       }
+      },
+      {
+       "kind": "breath",
+       "text": {
+        "ja": "秒数を気にせず、楽な呼吸を続ける。息は止めない。",
+        "en": "Breathe comfortably without counting. Do not hold your breath."
+       }
+      },
+      {
+       "kind": "meditation",
+       "text": {
+        "ja": "ふとんに触れている背中や足の感覚に、静かに気づく。眠れなくてもかまわない。",
+        "en": "Quietly notice your back and legs resting on the bed. It is fine if sleep does not come."
+       }
+      }
+     ]
+    },
+    {
+     "id": "check",
+     "type": "check",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "S10"
+     ],
+     "question": {
+      "ja": "深い眠り（N3）が多いのは、一晩のうち、いつごろですか。",
+      "en": "When in the night is deep sleep (N3) more common?"
+     },
+     "options": [
+      {
+       "text": {
+        "ja": "夜の後半",
+        "en": "Late in the night"
+       },
+       "why": {
+        "ja": "後半に多いのは、レム睡眠です。",
+        "en": "It is REM sleep that is more common later."
+       }
+      },
+      {
+       "text": {
+        "ja": "どの時間も同じ",
+        "en": "The same all night"
+       },
+       "why": {
+        "ja": "眠りの割合は、時間とともに変わります。",
+        "en": "The mix changes as the night goes on."
+       }
+      },
+      {
+       "text": {
+        "ja": "夜の前半",
+        "en": "Early in the night"
+       },
+       "correct": true,
+       "why": {
+        "ja": "後半になると、レム睡眠が増えます。",
+        "en": "REM sleep becomes more common later."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "17-1",
+   "assetId": "BM-CH17-A001",
+   "theme": "leaf",
+   "chapter": {
+    "ja": "第17章 プラーナーヤーマ",
+    "en": "Chapter 17: Pranayama"
+   },
+   "title": {
+    "ja": "呼吸を意識的に整えるヨガの実践",
+    "en": "The yoga practice of regulating the breath"
+   },
+   "lead": {
+    "ja": "プラーナーヤーマは、呼吸に気づき、呼吸を意識的に整えるヨガの実践です。",
+    "en": "Pranayama is the yoga practice of noticing the breath and regulating it consciously."
+   },
+   "fixed": [
+    "I053",
+    "I056"
+   ],
+   "blocks": [
+    {
+     "id": "why",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "なぜヨガを学ぶのか",
+      "en": "Why learn yoga here?"
+     },
+     "text": {
+      "ja": "この教材では、アーサナで体を準備し、呼吸を整えてから、瞑想へ進みます。呼吸だけを切り離さず、体の準備から静かに座るまでを通して学びます。",
+      "en": "In this textbook we prepare the body with asana, regulate the breath, and then move into meditation. We do not separate the breath. We learn the whole path, from preparing the body to sitting quietly."
+     },
+     "media": "seated",
+     "alt": {
+      "ja": "背すじを伸ばして座る人と、肺・横隔膜を表した絵",
+      "en": "A person sitting tall, with the lungs and diaphragm shown"
+     }
+    },
+    {
+     "id": "flow",
+     "type": "flow",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "アーサナから瞑想へ",
+      "en": "From asana to meditation"
+     },
+     "steps": [
+      {
+       "kind": "asana",
+       "text": {
+        "ja": "足の裏で床を押し、足指と手指を広げて、座る体を準備する。",
+        "en": "Press the floor, spread your toes and fingers, and prepare your body to sit."
+       }
+      },
+      {
+       "kind": "breath",
+       "text": {
+        "ja": "プラーナーヤーマ。呼吸に気づき、無理のない長さで整える。",
+        "en": "Pranayama. Notice the breath and regulate it within your comfort."
+       }
+      },
+      {
+       "kind": "meditation",
+       "text": {
+        "ja": "ディヤーナ。呼吸を整えるのをやめ、静かに座る。",
+        "en": "Dhyana. Stop regulating the breath and sit quietly."
+       }
+      }
+     ]
+    },
+    {
+     "id": "classic",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "HYP"
+     ],
+     "heading": {
+      "ja": "古典に見る順番",
+      "en": "The order in a classical text"
+     },
+     "text": {
+      "ja": "『ハタ・ヨーガ・プラディーピカー』は、第1章でアーサナ、第2章で呼吸の実践を説いています。第2章の最初に、姿勢が安定してから呼吸の実践に進むとあります。",
+      "en": "The Hatha Yoga Pradipika teaches asana in chapter 1 and breathing practice in chapter 2. Chapter 2 opens by saying that breath practice comes once posture is steady."
+     }
+    },
+    {
+     "id": "learn",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "この章で学ぶこと",
+      "en": "In this chapter"
+     },
+     "text": {
+      "ja": "プラーナという考え方。3つの呼吸法。安全に行うための注意。現代の呼吸法との違い。",
+      "en": "The idea of prana. Three breathing practices. Cautions for safe practice. How they differ from modern methods."
+     }
+    },
+    {
+     "id": "teach",
+     "type": "note",
+     "levels": [
+      2
+     ],
+     "sources": [
+      "S13",
+      "TX"
+     ],
+     "heading": {
+      "ja": "説明できるようになろう：伝統と医学を分ける",
+      "en": "Be able to explain: tradition and medicine"
+     },
+     "text": {
+      "ja": "「伝統ではこう伝えられています」と「研究で確かめられています」を分けて話します。病気が治る、体の機能が上がる、とは言いません。治療中の人には、治療をやめずに主治医と相談するよう伝えます。",
+      "en": "Keep “tradition says” apart from “research shows”. Do not say it cures disease or improves body functions. Tell people in treatment to keep their treatment and talk to their doctor."
+     }
+    },
+    {
+     "id": "source",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "CYP"
+     ],
+     "heading": {
+      "ja": "参考にした資料",
+      "en": "About our source"
+     },
+     "text": {
+      "ja": "この章は、インドAYUSH省のCommon Yoga Protocol（2026年5月版）などを参考にして、全日本ヨガ連盟が書いたものです。インド政府の認定や承認を示すものではありません。",
+      "en": "This chapter was written by the All Japan Yoga Federation with reference to the Common Yoga Protocol (May 2026) of India’s Ministry of Ayush, among other sources. It does not imply approval or certification by the Government of India."
+     }
+    },
+    {
+     "id": "check",
+     "type": "check",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "question": {
+      "ja": "この章では、Common Yoga Protocolをどのように使いましたか。",
+      "en": "How did this chapter use the Common Yoga Protocol?"
+     },
+     "options": [
+      {
+       "text": {
+        "ja": "参考資料の一つにした",
+        "en": "As one of the references"
+       },
+       "why": {
+        "ja": "文章は、全日本ヨガ連盟が書いています。",
+        "en": "The text itself was written by the federation."
+       },
+       "correct": true
+      },
+      {
+       "text": {
+        "ja": "インド政府がこの教科書を認定した証明にした",
+        "en": "As proof that the Government of India certified this textbook"
+       },
+       "why": {
+        "ja": "認定や承認を示すものではありません。",
+        "en": "It implies no certification."
+       }
+      },
+      {
+       "text": {
+        "ja": "病気を治す方法の決まりにした",
+        "en": "As rules for curing disease"
+       },
+       "why": {
+        "ja": "治療の方法としては使いません。",
+        "en": "We do not use it as treatment."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "17-2",
+   "assetId": "BM-CH17-A002",
+   "theme": "sky",
+   "chapter": {
+    "ja": "第17章 プラーナーヤーマ",
+    "en": "Chapter 17: Pranayama"
+   },
+   "title": {
+    "ja": "はじめの呼吸：自然呼吸観察",
+    "en": "The first practice: watching the natural breath"
+   },
+   "lead": {
+    "ja": "呼吸を変える前に、今の呼吸に気づきます。初めての人は、ここから始めましょう。",
+    "en": "Before you change your breath, notice it as it is. If you are new, start here."
+   },
+   "fixed": [
+    "I009",
+    "I052",
+    "I057",
+    "I062"
+   ],
+   "blocks": [
+    {
+     "id": "natural",
+     "type": "practice",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "catalogId": "C001",
+     "visual": "none",
+     "heading": {
+      "ja": "自然呼吸観察",
+      "en": "Watching the natural breath"
+     },
+     "text": {
+      "ja": "空気の出入りを、変えようとせずに見守ります。",
+      "en": "Watch the air come and go without trying to change it."
+     },
+     "dose": {
+      "ja": "1〜3分",
+      "en": "1–3 minutes"
+     },
+     "steps": [
+      {
+       "dir": "ready",
+       "text": {
+        "ja": "手足の指を広げ、足の裏で床を押してから、楽に座る",
+        "en": "Spread your fingers and toes, press the floor, then sit comfortably"
+       }
+      },
+      {
+       "dir": "ready",
+       "text": {
+        "ja": "背すじを軽く伸ばし、肩、あご、お腹の力を抜く",
+        "en": "Lengthen your spine and soften your shoulders, jaw and belly"
+       }
+      },
+      {
+       "dir": "watch",
+       "text": {
+        "ja": "目は開けたままでもかまわない。鼻や口を通る空気、または胸やお腹の動きに気づく",
+        "en": "You may keep your eyes open. Notice the air passing through your nose or mouth, or the movement of your chest and belly"
+       }
+      },
+      {
+       "dir": "watch",
+       "text": {
+        "ja": "変えようとせず、流れを見守る。目を閉じていたら、終わりにゆっくり開ける",
+        "en": "Watch it flow without changing it. If your eyes are closed, open them slowly at the end"
+       }
+      }
+     ],
+     "avoid": {
+      "ja": "観察していて不安が強くなるとき。足の裏など、呼吸以外の感覚に注意を移します。",
+      "en": "If watching makes you anxious, move your attention away from the breath, for example to the soles of your feet."
+     }
+    },
+    {
+     "id": "gentle",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "大切なこと",
+      "en": "What matters"
+     },
+     "text": {
+      "ja": "初めての人は、強い呼吸法や長い息止めから始めません。ほかの人と比べません。",
+      "en": "Do not begin with forceful breathing or long holds. Do not compare yourself with others."
+     }
+    },
+    {
+     "id": "flow",
+     "type": "flow",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "アーサナのあと、瞑想の前に",
+      "en": "After asana, before meditation"
+     },
+     "steps": [
+      {
+       "kind": "asana",
+       "text": {
+        "ja": "ポーズを終えたら、楽に座り、体の温かさを感じる。",
+        "en": "After your poses, sit comfortably and feel the warmth in your body."
+       }
+      },
+      {
+       "kind": "breath",
+       "text": {
+        "ja": "自然呼吸観察を1分。",
+        "en": "Watch your natural breath for one minute."
+       }
+      },
+      {
+       "kind": "meditation",
+       "text": {
+        "ja": "そのまま、静かに座り続ける。",
+        "en": "Stay seated in stillness."
+       }
+      }
+     ]
+    },
+    {
+     "id": "session",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "CYP",
+      "TX"
+     ],
+     "heading": {
+      "ja": "ヨガの1回の流れ（例）",
+      "en": "One way a session can go"
+     },
+     "text": {
+      "ja": "Common Yoga Protocolを参考にした例です。祈り、ゆるめる動き、アーサナ、カパラバティ、プラーナーヤーマ、ディヤーナ、決意、平和の祈り。この教材の入門編では、カパラバティは特徴と注意だけを学び、実技は行いません。",
+      "en": "An example based on the Common Yoga Protocol: prayer, loosening movements, asana, kapalabhati, pranayama, dhyana, resolve, and a prayer for peace. At beginner level we study the features and cautions of kapalabhati but do not practise it."
+     }
+    },
+    {
+     "id": "next",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "CYP",
+      "TX"
+     ],
+     "heading": {
+      "ja": "次に学ぶ3つの呼吸法",
+      "en": "Three practices to learn next"
+     },
+     "text": {
+      "ja": "ナディショーダナは、左右の鼻を交互に使います。シータリーは、丸めた舌の間から吸います。ブラーマリーは、小さな響きをのせて吐きます。この教材の型では、耳をふさぎません。",
+      "en": "Nadi Shodhana uses each nostril in turn. Sitali draws air through a rolled tongue. Bhramari hums softly on the out-breath. In our form, the ears stay uncovered."
+     }
+    },
+    {
+     "id": "teach",
+     "type": "note",
+     "levels": [
+      2
+     ],
+     "sources": [
+      "CYP"
+     ],
+     "heading": {
+      "ja": "説明できるようになろう：カパラバティを避ける人",
+      "en": "Be able to explain: who should avoid kapalabhati"
+     },
+     "text": {
+      "ja": "同じ資料の40頁は、心臓の病気、高血圧、めまい、慢性の鼻血、てんかん、片頭痛、脳卒中、ヘルニア、胃潰瘍のある人と、妊娠中・月経中の人に、カパラバティを避けるよう書いています。すすめられるかを自分で判断せず、医師への相談を案内します。",
+      "en": "Page 40 of the same source says to avoid kapalabhati with heart conditions, high blood pressure, dizziness, chronic nosebleeds, epilepsy, migraine, stroke, hernia or gastric ulcer, and during pregnancy and menstruation. Do not decide for others. Direct them to a doctor."
+     }
+    },
+    {
+     "id": "source",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "CYP"
+     ],
+     "heading": {
+      "ja": "参考にした資料",
+      "en": "About our source"
+     },
+     "text": {
+      "ja": "Common Yoga Protocolは、インドAYUSH省が公開している、ヨガの手順をまとめた資料です（2026年5月版）。この教材は、同省の認定や承認を示すものではありません。",
+      "en": "The Common Yoga Protocol (May 2026) is a guide to yoga practice made public by India’s Ministry of Ayush. This material does not imply its approval or certification."
+     }
+    },
+    {
+     "id": "check",
+     "type": "check",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "question": {
+      "ja": "この教材で、初めての人に最初にすすめている練習はどれですか。",
+      "en": "Which practice does this textbook recommend first for beginners?"
+     },
+     "options": [
+      {
+       "text": {
+        "ja": "長時間の息止め",
+        "en": "Holding the breath for a long time"
+       },
+       "why": {
+        "ja": "初めての人は、長い息止めから始めません。",
+        "en": "Beginners do not start with long holds."
+       }
+      },
+      {
+       "text": {
+        "ja": "強いカパラバティを何百回も行う",
+        "en": "Hundreds of forceful kapalabhati breaths"
+       },
+       "why": {
+        "ja": "この教材の入門編では行いません。",
+        "en": "We do not practise it at beginner level."
+       }
+      },
+      {
+       "text": {
+        "ja": "自然呼吸観察",
+        "en": "Watching the natural breath"
+       },
+       "why": {
+        "ja": "呼吸を変えずに、気づくことから始めます。",
+        "en": "Start by noticing, without changing anything."
+       },
+       "correct": true
+      }
+     ]
+    }
+   ],
+   "hero": "sunrise",
+   "heroAlt": {
+    "ja": "朝の水辺で座る人の後ろ姿",
+    "en": "A person seated by the water at sunrise, seen from behind"
+   }
+  },
+  {
+   "id": "17-3",
+   "assetId": "BM-CH17-A003",
+   "theme": "leaf",
+   "chapter": {
+    "ja": "第17章 プラーナーヤーマ",
+    "en": "Chapter 17: Pranayama"
+   },
+   "title": {
+    "ja": "3つの呼吸法",
+    "en": "Three breathing practices"
+   },
+   "lead": {
+    "ja": "ヨガでは、呼吸に気づき、意識して整える実践をプラーナーヤーマと呼びます。座る準備をしてから始め、最後は静かに座ります。",
+    "en": "In yoga, noticing and consciously regulating the breath is called pranayama. Prepare your body first, and finish by sitting quietly."
+   },
+   "fixed": [
+    "I008",
+    "I052",
+    "I057",
+    "I062"
+   ],
+   "blocks": [
+    {
+     "id": "prana",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "プラーナとは",
+      "en": "What is prana?"
+     },
+     "text": {
+      "ja": "ヨガの伝統で、生命のエネルギーを表す言葉です。酸素のように測れる物質の名前ではありません。",
+      "en": "In the yoga tradition, prana means life energy. It is not the name of a substance that can be measured, like oxygen."
+     }
+    },
+    {
+     "id": "prepare",
+     "type": "flow",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "1回の流れ",
+      "en": "The shape of a session"
+     },
+     "steps": [
+      {
+       "kind": "asana",
+       "text": {
+        "ja": "手足の指を広げ、足の裏で床を押して立つ。それから楽に座り、背すじを伸ばす。",
+        "en": "Spread your fingers and toes, stand and press the floor with your soles. Then sit comfortably with a long spine."
+       }
+      },
+      {
+       "kind": "breath",
+       "text": {
+        "ja": "下の3つから1つを選ぶ。どれも息を止めない。鼻で楽に息ができないときは、3つとも休む。",
+        "en": "Choose one practice below. None of them holds the breath. If you cannot breathe easily through your nose, rest from all three."
+       }
+      },
+      {
+       "kind": "meditation",
+       "text": {
+        "ja": "手を下ろし、ふだんの呼吸に戻して、1分ほど静かに座る。",
+        "en": "Lower your hands, return to your usual breathing, and sit quietly for about a minute."
+       }
+      }
+     ]
+    },
+    {
+     "id": "nadi",
+     "type": "practice",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX",
+      "CYP"
+     ],
+     "media": "nadi-hand",
+     "catalogId": "C002",
+     "visual": "nostril",
+     "heading": {
+      "ja": "ナディショーダナ",
+      "en": "Nadi Shodhana"
+     },
+     "alt": {
+      "ja": "右手の親指を右の鼻の横に、薬指と小指を左の鼻の横に添え、人差し指と中指を眉間に当てた人",
+      "en": "A person with the right thumb beside the right nostril, ring and little fingers beside the left, and two fingers resting between the eyebrows"
+     },
+     "text": {
+      "ja": "左右の鼻を交互に使う呼吸法です。この教材の型では、右手の人差し指と中指を眉間に添え、親指を右の小鼻、薬指と小指を左の小鼻に添えます。左右を切り替えるときも、息を止めません。",
+      "en": "Breathing through each nostril in turn. In our form, rest the right index and middle fingers between your eyebrows, the thumb beside the right nostril, and the ring and little fingers beside the left. Do not hold your breath when you change sides."
+     },
+     "dose": {
+      "ja": "3〜5往復は、この教材の例です。左から吸って右から吐き、右から吸って左から吐くと1往復です。",
+      "en": "3–5 rounds is this textbook’s example. In left, out right, in right, out left makes one round."
+     },
+     "steps": [
+      {
+       "open": "L",
+       "dir": "in",
+       "text": {
+        "ja": "親指で右の鼻を軽く閉じ、左の鼻から吸う",
+        "en": "Close the right nostril lightly with your thumb and breathe in through the left"
+       }
+      },
+      {
+       "open": "R",
+       "dir": "out",
+       "text": {
+        "ja": "薬指と小指で左を軽く閉じ、親指をゆるめて、右の鼻から吐く",
+        "en": "Close the left with your ring and little fingers, release your thumb, and breathe out through the right"
+       }
+      },
+      {
+       "open": "R",
+       "dir": "in",
+       "text": {
+        "ja": "そのまま、右の鼻から吸う",
+        "en": "Stay there and breathe in through the right"
+       }
+      },
+      {
+       "open": "L",
+       "dir": "out",
+       "text": {
+        "ja": "親指で右を軽く閉じ、薬指と小指をゆるめて、左の鼻から吐く。これで1往復",
+        "en": "Close the right with your thumb, release the other fingers, and breathe out through the left. That is one round"
+       }
+      }
+     ],
+     "avoid": {
+      "ja": "鼻で楽に息ができないとき。鼻は強く押さえません。",
+      "en": "When you cannot breathe easily through your nose. Never press hard."
+     }
+    },
+    {
+     "id": "sitali",
+     "type": "practice",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX",
+      "CYP"
+     ],
+     "media": "sitali",
+     "catalogId": "C004",
+     "visual": "wave",
+     "heading": {
+      "ja": "シータリー",
+      "en": "Sitali"
+     },
+     "alt": {
+      "ja": "舌を筒の形に丸めて息を吸う人",
+      "en": "A person breathing in through a rolled tongue"
+     },
+     "text": {
+      "ja": "丸めた舌の間から吸う呼吸法です。伝統では、涼しさを感じる呼吸として伝えられています。舌を丸められない人は、ほかの2つから選びましょう。",
+      "en": "Breathing in through a rolled tongue. By tradition it is known as a cooling breath. If you cannot roll your tongue, choose one of the other two."
+     },
+     "dose": {
+      "ja": "3〜5回は、この教材の例です。",
+      "en": "3–5 times is this textbook’s example."
+     },
+     "steps": [
+      {
+       "dir": "ready",
+       "text": {
+        "ja": "楽に座り、舌を筒の形に丸める",
+        "en": "Sit comfortably and roll your tongue into a tube"
+       }
+      },
+      {
+       "dir": "in",
+       "text": {
+        "ja": "舌の間から、ゆっくり吸う",
+        "en": "Breathe in slowly through the tube"
+       }
+      },
+      {
+       "dir": "out",
+       "text": {
+        "ja": "舌をしまって口を閉じ、鼻からゆっくり吐く",
+        "en": "Draw your tongue in, close your mouth and breathe out slowly through the nose"
+       }
+      }
+     ],
+     "avoid": {
+      "ja": "参考資料の注意：重いかぜ、せき、扁桃炎のとき。この教材でさらに休む目安：のど、鼻、口に不調があるとき。冷えやすい人や、寒い場所にいるとき。鼻で楽に吐けないとき。",
+      "en": "Caution in the source: a severe cold, a cough or tonsillitis. This textbook also says to rest when your throat, nose or mouth is unwell, if you chill easily, in a cold place, or when you cannot breathe out easily through your nose."
+     }
+    },
+    {
+     "id": "bhramari",
+     "type": "practice",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX",
+      "CYP"
+     ],
+     "media": "bhramari",
+     "catalogId": "C003",
+     "visual": "wave",
+     "heading": {
+      "ja": "ブラーマリー（簡易の型）",
+      "en": "Bhramari (simple form)"
+     },
+     "alt": {
+      "ja": "目を閉じ、耳をふさがずに座る人",
+      "en": "A person sitting with eyes closed and ears uncovered"
+     },
+     "text": {
+      "ja": "吐く息に、蜂の羽音のような小さな響きをのせる呼吸法です。この型では、耳をふさぎません。",
+      "en": "Breathing out with a soft hum, like a bee. In this form, you do not cover your ears."
+     },
+     "dose": {
+      "ja": "3〜5回は、この教材の例です。",
+      "en": "3–5 times is this textbook’s example."
+     },
+     "steps": [
+      {
+       "dir": "ready",
+       "text": {
+        "ja": "楽に座り、目を閉じる",
+        "en": "Sit comfortably and close your eyes"
+       }
+      },
+      {
+       "dir": "in",
+       "text": {
+        "ja": "鼻から静かに吸う",
+        "en": "Breathe in quietly through the nose"
+       }
+      },
+      {
+       "dir": "out",
+       "text": {
+        "ja": "口を閉じ、「んー」と小さく響かせながら吐く。顔や頭の響きを感じる",
+        "en": "With your lips closed, breathe out with a soft “mmm”. Feel the hum in your face and head"
+       }
+      }
+     ],
+     "avoid": {
+      "ja": "参考資料の注意：鼻や耳に感染症があるとき。この教材でさらに休む目安：鼻や耳に、痛みや強い違和感があるとき。鼻で楽に息ができないとき。",
+      "en": "Caution in the source: an infection of the nose or ears. This textbook also says to rest when you have pain or strong discomfort there, or cannot breathe easily through your nose."
+     }
+    },
+    {
+     "id": "kumbhaka",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "クンバカ（息止め）は、次の段階で",
+      "en": "Kumbhaka (breath retention) comes later"
+     },
+     "text": {
+      "ja": "クンバカは、ヨガの呼吸の大切な実践です。このページでは練習しません。入門の型に慣れたというだけで、自分で始めないでください。体の状態の確認と、注意を学んでから進みます。",
+      "en": "Kumbhaka is an important yoga practice, but we do not practise it on this page. Being at ease with the beginner forms is not enough reason to start it on your own. Check your health and learn the cautions first."
+     }
+    },
+    {
+     "id": "cyp",
+     "type": "note",
+     "levels": [
+      2
+     ],
+     "sources": [
+      "CYP"
+     ],
+     "heading": {
+      "ja": "説明できるようになろう：資料の読み方",
+      "en": "Be able to explain: reading the source"
+     },
+     "text": {
+      "ja": "インドAYUSH省の資料（2026年5月版）では、ナディショーダナが41〜42頁、シータリーが43〜44頁、ブラーマリーが45〜46頁にあります。資料のナディショーダナは、人差し指と中指を折る型です。このページの絵は、2本を眉間に添える別の型です。資料は、どれも1回のあとに4回くり返します。ブラーマリーには、簡易の型1と、指で目や耳を閉じる型2があり、このページは型1です。「効果」の欄は、治療の効果としては紹介しません。",
+      "en": "In the Indian Ministry of Ayush protocol (May 2026), Nadi Shodhana is on pages 41–42, Sitali on 43–44 and Bhramari on 45–46. Its Nadi Shodhana folds the index and middle fingers. Our picture shows a different form, with those fingers between the eyebrows. The source repeats each practice four more times after the first. Bhramari has a simple Type 1 and a Type 2 in which the fingers close the eyes and ears. This page uses Type 1. We do not present the “Benefits” sections as treatment effects."
+     }
+    },
+    {
+     "id": "check",
+     "type": "check",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "question": {
+      "ja": "プラーナーヤーマの基本として適切なのはどれですか。",
+      "en": "Which is a sound basis for pranayama?"
+     },
+     "options": [
+      {
+       "text": {
+        "ja": "できるだけ長く、苦しくても息を止める",
+        "en": "Hold your breath as long as possible, even if it hurts"
+       },
+       "why": {
+        "ja": "苦しくなる前にやめます。",
+        "en": "Stop before it becomes uncomfortable."
+       }
+      },
+      {
+       "text": {
+        "ja": "呼吸を丁寧に観察し、安全に整える",
+        "en": "Observe the breath carefully and regulate it safely"
+       },
+       "correct": true,
+       "why": {
+        "ja": "無理をせず、自分のペースで行います。",
+        "en": "Go at your own pace, without strain."
+       }
+      },
+      {
+       "text": {
+        "ja": "強い呼吸だけを毎日行う",
+        "en": "Do only forceful breathing every day"
+       },
+       "why": {
+        "ja": "強い呼吸は、入門の型では使いません。",
+        "en": "Forceful breathing is not part of these beginner forms."
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
