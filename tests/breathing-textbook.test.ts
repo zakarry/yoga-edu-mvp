@@ -182,10 +182,12 @@ test('紙袋で吐いた息を吸い直す方法は、使わないと書く', ()
 });
 
 test('受験者が読む教科書は、設定があるときだけ出る。承認された日本語だけで、検定の範囲だけを出す', () => {
-  assert.equal(showTextbook(undefined, '?entry=textbook'), false);
-  assert.equal(showTextbook('off', '?entry=textbook'), false);
-  assert.equal(showTextbook('on', ''), false);
-  assert.equal(showTextbook('on', '?entry=textbook'), true);
+  assert.equal(showTextbook(undefined, 'yogai.net', '?entry=textbook'), false);
+  assert.equal(showTextbook('off', 'yogai.net', '?entry=textbook'), false);
+  assert.equal(showTextbook('on', 'yogai.net', ''), false);
+  assert.equal(showTextbook('on', 'yogai.net', '?entry=textbook'), true);
+  assert.equal(showTextbook(undefined, 'yogai.net', '?entry=textbook-reader'), false);
+  assert.equal(showTextbook(undefined, 'deploy-preview-236--a.netlify.app', '?entry=textbook-reader'), true);
   const reader = readFileSync('src/textbook/TextbookReader.tsx', 'utf8');
   assert.match(reader, /<PageArticle key=\{page\.id\} page=\{page\} level=\{1\} lang="ja" \/>/);
   assert.doesNotMatch(reader, /TextbookDrill|notes/);

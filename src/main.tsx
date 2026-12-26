@@ -42,7 +42,7 @@ window.addEventListener('vite:preloadError', (event) => {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {showTextbook(import.meta.env.VITE_TEXTBOOK, window.location.search)
+    {showTextbook(import.meta.env.VITE_TEXTBOOK, window.location.hostname, window.location.search)
       ? <React.Suspense fallback={null}><TextbookReader /></React.Suspense>
       : showTextbookPreview(window.location.hostname, window.location.search)
       ? <React.Suspense fallback={null}><TextbookPreview /></React.Suspense>
