@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
-import { PAGES, SAFETY, SOURCES, blocksFor, needsSafety, teacherChunks } from '../src/textbook/textbook';
+import { APPROVED_PAGE_IDS, PAGES, SAFETY, SOURCES, blocksFor, needsSafety, teacherChunks } from '../src/textbook/textbook';
 import { CHECK_REFS, textbookDrill } from '../src/textbook/drill';
 import { showTextbookPreview } from '../src/textbook/preview';
 
-const raw = readFileSync('src/textbook/pages.json', 'utf8');
+const approved = readFileSync('src/textbook/pages.json', 'utf8');
+const added = readFileSync('src/textbook/pages-additional.json', 'utf8');
+const raw = approved + added;
 const every = new Set(PAGES.flatMap((p) => p.blocks.map((b) => `${p.id}/${b.id}`)));
 
 test('本番のホストでは出さない。確認用の画面でも、指定したときだけ', () => {
@@ -116,7 +119,7 @@ test('ドリルには承認した問題だけを、教科書と同じ正解と�
 
 test('119番の目安は、どのページでも1か所から出し、意識の異常に条件を付けない', () => {
   for (const w of ['息切れ', '胸の痛み', '圧迫される', '唇が青い', '返事がない', '返事がおかしい']) assert.ok(SAFETY.emergency.ja.some((s) => s.includes(w)), w);
-  assert.doesNotMatch(raw.replace(/"safety"[\s\S]*?"pages"/, ''), /強いときは119番|痛みは119番/);
+  assert.doesNotMatch(approved.replace(/"safety"[\s\S]*?"pages"/, ''), /強いときは119番|痛みは119番/);
   const view = readFileSync('src/textbook/TextbookPreview.tsx', 'utf8');
   // 練習・1回の流れ・数える練習の3つとも、手順の前に出す。
   assert.ok(view.indexOf('<StopNote') < view.indexOf('className="tb-steps"'));
@@ -130,4 +133,21 @@ test('確認問題の正解の位置が、1か所に偏らない', () => {
   const count = [0, 1, 2].map((i) => at.filter((x) => x === i).length);
   assert.ok(Math.max(...count) - Math.min(...count) <= 1, count.join());
   assert.ok(at.every((x, i) => i === 0 || x !== at[i - 1]), '同じ位置を続けない');
+});
+
+test('承認ずみの11ページは、変えていない', () => {
+  // 直すときは、大橋さんの承認をもらってから、この値を入れ替える。
+  assert.equal(createHash('sha256').update(approved).digest('hex'), '997d2d4553549f907356761d671206a3fae77fcea796374c154963c7c98b6a6f');
+});
+
+test('追加のページは、承認ずみと番号が重ならず、承認前と分かる', () => {
+  const more = JSON.parse(added) as { status: string; pages: { id: string }[] };
+  assert.equal(more.status, 'draft');
+  assert.equal(PAGES.length, APPROVED_PAGE_IDS.size + more.pages.length);
+  assert.equal(new Set(PAGES.map((p) => p.id)).size, PAGES.length);
+  for (const p of more.pages) assert.equal(APPROVED_PAGE_IDS.has(p.id), false, p.id);
+});
+
+test('薬・病名・息止めについて、危ない言い方をしていない', () => {
+  for (const w of ['薬をやめてよい', '必ず治', '治ります', '血圧が下が', '長く止めるほど上達', '袋を口に当てます']) assert.ok(!added.includes(w), w);
 });

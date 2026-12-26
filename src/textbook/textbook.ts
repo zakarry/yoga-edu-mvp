@@ -1,4 +1,5 @@
 import data from './pages.json';
+import more from './pages-additional.json';
 
 /*
   2026-12-26: 1枚の画像に文字・絵・問題を焼き込んでいた教科書を、部品に分ける試作。
@@ -36,8 +37,12 @@ export type TextbookPage = {
 };
 
 export const BOOK = data.book as Text;
-export const PAGES = data.pages as unknown as TextbookPage[];
-export const SOURCES = data.sources as Record<string, { title: string; url: string | null }>;
+/** 2026-12-26 に承認された11ページ。内容を変えたら、テストが止める。 */
+export const APPROVED_PAGE_IDS: ReadonlySet<string> = new Set(data.pages.map((p) => p.id));
+const order = (id: string) => { const [a, b] = id.split('-').map(Number); return a * 100 + b; };
+/** 承認ずみの11ページと、呼吸検定の範囲をうめる追加のページ（承認前）を、章の順に並べる。 */
+export const PAGES = ([...data.pages, ...more.pages] as unknown as TextbookPage[]).sort((a, b) => order(a.id) - order(b.id));
+export const SOURCES: Record<string, { title: string; url: string | null }> = { ...data.sources, ...more.sources };
 export const SAFETY = data.safety as unknown as {
   stop: { ja: string[]; en: string[] }; emergency: { ja: string[]; en: string[] };
   then: Text; short: Text; ask: Text; call: Text; unsure: Text; sources: string[];
