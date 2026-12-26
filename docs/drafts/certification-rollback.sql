@@ -15,5 +15,6 @@ begin
 end; $$;
 drop function if exists public.cert_keep_approved();
 drop function if exists public.cert_keep_price();
+drop function if exists public.cert_reviews_append_only();
 delete from vault.secrets where name in ('cert_hash_key', 'cert_webhook_stand_in');
 commit;

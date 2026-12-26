@@ -1,3 +1,4 @@
+import { contentHash } from '../../supabase/functions/_shared/certificationReviews';
 import type { Scope } from '../../supabase/functions/_shared/certificationApi';
 import type { BankQuestion, Holder } from '../../supabase/functions/_shared/certificationSql';
 import type { DemoOrders } from './demoOrders';
@@ -5,6 +6,8 @@ import type { DemoStore } from './demoServer';
 
 /* 見本：氏名・再発行・会員の確認・問題の承認。記録は、画面を閉じると消える。 */
 export type DemoDesk = Scope['desk'] & { questions: BankQuestion[]; asked: Map<string, { memberNo: string; askedAt: number }> };
+
+const content = (q: BankQuestion) => ({ ...q, reasons: (q.details.reasons as string[] | undefined) ?? [], evidence: (q as { evidence?: string[] }).evidence ?? [] });
 
 export function demoDesk(certs: DemoStore, orders: DemoOrders): DemoDesk {
   const names = new Map<string, string>();
@@ -37,18 +40,18 @@ export function demoDesk(certs: DemoStore, orders: DemoOrders): DemoDesk {
       const right = [...certs.rights.values()].find((r) => r.orderId === orderId);
       return o && right ? (await certs.attempts(o.candidateId, o.track)).filter((a) => a.entitlementId === right.id).map((a) => ({ id: a.id, startedAt: a.startedAt, submittedAt: a.submittedAt, voided: a.voided !== null, passed: a.result?.passed ?? false })) : [];
     },
-    bank: async (t) => structuredClone(questions.filter((q) => q.track === t)),
+    bank: async (t) => Promise.all(structuredClone(questions.filter((q) => q.track === t)).map(async (q) => ({ ...q, hash: await contentHash(content(q)) }))),
     addQuestion: async (n) => {
       const at = questions.findIndex((q) => q.id === n.id);
       const old = questions[at];
-      const next: BankQuestion = { ...n, version: (old?.version ?? 0) + 1, approved: false, retired: false, reviews: old?.reviews ?? [] };
+      const next: BankQuestion = { ...n, version: (old?.version ?? 0) + 1, approved: false, retired: false, hash: '', reviews: old?.reviews ?? [] };
       if (at < 0) questions.push(next); else questions[at] = next;
       return next.version;
     },
-    reviewQuestion: async (id, version, decision, comment) => {
+    reviewQuestion: async ({ id, version, decision, comment, hash, approver, decidedAt }) => {
       const q = questions.find((x) => x.id === id);
-      if (!q || q.version !== version) return false;
-      q.reviews.push({ version, decision, comment, at: Date.now() });
+      if (!q || q.version !== version || (await contentHash(content(q))) !== hash) return false;
+      q.reviews.push({ version, decision, comment, at: decidedAt, by: approver, hash });
       if (decision === 'approve') { q.approved = true; q.retired = false; } else if (q.approved) q.retired = true;
       return true;
     },

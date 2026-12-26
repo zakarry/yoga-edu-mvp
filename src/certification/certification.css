@@ -170,3 +170,4 @@
 .ct-task { border-top:1px solid #d8e0ea; padding:12px 0; } .ct-task p { margin:2px 0 8px; }
 .ct-select { display:block; width:100%; min-height:46px; font:inherit; font-weight:400; padding:6px 10px; border:1px solid #c6d2e2; border-radius:10px; background:#fff; color:inherit; }
 .ct-scroll { overflow-x:auto; } .ct-scroll .ct-table { min-width:480px; } .ct-scroll thead th { text-align:right; font-weight:700; }
+.ct-improve input { display:block; width:100%; min-height:46px; margin-top:4px; padding:6px 12px; font:inherit; font-size:1rem; font-weight:400; border:1px solid #c6d2e2; border-radius:10px; background:#fff; color:inherit; }
