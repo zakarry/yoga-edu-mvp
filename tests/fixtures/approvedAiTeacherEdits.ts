@@ -67,7 +67,11 @@
 //   （open_login）を足す。Newest first.
 // - 2026-12-20 (owner: 「残り今やって」): ボタンの上の見出しが「このまま実践しますか？」のままで、
 //   ログインのボタンにかかっていなかった。行き先にログインが混ざるときだけ言い換える。
+// - 2026-12-26 (owner: 「原著の版として第5版という表記は使用しない」): 参考にした教材の名前を、共通の教科書名の定数から出す。
+//   会話・安全判定・実践の動きは変えない（import 1行と、表示の1行だけ）。Newest first.
 const APPROVED_EDITS: ReadonlyArray<readonly [approved: string, original: string]> = [
+  ["                  {msg.knowledgeUsed && <span className=\"chat-knowledge-badge\">{msg.knowledgeSource === 'bm5' ? `教科書「${TEXTBOOK.title}」を参考にしています` : msg.knowledgeSource === 'mixed' ? `教科書「${TEXTBOOK.title}」とYoga Knowledgeを参考にしています` : 'Yoga Knowledgeを参考にしています'}</span>}\n", "                  {msg.knowledgeUsed && <span className=\"chat-knowledge-badge\">{msg.knowledgeSource === 'bm5' ? '呼吸マネージャー検定 第5版を参考にしています' : msg.knowledgeSource === 'mixed' ? '呼吸マネージャー検定 第5版・Yoga Knowledgeを参考にしています' : 'Yoga Knowledgeを参考にしています'}</span>}\n"],
+  ["import { TEXTBOOK } from '../lib/breathingLineup';\n", ""],
   ["                        {/* 2026-12-20: ログインの行き先が並ぶときは「このまま実践しますか？」が合わない。 */}\n                        <span className=\"chat-cta-label\">{list.some((a) => a.type === 'open_login') ? 'このあと、どうしますか？' : 'このまま実践しますか？'}</span>", "                        <span className=\"chat-cta-label\">このまま実践しますか？</span>"],
   ["    if (action.type === 'open_train_yoga') { onOpenTrainYoga?.(); return; }\n    // 2026-12-20: 未ログインで教材の解説を求められたとき、ログインへ進めるようにした。\n    if (action.type === 'open_login') { onOpenLogin?.(); return; }", "    if (action.type === 'open_train_yoga') { onOpenTrainYoga?.(); return; }"],
   ["  /** 電車yoga（座ったままの組み立て画面）を開く。 */\n  onOpenTrainYoga?: () => void;\n  /** 2026-12-20: 未ログインのまま教材の解説を求められたときに、ログインを開く。 */\n  onOpenLogin?: () => void;", "  /** 電車yoga（座ったままの組み立て画面）を開く。 */\n  onOpenTrainYoga?: () => void;"],

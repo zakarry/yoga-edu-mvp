@@ -1,3 +1,4 @@
+import { TEXTBOOK } from '../lib/breathingLineup';
 import { trainYogaContext, trainYogaReplyFor, TRAIN_YOGA_ACTION } from './trainYogaIntent';
 import type { TeacherContext } from './teacherContextService';
 import { getKnowledgeRanking, rankKnowledgeCandidates, getSafeExplanationCandidates, type KnowledgeExplanation, type RankedCandidate } from './teacherKnowledgeService';
@@ -106,7 +107,7 @@ function formatExplanation(
 }
 
 
-const BREATHWORK_SOURCE_LABEL = '呼吸マネージャー検定 第5版';
+const BREATHWORK_SOURCE_LABEL = `教科書「${TEXTBOOK.title}」`;
 
 function parseStyle(text: string): string | null {
   if (text.includes('リラックス') || text.includes('やさしい')) return 'relax';

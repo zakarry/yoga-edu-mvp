@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { TEXTBOOK } from '../lib/breathingLineup';
 
 export interface BM5KnowledgeEntry {
   knowledge_id: string;
@@ -669,7 +670,7 @@ export function formatBM5Response(
     }
   }
 
-  const sourceLabel = '呼吸マネージャー検定 第5版';
+  const sourceLabel = `教科書「${TEXTBOOK.title}」`;
   const passageInfo = result.passages.length > 0
     ? ` / ${result.passages.map((p) => p.section_label || p.page_label || p.passage_id).join(', ')}`
     : '';
@@ -689,13 +690,13 @@ export function buildBM5Followup(
     const sentences = detail.split(/。/).filter((s: string) => s.trim().length > 0);
     body = sentences.slice(0, 3).join('。') + '。';
   }
-  return `もう少し補足します。${body}\n\n参考：呼吸マネージャー検定 第5版 / ${result.title}`;
+  return `もう少し補足します。${body}\n\n参考：教科書「${TEXTBOOK.title}」 / ${result.title}`;
 }
 
 export function buildBM5Fallback(_teacherName: string, query: string, results: BM5SearchResult[]): string {
   if (results.length > 0) {
     const similar = results.slice(0, 3).map((r) => `「${r.title}」`).join('、');
-    return `呼吸マネージャー検定 第5版の中では、この質問に直接対応する説明を確認できませんでした。似た項目として、${similar}について聞いてみてください。`;
+    return `教科書「${TEXTBOOK.title}」の中では、この質問に直接対応する説明を確認できませんでした。似た項目として、${similar}について聞いてみてください。`;
   }
-  return `呼吸マネージャー検定 第5版の中では、この質問に直接対応する説明を確認できませんでした。呼吸、プラーナーヤーマ、横隔膜、腹式呼吸などについて聞いてみてください。`;
+  return `教科書「${TEXTBOOK.title}」の中では、この質問に直接対応する説明を確認できませんでした。呼吸、プラーナーヤーマ、横隔膜、腹式呼吸などについて聞いてみてください。`;
 }

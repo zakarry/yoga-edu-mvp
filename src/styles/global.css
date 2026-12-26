@@ -10562,6 +10562,19 @@ html, body {
   border-color: var(--green-strong);
   box-shadow: 0 0 0 3px rgba(77, 182, 172, 0.15);
 }
+.breath-lineup-book { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.breath-lineup-book strong { font-size: 22px; color: var(--navy); }
+.breath-lineup-heading { margin: 16px 0 8px; font-size: 15px; color: var(--navy); }
+.breath-lineup-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.breath-lineup-card { display: flex; flex-direction: column; gap: 4px; padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--paper); color: var(--navy); text-align: left; text-decoration: none; font: inherit; }
+button.breath-lineup-card { cursor: pointer; }
+a.breath-lineup-card:hover, button.breath-lineup-card:hover { border-color: var(--green-strong); }
+.breath-lineup-card strong { font-size: 17px; }
+.breath-lineup-role { font-size: 12px; font-weight: 600; color: var(--muted); }
+.breath-lineup-text { font-size: 14px; line-height: 1.6; color: var(--muted); }
+.breath-lineup-go { margin-top: auto; padding-top: 6px; font-size: 14px; font-weight: 600; color: var(--green-strong); }
+.breath-lineup-card.is-soon { background: transparent; border-style: dashed; }
+.breath-lineup-soon { margin-top: auto; padding-top: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .breathwork-dictionary-categories {
   padding: 16px 24px;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { PageHeader } from './PageHeader';
+import { TEXTBOOK } from '../lib/breathingLineup';
 import { searchBM5, fetchBM5ById, type BM5SearchResult, type BM5PassageEntry } from '../services/bm5RetrievalService';
 
 interface BM5KnowledgeRow {
@@ -142,7 +143,7 @@ export function BreathworkDictionaryPage({ onBackHome, onAskAITeacher, initialQu
       <PageHeader
         eyebrow="学び・検定"
         title="呼吸図鑑"
-        subtitle="呼吸マネージャー検定 第5版をベースにした呼吸の知識ライブラリ。基礎から安全まで、体系的に学べます。"
+        subtitle={`教科書「${TEXTBOOK.title}」の内容から、気になる言葉を調べられます。`}
         onBackHome={onBackHome}
       />
 
@@ -297,7 +298,7 @@ export function BreathworkDictionaryPage({ onBackHome, onAskAITeacher, initialQu
               </div>
             )}
             <div className="breathwork-dictionary-modal-source">
-              出典：呼吸マネージャー検定 第5版
+              出典：{TEXTBOOK.title}（{TEXTBOOK.publisher}）
             </div>
             <button
               className="primary-button breathwork-dictionary-modal-ask-btn"

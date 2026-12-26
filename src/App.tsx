@@ -2577,7 +2577,7 @@ export default function App() {
         )}
         {page === 'pro-yoga' && <ProYogaPage onStartDiagnosis={startDiagnosisRetake} onBackHome={() => moveTo('home')} onOpenDrill={() => moveTo('pro-drill')} />}
         {page === 'pro-drill' && <ProDrillPage onBackHome={() => moveTo('home')} />}
-        {page === 'diagnosis-v2' && <DiagnosisV2Page onMoveToSearch={() => moveTo('search')} onSaved={() => moveTo('my-page')} onOpenBreathing={() => guardDictionary('https://yogaorg.jp/breathing/', '呼吸図鑑')} onOpenProYoga={() => moveTo('pro-yoga')} />}
+        {page === 'diagnosis-v2' && <DiagnosisV2Page onMoveToSearch={() => moveTo('search')} onSaved={() => moveTo('my-page')} onOpenBreathing={() => { setDictInitialQuery(null); moveTo('breathwork-dictionary'); }} onOpenProYoga={() => moveTo('pro-yoga')} />}
         {page === 'learn' && (
           <LearnHubPage
             onBackHome={() => moveTo('home')}
@@ -2592,7 +2592,7 @@ export default function App() {
               moveTo('breathwork-dictionary');
             }}
             onOpenYogaZukan={() => guardDictionary('https://yogaorg.jp/yoga_zukan/', 'ヨガ図鑑')}
-            onOpenBreathingZukan={() => guardDictionary('https://yogaorg.jp/breathing/', '呼吸図鑑')}
+            onOpenBreathingZukan={() => { setDictInitialQuery(null); moveTo('breathwork-dictionary'); }}
           />
         )}
         {page === 'breathwork-dictionary' && (
