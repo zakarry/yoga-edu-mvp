@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { APPROVED_PAGE_IDS, PAGES, SAFETY, SOURCES, blocksFor, needsSafety, teacherChunks } from '../src/textbook/textbook';
 import { CHECK_REFS, textbookDrill } from '../src/textbook/drill';
-import { showTextbookPreview } from '../src/textbook/preview';
+import { showTextbook, showTextbookPreview } from '../src/textbook/preview';
 
 const approved = readFileSync('src/textbook/pages.json', 'utf8');
 const added = readFileSync('src/textbook/pages-additional.json', 'utf8');
@@ -179,4 +179,14 @@ test('すぐやめる欄は、承認された文のとおり、やめる→119�
 test('紙袋で吐いた息を吸い直す方法は、使わないと書く', () => {
   assert.match(added, /紙袋などを口に当て、吐いた息を吸い直す方法は使いません。周りの人にもすすめません。/);
   assert.doesNotMatch(raw, /自分の判断で行いません/);
+});
+
+test('受験者が読む教科書は、設定があるときだけ出る。承認された日本語だけで、検定の範囲だけを出す', () => {
+  assert.equal(showTextbook(undefined, '?entry=textbook'), false);
+  assert.equal(showTextbook('off', '?entry=textbook'), false);
+  assert.equal(showTextbook('on', ''), false);
+  assert.equal(showTextbook('on', '?entry=textbook'), true);
+  const reader = readFileSync('src/textbook/TextbookReader.tsx', 'utf8');
+  assert.match(reader, /<PageArticle key=\{page\.id\} page=\{page\} level=\{1\} lang="ja" \/>/);
+  assert.doesNotMatch(reader, /TextbookDrill|notes/);
 });
