@@ -135,18 +135,21 @@ test('確認問題の正解の位置が、1か所に偏らない', () => {
   assert.ok(at.every((x, i) => i === 0 || x !== at[i - 1]), '同じ位置を続けない');
 });
 
-test('承認ずみの11ページは、変えていない', () => {
+test('先に承認された11ページは、変えていない', () => {
   // 直すときは、大橋さんの承認をもらってから、この値を入れ替える。
   // 2026-12-26 23:06 に承認：共通の「すぐやめる」の文だけを変えた。11ページの本文は前と同じ。
   assert.equal(createHash('sha256').update(approved).digest('hex'), '68c9804906e089ce526373e322578883dbf8270517677c45ca99b4b23435ad31');
 });
 
-test('追加のページは、承認ずみと番号が重ならず、承認前と分かる', () => {
+test('追加の14ページも承認ずみ。変えていない', () => {
+  // 2026-12-26 23:50 に、第3版の本文が承認された。直すときは、承認をもらってから、この値を入れ替える。
+  assert.equal(createHash('sha256').update(added).digest('hex'), 'f307eac7b55ea3412f8f56ef22b7d0571e5d0cde4a4182dc154ca637f956cee3');
   const more = JSON.parse(added) as { status: string; pages: { id: string }[] };
-  assert.equal(more.status, 'draft');
-  assert.equal(PAGES.length, APPROVED_PAGE_IDS.size + more.pages.length);
-  assert.equal(new Set(PAGES.map((p) => p.id)).size, PAGES.length);
-  for (const p of more.pages) assert.equal(APPROVED_PAGE_IDS.has(p.id), false, p.id);
+  assert.equal(more.status, 'approved');
+  assert.equal(more.pages.length, 14);
+  assert.equal(PAGES.length, 25);
+  assert.equal(new Set(PAGES.map((p) => p.id)).size, 25);
+  assert.ok(PAGES.every((p) => APPROVED_PAGE_IDS.has(p.id)));
 });
 
 test('薬・病名・息止めについて、危ない言い方をしていない', () => {
