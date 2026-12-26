@@ -2,11 +2,13 @@ import postgres from 'npm:postgres@3.4.5';
 import type { Deps } from './certificationApi.ts';
 import { certificationStore, deskStore, orderStore, type Query, type Row } from './certificationSql.ts';
 import type { PaymentProvider } from './orders.ts';
+import { readSetup, type Setup } from './certificationSetup.ts';
 import { stripeProvider } from './stripe.ts';
 
 /*
   2026-12-26: 検定の関数を Supabase で動かすときの、つなぎ込み（試作。試験用の環境にだけ置く）。
-  - 動かすかどうかは、DBの cert_environment の1行で決める。行が無い、または test でなければ、いつも「準備中」と返す。
+  - 動かすかどうかは、DBの cert_environment の1行で決める。行が無い、または off なら、いつも「準備中」と返す。
+  - 本番（live）は、本番の支払い（stripe_live）との組でしか動かない。片方だけ変わっていたら「準備中」と返す。
   - 試験中は、cert_testers に登録した架空の利用者だけが使える。サイトに登録しただけの人は使えない。
   - 支払いは、はじめは「代わり」を使う（どこにもつながらない）。stripe_test に変えると、Stripeの試験用の鍵を使う。
   - 照合用の鍵は、Supabaseの保管庫（Vault）の中で自動で作る。画面・記録・ソースコードには出さない。
@@ -14,11 +16,9 @@ import { stripeProvider } from './stripe.ts';
 let sql: ReturnType<typeof postgres> | null = null;
 const db = () => (sql ??= postgres(Deno.env.get('SUPABASE_DB_URL') ?? '', { prepare: false, max: 3, idle_timeout: 20 }));
 
-export interface Setup { payments: 'stand_in' | 'stripe_test'; site: string }
 /** 今の設定。止めているときは null。 */
 export async function setup(): Promise<Setup | null> {
-  const r = await db()`select mode, payments, site from public.cert_environment`;
-  return r[0]?.mode === 'test' ? { payments: r[0].payments === 'stripe_test' ? 'stripe_test' : 'stand_in', site: r[0].site } : null;
+  return readSetup((await db()`select mode, payments, site from public.cert_environment`)[0]);
 }
 /** 試験に参加できる利用者か。期限が切れたら使えない。 */
 export const tester = async (id: string): Promise<boolean> => (await db()`select 1 from public.cert_testers where user_id = ${id} and until > now()`).length > 0;
@@ -34,10 +34,10 @@ async function secret(name: string): Promise<string> {
   return v;
 }
 /** 決済会社からの知らせの署名の鍵。代わりの支払いとStripeとで、別の鍵を使う。 */
-export const webhookSecret = (s: Setup) => (s.payments === 'stripe_test' ? Promise.resolve(Deno.env.get('STRIPE_TEST_WEBHOOK_SECRET') ?? '') : secret('cert_webhook_stand_in'));
+export const webhookSecret = (s: Setup) => (s.payments === 'stand_in' ? secret('cert_webhook_stand_in') : Promise.resolve(Deno.env.get(s.live ? 'STRIPE_LIVE_WEBHOOK_SECRET' : 'STRIPE_TEST_WEBHOOK_SECRET') ?? ''));
 
 export function runtime(s: Setup): Deps {
-  const pay = () => (s.payments === 'stripe_test' ? stripeProvider(Deno.env.get('STRIPE_TEST_KEY') ?? '', s.site, 60) : standIn(s.site));
+  const pay = () => (s.payments === 'stand_in' ? standIn(s.site) : stripeProvider(Deno.env.get(s.live ? 'STRIPE_LIVE_KEY' : 'STRIPE_TEST_KEY') ?? '', s.site, 60, fetch, s.live));
   return {
     locked: (who, work) => db().begin(async (tx) => {
       // 同じ人の操作は、前の操作が終わるまで待つ。

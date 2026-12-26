@@ -10,7 +10,7 @@ Deno.serve(async (req) => {
     if (!env) return new Response('off', { status: 503 });
     const body = await req.text();
     if (body.length > 200_000 || !(await verifySignature(body, req.headers.get('Stripe-Signature'), await webhookSecret(env), Date.now()))) return new Response('bad signature', { status: 400 });
-    const event = toPaymentEvent(JSON.parse(body));
+    const event = toPaymentEvent(JSON.parse(body), env.live);
     if (!event) return new Response('ignored');
     const r = await handleWebhook(runtime(env), event);
     return Response.json(r.body);
