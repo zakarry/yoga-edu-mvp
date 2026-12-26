@@ -19,7 +19,7 @@ export function ReviewKeep({ items, onRestore, onSaved, fileName = '呼吸検定
     const url = URL.createObjectURL(new Blob([JSON.stringify(await makeFile(records, now))], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url; a.download = `${fileName}_${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}.json`; a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
     onSaved?.(now); setSay(`${records.length}件の判断を書き出しました。ファイルがダウンロードされたか、確かめてください。`);
   };
   const load = async (file: File | undefined) => {
