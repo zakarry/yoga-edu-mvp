@@ -21,6 +21,22 @@
    "title": "NIDCD Hoarseness",
    "url": "https://www.nidcd.nih.gov/health/hoarseness"
   },
+  "TAPE": {
+   "title": "Cleveland Clinic Is Mouth Tape Safe To Use While Sleeping?",
+   "url": "https://health.clevelandclinic.org/mouth-taping"
+  },
+  "FATIGUE": {
+   "title": "MedlinePlus Fatigue",
+   "url": "https://medlineplus.gov/ency/article/003088.htm"
+  },
+  "HOMEO": {
+   "title": "OpenStax Anatomy and Physiology 1.5 Homeostasis",
+   "url": "https://openstax.org/books/anatomy-and-physiology/pages/1-5-homeostasis"
+  },
+  "HYPO": {
+   "title": "CDC MMWR 2015 水中の危険な息止めについての報告",
+   "url": "https://www.cdc.gov/mmwr/preview/mmwrhtml/mm6419a3.htm"
+  },
   "YS": {
    "title": "『ヨーガ・スートラ』第2章29節（Rama Prasada 英訳、1924年。原文つき）",
    "url": "https://www.wisdomlib.org/hinduism/book/yoga-sutras-with-commentaries/d/doc1216680.html"
@@ -188,42 +204,42 @@
       2
      ],
      "sources": [
-      "SEER"
+      "S3"
      ],
      "question": {
-      "ja": "空気の通り道で、声帯がある場所はどこですか。",
-      "en": "Where in the airway are the vocal folds?"
+      "ja": "食べ物が、のどから胃へ進む道はどれですか。",
+      "en": "Which path takes food from the throat to the stomach?"
      },
      "options": [
       {
        "text": {
-        "ja": "咽頭",
-        "en": "The pharynx"
+        "ja": "気管",
+        "en": "The trachea"
        },
        "why": {
-        "ja": "鼻と口の奥にある、のどの部分です。",
-        "en": "This is the throat, behind the nose and mouth."
+        "ja": "肺へ向かう、空気の通り道です。",
+        "en": "This carries air toward the lungs."
        }
       },
       {
        "text": {
-        "ja": "細気管支",
-        "en": "The bronchioles"
+        "ja": "気管支",
+        "en": "The bronchi"
        },
        "why": {
-        "ja": "肺の中の、細い枝分かれの部分です。",
-        "en": "These are fine branches inside the lungs."
+        "ja": "気管から左右に分かれた、空気の通り道です。",
+        "en": "These are airways branching from the trachea."
        }
       },
       {
        "text": {
-        "ja": "喉頭",
-        "en": "The larynx"
+        "ja": "食道",
+        "en": "The oesophagus"
        },
        "correct": true,
        "why": {
-        "ja": "気管の入口にあたり、声をつくる場所でもあります。",
-        "en": "It sits at the top of the trachea and is where the voice begins."
+        "ja": "気管とは別の道です。",
+        "en": "It is separate from the trachea."
        }
       }
      ]
@@ -264,8 +280,8 @@
       "en": "Breathing in"
      },
      "text": {
-      "ja": "横隔膜が縮んで下がり、肋骨の間の筋肉が、胸を上と外へ広げます。胸の空間が広がると、肺の中の圧がまわりの空気より低くなり、空気が入ります。",
-      "en": "The diaphragm contracts and moves down, and the muscles between the ribs lift the chest up and out. As the space grows, the pressure in the lungs falls below the outside air, and air flows in."
+      "ja": "横隔膜は、胸とお腹の境目にある、ドームの形の筋肉です。吸うときは、横隔膜が縮んで下がり、肋骨の間の筋肉が、胸を上と外へ広げます。胸の空間が広がると、肺の中の圧がまわりの空気より低くなり、空気が入ります。",
+      "en": "The diaphragm is a dome-shaped muscle between the chest and the abdomen. When you breathe in, it contracts and moves down, and the muscles between the ribs lift the chest up and out. As the space grows, the pressure in the lungs falls below the outside air, and air flows in."
      }
     },
     {
@@ -399,39 +415,39 @@
       "OS22"
      ],
      "question": {
-      "ja": "息を吸うとき、空気が肺に入るのは、まわりと比べて肺の中の圧がどうなるからですか。",
-      "en": "Compared with the outside air, what happens to the pressure in the lungs when we breathe in?"
+      "ja": "横隔膜は、どこにありますか。",
+      "en": "Where is the diaphragm?"
      },
      "options": [
       {
        "text": {
-        "ja": "低くなる",
-        "en": "It becomes lower"
+        "ja": "胸とお腹の境目",
+        "en": "Between the chest and the abdomen"
        },
        "correct": true,
        "why": {
-        "ja": "空気は、圧の高い外から、低い肺へ流れます。",
-        "en": "Air flows from the higher pressure outside to the lower pressure in the lungs."
+        "ja": "ドームの形をした筋肉です。",
+        "en": "It is a dome-shaped muscle."
        }
       },
       {
        "text": {
-        "ja": "高くなる",
-        "en": "It becomes higher"
+        "ja": "鼻とのどの境目",
+        "en": "Between the nose and the throat"
        },
        "why": {
-        "ja": "高くなると、空気は外へ出ます。",
-        "en": "If it rises, air flows out."
+        "ja": "ここは空気の通り道です。",
+        "en": "This is part of the airway."
        }
       },
       {
        "text": {
-        "ja": "同じまま変わらない",
-        "en": "It stays the same"
+        "ja": "左右の肺の間",
+        "en": "Between the two lungs"
        },
        "why": {
-        "ja": "差がなければ、空気は動きません。",
-        "en": "With no difference, air does not move."
+        "ja": "心臓や気管がある場所です。",
+        "en": "The heart and trachea are here."
        }
       }
      ]
@@ -532,6 +548,25 @@
      "text": {
       "ja": "必要以上に速く深く呼吸を続けると、血液の中の二酸化炭素が減りすぎて、手や口のまわりのしびれ、めまいなどが出ることがあります。よくなった印ではなく、やめる目安です。初めて、理由もなく急に呼吸が速くなったときは、「呼吸しすぎ」と自分で決めず、急いで医療機関を受診します。袋を口に当てる方法は、自分の判断で行いません。",
       "en": "If you breathe faster and deeper than you need, carbon dioxide in the blood can fall too low. You may feel tingling in the hands or around the mouth, or dizziness. This is a sign to stop, not a sign of progress. If your breathing suddenly becomes fast for the first time with no reason, do not decide for yourself that it is overbreathing. Get medical help quickly. Do not breathe into a bag on your own judgement."
+     }
+    },
+    {
+     "id": "long",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "TX"
+     ],
+     "heading": {
+      "ja": "長く止めるほどよいのではない",
+      "en": "Longer holds are not better"
+     },
+     "text": {
+      "ja": "息を長く止められることは、上達や健康の印ではありません。止める長さを競わず、苦しくなる前に息をします。",
+      "en": "Being able to hold your breath for a long time is not a sign of skill or health. Do not compete over length. Breathe before it becomes uncomfortable."
      }
     },
     {
@@ -925,7 +960,7 @@
       2
      ],
      "sources": [
-      "S2"
+      "HOMEO"
      ],
      "heading": {
       "ja": "体の中を保つ",
@@ -1004,39 +1039,39 @@
       "S2"
      ],
      "question": {
-      "ja": "体を活動に向けるとき、気管支を広げるほうに働くのはどちらですか。",
-      "en": "Which side widens the bronchi to get the body ready for action?"
+      "ja": "自律神経が調整しているものは、どれですか。",
+      "en": "Which of these do the autonomic nerves adjust?"
      },
      "options": [
       {
        "text": {
-        "ja": "副交感神経",
-        "en": "Parasympathetic"
+        "ja": "手で字を書く動き",
+        "en": "Writing by hand"
        },
        "why": {
-        "ja": "気管支をせまくするほうに働きます。",
-        "en": "It narrows the bronchi."
+        "ja": "意識して手を動かしています。",
+        "en": "You move your hand on purpose."
        }
       },
       {
        "text": {
-        "ja": "交感神経",
-        "en": "Sympathetic"
+        "ja": "食べ物の消化",
+        "en": "Digesting food"
        },
        "correct": true,
        "why": {
-        "ja": "呼吸も速くするほうに働きます。",
-        "en": "It also speeds up breathing."
+        "ja": "意識しなくても進みます。",
+        "en": "It goes on without conscious effort."
        }
       },
       {
        "text": {
-        "ja": "どちらも関わらない",
-        "en": "Neither"
+        "ja": "話す言葉の内容",
+        "en": "The words you choose"
        },
        "why": {
-        "ja": "どちらの神経も、呼吸に関わります。",
-        "en": "Both affect breathing."
+        "ja": "考えて選んでいます。",
+        "en": "You think and choose them."
        }
       }
      ]
@@ -1625,7 +1660,7 @@
       2
      ],
      "sources": [
-      "TX"
+      "TAPE"
      ],
      "heading": {
       "ja": "口を閉じるテープ",
@@ -1703,39 +1738,39 @@
       "S11"
      ],
      "question": {
-      "ja": "睡眠時無呼吸かどうかは、どうやって決まりますか。",
-      "en": "How is sleep apnoea diagnosed?"
+      "ja": "次のうち、医療機関に相談したほうがよいサインはどれですか。",
+      "en": "Which of these is a sign to ask a doctor about?"
      },
      "options": [
       {
        "text": {
-        "ja": "いびきの大きさで決まる",
-        "en": "By how loud the snoring is"
+        "ja": "夢をはっきり覚えている",
+        "en": "You remember your dreams clearly"
        },
        "why": {
-        "ja": "手がかりの一つですが、決め手ではありません。",
-        "en": "It is a clue, not proof."
+        "ja": "夢を見て覚えているのは、自然なことです。",
+        "en": "Dreaming and remembering dreams is natural."
        }
       },
       {
        "text": {
-        "ja": "医療機関の検査で調べる",
-        "en": "By a test at a clinic"
+        "ja": "大きないびきが続き、昼間に強く眠い",
+        "en": "Loud snoring goes on and you are very sleepy by day"
        },
        "correct": true,
        "why": {
-        "ja": "気づいたことを書きとめて、相談に行きます。",
-        "en": "Write down what you noticed and take it with you."
+        "ja": "睡眠時無呼吸の手がかりになることがあります。",
+        "en": "These can be clues to sleep apnoea."
        }
       },
       {
        "text": {
-        "ja": "呼吸法で楽になるかで決まる",
-        "en": "By whether breathing exercises help"
+        "ja": "寝る前に、好きな音楽を聴く",
+        "en": "You listen to music before bed"
        },
        "why": {
-        "ja": "呼吸法で確かめることはできません。",
-        "en": "Breathing exercises cannot tell you."
+        "ja": "それだけで問題とは言えません。",
+        "en": "That alone is not a problem."
        }
       }
      ]
@@ -1773,7 +1808,7 @@
       2
      ],
      "sources": [
-      "TX"
+      "FATIGUE"
      ],
      "heading": {
       "ja": "疲れの見方",
@@ -1965,39 +2000,39 @@
       "TX"
      ],
      "question": {
-      "ja": "姿勢を整えるとき、目安にするとよいものはどれですか。",
-      "en": "What is a good guide when you adjust your posture?"
+      "ja": "短い呼吸の練習を、1日忘れてしまいました。次の日は、どうしますか。",
+      "en": "You forgot your short breathing practice yesterday. What do you do today?"
      },
      "options": [
       {
        "text": {
-        "ja": "楽に息ができるか",
-        "en": "Whether you can breathe easily"
+        "ja": "いつもの長さで行う",
+        "en": "Do your usual amount"
        },
        "correct": true,
        "why": {
-        "ja": "人によって、楽な位置は違います。",
-        "en": "The easy position differs from person to person."
+        "ja": "できない日があっても、続けられます。",
+        "en": "You can keep going even if you miss a day."
        }
       },
       {
        "text": {
-        "ja": "背中がどれだけ反っているか",
-        "en": "How far your back arches"
+        "ja": "2日分をまとめて行う",
+        "en": "Do two days at once"
        },
        "why": {
-        "ja": "反らせ続けると、力が入って息がしにくくなります。",
-        "en": "Holding an arch adds tension and makes breathing harder."
+        "ja": "増やして取り返す必要はありません。",
+        "en": "There is no need to catch up."
        }
       },
       {
        "text": {
-        "ja": "肩がどれだけ高い位置にあるか",
-        "en": "How high your shoulders are"
+        "ja": "初めからやり直すつもりで、1週間休む",
+        "en": "Take a week off and restart"
        },
        "why": {
-        "ja": "高さを競うものではありません。",
-        "en": "Height is not the point."
+        "ja": "休む決まりはありません。",
+        "en": "There is no such rule."
        }
       }
      ]
@@ -2108,6 +2143,7 @@
       2
      ],
      "sources": [
+      "HYPO",
       "TX"
      ],
      "heading": {
@@ -2183,42 +2219,42 @@
       2
      ],
      "sources": [
-      "OS22"
+      "TX"
      ],
      "question": {
-      "ja": "運動中、筋肉から多く出るようになる気体はどれですか。",
-      "en": "Which gas do working muscles give off in larger amounts?"
+      "ja": "走り終えた直後の過ごし方として、よいものはどれですか。",
+      "en": "What is a good thing to do right after a run?"
      },
      "options": [
       {
        "text": {
-        "ja": "酸素",
-        "en": "Oxygen"
+        "ja": "その場ですぐに座り込む",
+        "en": "Sit down at once"
        },
        "why": {
-        "ja": "酸素は、多く使われるほうです。",
-        "en": "Oxygen is used up."
+        "ja": "急に止まらず、少しずつ体の動きを落とします。",
+        "en": "Wind down little by little."
        }
       },
       {
        "text": {
-        "ja": "二酸化炭素",
-        "en": "Carbon dioxide"
+        "ja": "ゆっくり歩いて、息が落ち着くのを待つ",
+        "en": "Walk slowly and let your breath settle"
        },
        "correct": true,
        "why": {
-        "ja": "血液で肺へ運ばれ、吐く息で外へ出ます。",
-        "en": "Blood carries it to the lungs and you breathe it out."
+        "ja": "自然な呼吸に任せます。",
+        "en": "Leave your breathing alone."
        }
       },
       {
        "text": {
-        "ja": "窒素",
-        "en": "Nitrogen"
+        "ja": "口を閉じて、4秒ずつ数える",
+        "en": "Close your mouth and count in fours"
        },
        "why": {
-        "ja": "空気に多く含まれますが、筋肉がつくるものではありません。",
-        "en": "There is plenty in air, but muscles do not make it."
+        "ja": "息が弾んでいるあいだは、数を合わせません。",
+        "en": "Do not match counts while out of breath."
        }
       }
      ]
@@ -2403,42 +2439,42 @@
       2
      ],
      "sources": [
-      "VOICE"
+      "TX"
      ],
      "question": {
-      "ja": "声帯でできた音を、「あ」や「い」などの言葉の形にするのは、主にどこの動きですか。",
-      "en": "What mainly shapes the sound from the vocal folds into speech?"
+      "ja": "「お腹から声を出す」とは、どういう意味ですか。",
+      "en": "What does \"sing from your belly\" mean?"
      },
      "options": [
       {
        "text": {
-        "ja": "舌や唇",
-        "en": "The tongue and lips"
+        "ja": "お腹のまわりの筋肉で、吐く息を助けること",
+        "en": "Using the muscles around the belly to steady the out-breath"
        },
        "correct": true,
        "why": {
-        "ja": "形を変えて、言葉をつくります。",
-        "en": "Their shapes make words."
+        "ja": "息の流れが安定しやすくなります。",
+        "en": "This helps keep the airflow steady."
        }
       },
       {
        "text": {
-        "ja": "横隔膜",
-        "en": "The diaphragm"
+        "ja": "お腹の中で、音が鳴ること",
+        "en": "A sound is made in the belly"
        },
        "why": {
-        "ja": "息の流れに関わります。",
-        "en": "It helps move the air."
+        "ja": "音のもとは、声帯の振動です。",
+        "en": "The sound starts at the vocal folds."
        }
       },
       {
        "text": {
-        "ja": "肋骨",
-        "en": "The ribs"
+        "ja": "お腹を固めて、息を止めること",
+        "en": "Bracing the belly and holding the breath"
        },
        "why": {
-        "ja": "胸の空間に関わります。",
-        "en": "They help change the space in the chest."
+        "ja": "息が止まると、声は出しにくくなります。",
+        "en": "Without airflow it is hard to make a sound."
        }
       }
      ]
@@ -2603,42 +2639,42 @@
       2
      ],
      "sources": [
-      "TX"
+      "S14"
      ],
      "question": {
-      "ja": "発表の当日、初めて聞いた呼吸法をすすめられました。どうするとよいですか。",
-      "en": "On the day of your talk, someone suggests a breathing method you have never tried. What should you do?"
+      "ja": "発表の前に、口が乾いてきました。どう考えるとよいですか。",
+      "en": "Your mouth goes dry before a talk. How can you think about it?"
      },
      "options": [
       {
        "text": {
-        "ja": "本番の直前に、一度だけ試す",
-        "en": "Try it once just before you go on"
+        "ja": "準備が足りなかった証拠と考える",
+        "en": "As proof you did not prepare enough"
        },
        "why": {
-        "ja": "慣れない方法は、かえって気になることがあります。",
-        "en": "An unfamiliar method can distract you."
+        "ja": "準備をしていても、起こります。",
+        "en": "It happens even when you have prepared."
        }
       },
       {
        "text": {
-        "ja": "使わず、練習してきた方法を使う",
-        "en": "Leave it and use what you have practised"
+        "ja": "体が準備をしている反応と考える",
+        "en": "As the body getting ready"
        },
        "correct": true,
        "why": {
-        "ja": "新しい方法は、別の日に試します。",
-        "en": "Try new methods on another day."
+        "ja": "緊張したときに起こる、自然な変化の一つです。",
+        "en": "It is one of the natural changes when we are tense."
        }
       },
       {
        "text": {
-        "ja": "今までの方法と、交互に行う",
-        "en": "Alternate it with your usual one"
+        "ja": "発表をやめる合図と考える",
+        "en": "As a signal to cancel"
        },
        "why": {
-        "ja": "短く、簡単なほうが使いやすくなります。",
-        "en": "Short and simple is easier to use."
+        "ja": "それだけで、やめる必要はありません。",
+        "en": "This alone is no reason to cancel."
        }
       }
      ]
@@ -2827,39 +2863,39 @@
       "S13"
      ],
      "question": {
-      "ja": "ヨガで多いけがは、どのようなものですか。",
-      "en": "What kind of injury is most common in yoga?"
+      "ja": "姿勢の途中で、息が苦しくなりました。どうしますか。",
+      "en": "You run short of breath in a posture. What do you do?"
      },
      "options": [
       {
        "text": {
-        "ja": "骨が折れる、大きなけが",
-        "en": "Major injuries such as fractures"
+        "ja": "息を止めて、形を保つ",
+        "en": "Hold your breath and keep the shape"
        },
        "why": {
-        "ja": "重いけがは、まれとされています。",
-        "en": "Serious injuries are thought to be rare."
+        "ja": "形よりも、呼吸を優先します。",
+        "en": "Breathing comes before shape."
        }
       },
       {
        "text": {
-        "ja": "日焼け",
-        "en": "Sunburn"
+        "ja": "もっと深く曲げて慣れる",
+        "en": "Bend deeper to get used to it"
        },
        "why": {
-        "ja": "ヨガの動きによるけがではありません。",
-        "en": "This does not come from yoga movements."
+        "ja": "さらに苦しくなることがあります。",
+        "en": "It can make it worse."
        }
       },
       {
        "text": {
-        "ja": "ねんざや、筋のいため",
-        "en": "Sprains and strains"
+        "ja": "姿勢をゆるめるか、やめる",
+        "en": "Ease off or stop"
        },
        "correct": true,
        "why": {
-        "ja": "無理をせず、知識のある指導者から学びます。",
-        "en": "Do not push, and learn from a qualified teacher."
+        "ja": "息の苦しさは、強すぎることを知らせます。",
+        "en": "Breathlessness tells you it is too much."
        }
       }
      ]
