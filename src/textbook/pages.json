@@ -121,10 +121,20 @@
     "Rising anxiety"
    ]
   },
-  "then": {
-   "ja": "無理に深く吸わず、ふだんの呼吸に戻します。症状が続くときは医療機関に相談します。",
-   "en": "Do not force a deep breath. Return to your usual breathing. If symptoms go on, talk to a doctor."
-  },
+  "then": [
+   {
+    "ja": "まず、練習をやめます。",
+    "en": "First, stop the practice."
+   },
+   {
+    "ja": "119番の目安に当てはまるときは、回復を待たず、すぐに119番に連絡します。",
+    "en": "If any of the signs for calling an ambulance apply, do not wait to recover. Call at once (119 in Japan)."
+   },
+   {
+    "ja": "それ以外のときは、無理に深く吸わず、自然な呼吸に戻します。症状が続くときや、体調に不安があるときは、医療機関に相談してください。",
+    "en": "Otherwise, do not force a deep breath. Return to natural breathing. If symptoms go on, or you are worried about how you feel, talk to a doctor."
+   }
+  ],
   "ask": {
    "ja": "妊娠中の方と、持病や痛みがある方、心臓に不安がある方は、始める前に医師に相談してください。姿勢や手順は指導者に聞きましょう。月経中は体調に合わせ、無理をしません。",
    "en": "If you are pregnant, or have a chronic condition, pain or heart concerns, ask a doctor before you start. Ask a teacher about posture and method. During your period, go by how you feel and do not push yourself."
@@ -156,8 +166,8 @@
    "en": "In some areas of Japan you can call #7119 if you are unsure."
   },
   "short": {
-   "ja": "急な息切れや呼吸困難、突然の激しい胸の痛み、呼びかけても返事がないときは、すぐ119番へ。",
-   "en": "For sudden breathlessness, sudden severe chest pain or no response, call an ambulance at once (119 in Japan)."
+   "ja": "119番の目安の例：急な息切れや呼吸困難、突然の激しい胸の痛み、呼びかけても返事がない。",
+   "en": "For example: sudden breathlessness or trouble breathing, sudden severe chest pain, or no response when called."
   },
   "sources": [
    "FDMA",

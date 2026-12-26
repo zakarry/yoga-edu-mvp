@@ -136,6 +136,11 @@
 .tb-signs { list-style:none; display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; padding:0; }
 .tb-signs li { background:#fff; border:1px solid #eebfae; border-radius:8px; padding:2px 12px; font-weight:700; }
 .tb-stopnote { background:#fff4ef; color:#4a2a20; border:1px solid #eebfae; border-radius:12px; padding:14px 16px; margin-bottom:14px; font-size:.95rem; }
+.tb-block p.tb-caption { text-align:center; font-size:.88rem; color:var(--quiet); margin:-4px 0 14px; }
+.tb-stopnote[data-brief] { padding:10px 14px; }
+.tb-stopnote[data-brief] .tb-signs { gap:2px 0; margin-bottom:4px; }
+.tb-stopnote[data-brief] .tb-signs li { border:0; background:none; padding:0; }
+.tb-stopnote[data-brief] .tb-signs li:not(:last-child)::after { content:'、'; }
 .tb-stopnote > b { display:block; color:#8f2f16; margin-bottom:8px; }
 .tb .tb-ask { max-width:46em; margin-top:16px; padding-left:14px; border-left:4px solid var(--main); font-size:.95rem; }
 .tb-emergency { background:#8f2415; color:#fff; border-radius:12px; padding:16px 18px; }
