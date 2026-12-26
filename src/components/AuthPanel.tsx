@@ -204,6 +204,7 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
       }
       setError('ご登録を受け付けました。ログイン画面からお進みください。');
       setMode('signin');
+      // 会員登録の計測はここでは行わない（登録済みのアドレスでもここへ来るため）。App.tsx の trackSignUp を参照。
       // After successful signup, attempt to record v1.0 consent.
       // If this fails, the ConsentGate will appear on next login (safe-side).
       if (auth.user) {

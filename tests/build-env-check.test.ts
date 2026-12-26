@@ -13,7 +13,7 @@ const run = (env: Record<string, string | undefined>) => {
   try {
     const out = execFileSync('npx', ['tsx', 'scripts/check-build-env.ts'], {
       encoding: 'utf8',
-      env: { ...process.env, VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '', NETLIFY: '', ...env },
+      env: { ...process.env, VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '', NETLIFY: '', VITE_GA_MEASUREMENT_ID: '', ...env },
     });
     return { ok: true, out };
   } catch (e) {
@@ -70,6 +70,21 @@ test('GitHub の CI は、設定が空でも通す', () => {
   // CI では npm run build を変数なしで走らせている。ここを止めると CI が落ちる。
   const r = run({ CI: 'true', GITHUB_ACTIONS: 'true' });
   assert.equal(r.ok, true, r.out);
+});
+
+test('GA4の測定IDは、未設定なら通す', () => {
+  assert.equal(run({}).ok, true);
+});
+
+test('GA4の測定IDの形が違えば止める', () => {
+  // 形が違うと黙って計測されない状態になる。広告を出してから気づくのが一番高くつく。
+  assert.equal(run({ VITE_GA_MEASUREMENT_ID: 'GTM-ABCDE' }).ok, false, 'GTMは別物');
+  assert.equal(run({ VITE_GA_MEASUREMENT_ID: 'UA-12345-1' }).ok, false, '旧形式');
+  assert.equal(run({ VITE_GA_MEASUREMENT_ID: 'G-abc' }).ok, false, '短すぎる');
+});
+
+test('GA4の測定IDが正しければ通す', () => {
+  assert.equal(run({ VITE_GA_MEASUREMENT_ID: 'G-ABC123XYZ' }).ok, true);
 });
 
 test('ビルドの最初に走る', () => {
