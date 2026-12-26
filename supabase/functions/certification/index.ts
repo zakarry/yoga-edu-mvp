@@ -43,7 +43,8 @@ Deno.serve(async (req) => {
     try { body = JSON.parse(text); } catch { return json({ error: '送られた内容が正しくありません。' }, 400); }
     const who = await caller(req);
     // 試験中は、番号の照会のほかは、登録した架空の利用者だけが使える。
-    if (who ? !(await tester(who.id)) : (body as { action?: unknown } | null)?.action !== 'verify') return json({ error: '試験中のため、ご利用いただけません。' }, who ? 403 : 401);
+    if (env.live) { if (!who && (body as { action?: unknown } | null)?.action !== 'verify') return json({ error: 'ログインしてください。' }, 401); }
+    else if (who ? !(await tester(who.id)) : (body as { action?: unknown } | null)?.action !== 'verify') return json({ error: '試験中のため、ご利用いただけません。' }, who ? 403 : 401);
     const r = await handleRequest(runtime(env), who, body);
     return json(r.body, r.status);
   } catch (e) {

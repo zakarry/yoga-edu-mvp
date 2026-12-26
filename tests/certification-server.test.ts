@@ -6,7 +6,8 @@ import { PGlite } from '@electric-sql/pglite';
 import { handleRequest, handleWebhook, type Caller, type Deps } from '../supabase/functions/_shared/certificationApi';
 import { certificationStore, deskStore, orderStore, type Query, type Row } from '../supabase/functions/_shared/certificationSql';
 import { TERMS } from '../supabase/functions/_shared/certificationTerms';
-import { isTestKey, stripeProvider, toPaymentEvent, verifySignature } from '../supabase/functions/_shared/stripe';
+import { readSetup } from '../supabase/functions/_shared/certificationSetup';
+import { fits, stripeProvider, toPaymentEvent, verifySignature } from '../supabase/functions/_shared/stripe';
 import type { PaymentEvent } from '../supabase/functions/_shared/orders';
 
 /* 本物の PostgreSQL（手元で動く PGlite）に、下書きの表を作って試す。通信はしない。 */
@@ -453,7 +454,7 @@ test('Stripe：支払い済みの知らせだけを支払いとして扱う。�
 });
 
 test('Stripe：試験用の鍵でしか動かず、注文ごとに同じ支払い画面を頼む', async () => {
-  for (const k of ['', 'sk_live_abc', 'rk_live_abc', 'sk_test_', 'x sk_test_a']) assert.equal(isTestKey(k), false, k);
+  for (const k of ['', 'sk_live_abc', 'rk_live_abc', 'sk_test_', 'x sk_test_a']) assert.equal(fits(k, false), false, k);
   assert.throws(() => stripeProvider('sk_live_abc', 'https://x', 60));
   const seen: { url: string; init: RequestInit }[] = [];
   const pay = stripeProvider('sk_test_abc', 'https://example.test', 60, async (url, init) => { seen.push({ url, init }); return Response.json({ url: 'https://checkout.stripe.com/c/1' }); });
@@ -473,7 +474,7 @@ test('本番の移行には入れていない。設定の行が無ければ動�
   assert.doesNotMatch(readFileSync('supabase/config.toml', 'utf8'), /certification/);
   for (const f of ['certification', 'certification-webhook']) assert.match(readFileSync(`supabase/functions/${f}/index.ts`, 'utf8'), /const env = await setup\(\);\s+if \(!env\) return/);
   const runtime = readFileSync('supabase/functions/_shared/certificationRuntime.ts', 'utf8');
-  assert.match(runtime, /mode === 'test' \? .* : null/);
+  assert.match(runtime, /return readSetup\(/);
   const entry = readFileSync('supabase/functions/certification/index.ts', 'utf8');
   assert.ok(entry.indexOf('await tester(who.id)') > 0 && entry.indexOf('await tester(who.id)') < entry.indexOf('handleRequest(runtime'));
 });
@@ -487,4 +488,16 @@ test('元に戻すSQLは、cert_ で始まるものだけを消す', () => {
 test('JSONの値は、文字のまま渡してDBの側で直す（二重に変換されるのを防ぐ）', () => {
   const sql = readFileSync('supabase/functions/_shared/certificationSql.ts', 'utf8').split('*/').slice(1).join('');
   assert.doesNotMatch(sql, /\$\d+::jsonb/);
+});
+
+test('試験と本番：設定・鍵・知らせの3つがそろわなければ動かない', () => {
+  const site = 'https://example.test';
+  assert.deepEqual(readSetup({ mode: 'live', payments: 'stripe_live', site }), { payments: 'stripe_live', site, live: true });
+  assert.equal(readSetup({ mode: 'test', payments: 'stripe_test', site })!.live, false);
+  for (const r of [undefined, { mode: 'off', payments: 'stripe_live', site }, { mode: 'live', payments: 'stripe_test', site }, { mode: 'live', payments: 'stand_in', site }, { mode: 'test', payments: 'stripe_live', site }, { mode: 'x', payments: 'stand_in', site }]) assert.equal(readSetup(r), null, JSON.stringify(r));
+  assert.throws(() => stripeProvider('sk_test_abc', site, 60, fetch, true));
+  assert.doesNotThrow(() => stripeProvider('rk_live_abc', site, 60, fetch, true));
+  const e = (livemode: boolean) => ({ id: 'evt', type: 'checkout.session.completed', created: 100, livemode, data: { object: { metadata: { order_id: uuid(9, 1) }, payment_intent: 'pi', currency: 'jpy', payment_status: 'paid', amount_total: 5500 } } });
+  assert.equal(toPaymentEvent(e(false), true), null);
+  assert.equal(toPaymentEvent(e(true), true)!.type, 'paid');
 });

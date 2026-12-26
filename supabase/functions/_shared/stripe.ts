@@ -3,17 +3,17 @@ import type { Order, PaymentEvent, PaymentProvider } from './orders.ts';
 /*
   2026-12-26: Stripe とのつなぎ目（試作）。
   - カード番号は、Stripe の画面で入れてもらう。ここには届かない。
-  - 試験用の鍵（sk_test_ / rk_test_）でしか動かない。本番の鍵を入れても、支払いは始まらない。
+  - 設定が試験なら試験用の鍵（_test_）、本番なら本番用の鍵（_live_）でしか動かない。取り違えたら、支払いは始まらない。
   - 知らせ（Webhook）は、署名と時刻を確かめてから読む。
 */
 
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
-/** 試験用の鍵か。本番の鍵では動かさない。 */
-export const isTestKey = (key: string) => /^(sk|rk)_test_[A-Za-z0-9]+$/.test(key);
+/** 設定と合う鍵か。試験の設定に本番の鍵、本番の設定に試験の鍵を入れても動かさない。 */
+export const fits = (key: string, live: boolean) => new RegExp(`^(sk|rk)_${live ? 'live' : 'test'}_[A-Za-z0-9]+$`).test(key);
 
-export function stripeProvider(key: string, site: string, pendingMinutes: number, call: Fetch = fetch): PaymentProvider {
-  if (!isTestKey(key)) throw new Error('試験用の鍵ではないため、動かしません。');
+export function stripeProvider(key: string, site: string, pendingMinutes: number, call: Fetch = fetch, live = false): PaymentProvider {
+  if (!fits(key, live)) throw new Error(live ? '本番用の鍵ではないため、動かしません。' : '試験用の鍵ではないため、動かしません。');
   const post = async (path: string, form: Record<string, string>, idempotency: string): Promise<Record<string, unknown>> => {
     const res = await call(`https://api.stripe.com/v1/${path}`, {
       method: 'POST',
@@ -65,10 +65,10 @@ export async function verifySignature(body: string, header: string | null, secre
 
 type StripeEvent = { id?: unknown; type?: unknown; created?: unknown; livemode?: unknown; data?: { object?: Record<string, unknown> } };
 /** Stripe の知らせを、共通の形に直す。関係のない知らせは null。 */
-export function toPaymentEvent(raw: unknown): PaymentEvent | null {
+export function toPaymentEvent(raw: unknown, live = false): PaymentEvent | null {
   const e = raw as StripeEvent;
   const o = e?.data?.object;
-  if (!o || typeof e.id !== 'string' || typeof e.created !== 'number' || e.livemode !== false) return null;
+  if (!o || typeof e.id !== 'string' || typeof e.created !== 'number' || e.livemode !== live) return null;
   const meta = o.metadata as Record<string, unknown> | undefined;
   const orderId = meta?.order_id;
   if (typeof orderId !== 'string' || !/^[0-9a-f-]{36}$/.test(orderId)) return null;

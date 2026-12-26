@@ -3,9 +3,11 @@
 
 create table public.cert_environment (
   one boolean primary key default true check (one),
-  mode text not null default 'off' check (mode in ('off', 'test')),
-  payments text not null default 'stand_in' check (payments in ('stand_in', 'stripe_test')),
-  site text not null check (site ~ '^https://[a-z0-9.-]+$')
+  mode text not null default 'off' check (mode in ('off', 'test', 'live')),
+  payments text not null default 'stand_in' check (payments in ('stand_in', 'stripe_test', 'stripe_live')),
+  site text not null check (site ~ '^https://[a-z0-9.-]+$'),
+  -- 本番の受付と本番の支払いは、必ず同時に切り替える。
+  check ((mode = 'live') <= (payments = 'stripe_live') and (payments = 'stripe_live') <= (mode in ('live', 'off')))
 );
 -- 試験中に使える人。架空の利用者だけを、期限つきで登録する。
 create table public.cert_testers (
