@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { PageHeader } from './PageHeader';
 import { searchBM5, fetchBM5ById, type BM5SearchResult, type BM5PassageEntry } from '../services/bm5RetrievalService';
+import { LEARNING_LEVELS, isInLevel, showLearningLevels, type LearningLevel } from '../lib/breathingLearningLevels';
 
 interface BM5KnowledgeRow {
   knowledge_id: string;
@@ -47,6 +48,9 @@ export function BreathworkDictionaryPage({ onBackHome, onAskAITeacher, initialQu
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  // 学習区分（案）での絞り込み。確認用の画面だけで出し、本番には出さない。
+  const levelsVisible = showLearningLevels(window.location.hostname);
+  const [selectedLevel, setSelectedLevel] = useState<LearningLevel | null>(null);
   const [searchQuery, setSearchQuery] = useState(initialQuery ?? '');
   const [searchResults, setSearchResults] = useState<BM5SearchResult[] | null>(null);
   const [searching, setSearching] = useState(false);
@@ -83,11 +87,11 @@ export function BreathworkDictionaryPage({ onBackHome, onAskAITeacher, initialQu
   }, [allEntries]);
 
   const filteredEntries = useMemo(() => {
-    if (selectedCategory) {
-      return allEntries.filter((e) => e.category_id === selectedCategory);
-    }
-    return allEntries;
-  }, [allEntries, selectedCategory]);
+    return allEntries.filter((e) => (
+      (!selectedCategory || e.category_id === selectedCategory)
+      && (selectedLevel === null || isInLevel(e.knowledge_id, selectedLevel))
+    ));
+  }, [allEntries, selectedCategory, selectedLevel]);
 
   const doSearch = useCallback(async () => {
     const q = searchQuery.trim();
@@ -184,6 +188,31 @@ export function BreathworkDictionaryPage({ onBackHome, onAskAITeacher, initialQu
                 onClick={() => setSelectedCategory(cat)}
               >
                 {CATEGORY_LABELS[cat] ?? cat}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {levelsVisible && !searchResults && allEntries.length > 0 && (
+        <section className="panel breathwork-dictionary-categories" data-testid="learning-levels">
+          <div className="section-inline-header"><h3>学習の範囲（案・確認用）</h3></div>
+          <div className="breathwork-dictionary-category-chips">
+            <button
+              className={`breathwork-dictionary-chip ${selectedLevel === null ? 'active' : ''}`}
+              aria-pressed={selectedLevel === null}
+              onClick={() => setSelectedLevel(null)}
+            >
+              すべて
+            </button>
+            {LEARNING_LEVELS.map(({ level, label }) => (
+              <button
+                key={level}
+                className={`breathwork-dictionary-chip ${selectedLevel === level ? 'active' : ''}`}
+                aria-pressed={selectedLevel === level}
+                onClick={() => setSelectedLevel(level)}
+              >
+                {label}（{allEntries.filter((e) => isInLevel(e.knowledge_id, level)).length}）
               </button>
             ))}
           </div>
