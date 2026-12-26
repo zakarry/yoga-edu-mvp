@@ -9,7 +9,7 @@ import more from './pages-additional.json';
 
   - ここに置く確認問題は、公開してよい練習用だけ。正式試験の問題と正答は、
     公開リポジトリにも配信ファイルにも置かない。
-  - 文章は承認前の案。本番のホストでは出さない（preview.ts）。
+  - 25ページの日本語の本文は承認ずみ。公開はまだで、本番のホストでは出さない（preview.ts）。
 */
 
 export type Lang = 'ja' | 'en';
@@ -38,9 +38,9 @@ export type TextbookPage = {
 
 export const BOOK = data.book as Text;
 /** 2026-12-26 に承認された11ページ。内容を変えたら、テストが止める。 */
-export const APPROVED_PAGE_IDS: ReadonlySet<string> = new Set(data.pages.map((p) => p.id));
+export const APPROVED_PAGE_IDS: ReadonlySet<string> = new Set([...data.pages, ...(more.status === 'approved' ? more.pages : [])].map((p) => p.id));
 const order = (id: string) => { const [a, b] = id.split('-').map(Number); return a * 100 + b; };
-/** 承認ずみの11ページと、呼吸検定の範囲をうめる追加のページ（承認前）を、章の順に並べる。 */
+/** 先に承認された11ページと、追加の14ページ（2026-12-26 に承認）を、章の順に並べる。 */
 export const PAGES = ([...data.pages, ...more.pages] as unknown as TextbookPage[]).sort((a, b) => order(a.id) - order(b.id));
 export const SOURCES: Record<string, { title: string; url: string | null }> = { ...data.sources, ...more.sources };
 export const SAFETY = data.safety as unknown as {
