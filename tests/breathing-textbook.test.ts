@@ -115,8 +115,19 @@ test('ドリルには承認した問題だけを、教科書と同じ正解と�
 });
 
 test('119番の目安は、どのページでも1か所から出し、意識の異常に条件を付けない', () => {
-  for (const w of ['息切れ', '胸の痛み', '唇が青い', '返事がおかしい']) assert.ok(SAFETY.emergency.ja.some((s) => s.includes(w)), w);
+  for (const w of ['息切れ', '胸の痛み', '圧迫される', '唇が青い', '返事がない', '返事がおかしい']) assert.ok(SAFETY.emergency.ja.some((s) => s.includes(w)), w);
   assert.doesNotMatch(raw.replace(/"safety"[\s\S]*?"pages"/, ''), /強いときは119番|痛みは119番/);
   const view = readFileSync('src/textbook/TextbookPreview.tsx', 'utf8');
-  assert.ok(view.indexOf('tb-stopnote') < view.indexOf('className="tb-steps"'), 'やめる目安を手順より先に出す');
+  // 練習・1回の流れ・数える練習の3つとも、手順の前に出す。
+  assert.ok(view.indexOf('<StopNote') < view.indexOf('className="tb-steps"'));
+  assert.match(view, /<StopNote lang=\{lang\} \/><Flow /);
+  assert.match(view, /<StopNote lang=\{lang\} \/><p>\{say\(block\.text, lang\)\}<\/p><Observe /);
+  assert.doesNotMatch(raw, /ページの下|bottom of this page/);
+});
+
+test('確認問題の正解の位置が、1か所に偏らない', () => {
+  const at = PAGES.flatMap((p) => p.blocks).flatMap((b) => (b.type === 'check' ? [b.options.findIndex((o) => o.correct)] : []));
+  const count = [0, 1, 2].map((i) => at.filter((x) => x === i).length);
+  assert.ok(Math.max(...count) - Math.min(...count) <= 1, count.join());
+  assert.ok(at.every((x, i) => i === 0 || x !== at[i - 1]), '同じ位置を続けない');
 });

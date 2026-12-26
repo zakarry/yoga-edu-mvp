@@ -44,6 +44,7 @@ const UI = {
   print: { ja: '印刷・PDF', en: 'Print / PDF' },
   sources: { ja: '出典', en: 'Sources' },
   stopTitle: { ja: 'こう感じたら、すぐやめる', en: 'Stop at once if you notice' },
+  ask: { ja: '始める前に', en: 'Before you start' },
   prev: { ja: '戻る', en: 'Back' },
   next: { ja: '次へ', en: 'Next' },
   again: { ja: 'もう1回', en: 'Once more' },
@@ -86,6 +87,10 @@ function Route({ block, lang }: { block: Extract<Block, { type: 'route' }>; lang
     <div className="tb-route" data-wide={block.wide || undefined}>
       <div className="tb-route-figure">
         <Picture name={block.media} alt={say(block.alt, lang)} />
+        <svg className="tb-leads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          {block.stops.map((s, i) => s.to && <g key={i}><line x1={s.x} y1={s.y} x2={s.to[0]} y2={s.to[1]} /><line x1={s.x} y1={s.y} x2={s.to[0]} y2={s.to[1]} /></g>)}
+        </svg>
+        {block.stops.map((s, i) => s.to && <span key={i} className="tb-target" style={{ left: `${s.to[0]}%`, top: `${s.to[1]}%` }} />)}
         {block.stops.map((s, i) => (
           <button
             key={i} type="button" className="tb-pin" style={{ left: `${s.x}%`, top: `${s.y}%` }}
@@ -266,7 +271,7 @@ function Practice({ block, lang }: { block: Extract<Block, { type: 'practice' }>
         <p>{say(block.text, lang)}</p>
       </div>
       {block.visual === 'square' && <Square at={at ?? -1} steps={block.steps} lang={lang} />}
-      <div className="tb-stopnote"><b>{say(UI.stopTitle, lang)}</b><StopSigns lang={lang} /><p><b>{say(SAFETY.short, lang)}</b></p></div>
+      <StopNote lang={lang} />
       <ol className="tb-steps">
         {block.steps.map((s, i) => (
           <li key={i} data-on={at === i || undefined}><b data-dir={s.dir}>{dirLabel(s.dir)}</b><span>{say(s.text, lang)}</span></li>
@@ -337,10 +342,15 @@ function StopSigns({ lang }: { lang: Lang }) {
   );
 }
 
+/** 手順のすぐ前に出す短い案内。印刷でも、手順と同じページに入る。 */
+function StopNote({ lang }: { lang: Lang }) {
+  return <div className="tb-stopnote"><b>{say(UI.stopTitle, lang)}</b><StopSigns lang={lang} /><p><b>{say(SAFETY.short, lang)}</b></p></div>;
+}
+
 function BlockView({ block, lang }: { block: Block; lang: Lang }) {
   const heading = block.type === 'check' ? say(UI.check, lang) : say(block.heading, lang);
   return (
-    <section className="tb-block" data-type={block.type} data-manager={block.levels.includes(1) ? undefined : true}>
+    <section className="tb-block" data-type={block.type} data-block={block.id} data-manager={block.levels.includes(1) ? undefined : true}>
       {!block.levels.includes(1) && <span className="tb-badge">{say(UI.managerOnly, lang)}</span>}
       <h2>{heading}</h2>
       {block.type === 'route' && <Route block={block} lang={lang} />}
@@ -360,9 +370,9 @@ function BlockView({ block, lang }: { block: Block; lang: Lang }) {
           <p>{say(block.text, lang)}</p>
         </>
       )}
-      {block.type === 'flow' && <Flow steps={block.steps} lang={lang} />}
+      {block.type === 'flow' && <><StopNote lang={lang} /><Flow steps={block.steps} lang={lang} /></>}
       {block.type === 'practice' && <Practice block={block} lang={lang} />}
-      {block.type === 'observe' && <><p>{say(block.text, lang)}</p><Observe lang={lang} /></>}
+      {block.type === 'observe' && <><StopNote lang={lang} /><p>{say(block.text, lang)}</p><Observe lang={lang} /></>}
       {block.type === 'check' && <Check block={block} lang={lang} />}
     </section>
   );
@@ -402,18 +412,14 @@ export function TextbookPreview() {
             <p className="tb-chapter">{say(page.chapter, lang)}</p>
             <h1>{say(page.title, lang)}</h1>
             <p className="tb-lead">{say(page.lead, lang)}</p>
+            {needsSafety(page) && <p className="tb-ask"><b>{say(UI.ask, lang)}</b> {say(SAFETY.ask, lang)}</p>}
           </div>
           {page.hero && page.heroAlt && <Picture name={page.hero} alt={say(page.heroAlt, lang)} />}
         </header>
         <div className="tb-body">
           {blocksFor(page, level).map((b) => <BlockView key={b.id} block={b} lang={lang} />)}
-          {needsSafety(page) && (
-            <aside className="tb-safety">
-              <h2>{say(UI.stopTitle, lang)}</h2>
-              <StopSigns lang={lang} />
-              <p>{say(SAFETY.ask, lang)}</p>
-              {!page.blocks.some((b) => b.type === 'emergency') && <Emergency lang={lang} />}
-            </aside>
+          {needsSafety(page) && !page.blocks.some((b) => b.type === 'emergency') && (
+            <aside className="tb-safety"><Emergency lang={lang} /></aside>
           )}
           <footer className="tb-sources">
             <h2>{say(UI.sources, lang)}</h2>

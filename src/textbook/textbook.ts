@@ -19,7 +19,7 @@ export type FlowStep = { kind: 'asana' | 'breath' | 'meditation'; text: Text };
 export type PracticeStep = { dir: 'ready' | 'in' | 'out' | 'hold' | 'watch'; open?: 'L' | 'R'; text: Text };
 type Base = { id: string; levels: Level[]; sources: string[] };
 export type Block = Base & (
-  | { type: 'route'; heading: Text; hint: Text; media: string; alt: Text; wide?: boolean; stops: { x: number; y: number; name: Text; text: Text; media?: string }[] }
+  | { type: 'route'; heading: Text; hint: Text; media: string; alt: Text; wide?: boolean; stops: { x: number; y: number; to?: [number, number]; name: Text; text: Text; media?: string }[] }
   | { type: 'emergency'; heading: Text; text: Text }
   | { type: 'note'; heading: Text; text: Text; media?: string; alt?: Text }
   | { type: 'facts'; heading: Text; text: Text; facts: { value: Text; label: Text }[] }
@@ -40,7 +40,7 @@ export const PAGES = data.pages as unknown as TextbookPage[];
 export const SOURCES = data.sources as Record<string, { title: string; url: string | null }>;
 export const SAFETY = data.safety as unknown as {
   stop: { ja: string[]; en: string[] }; emergency: { ja: string[]; en: string[] };
-  then: Text; short: Text; ask: Text; call: Text; unsure: Text; source: string;
+  then: Text; short: Text; ask: Text; call: Text; unsure: Text; sources: string[];
 };
 
 /** 訳が無いところは日本語を出す（空白にしない）。 */
@@ -52,7 +52,7 @@ export function blocksFor(page: TextbookPage, level: Level): Block[] {
 }
 
 export function sourcesOf(page: TextbookPage, level: Level): string[] {
-  return [...new Set([...blocksFor(page, level).flatMap((b) => b.sources), SAFETY.source])];
+  return [...new Set([...blocksFor(page, level).flatMap((b) => b.sources), ...SAFETY.sources])];
 }
 
 /** 体を動かして呼吸を扱うページか。注意（やめる目安）を必ず付ける。 */

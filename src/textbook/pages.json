@@ -96,6 +96,10 @@
   "FDMA": {
    "title": "総務省消防庁 ためらわず救急車を呼んでほしい症状",
    "url": "https://www.fdma.go.jp/publication/portal/items/portal009_seijim.pdf"
+  },
+  "NHS": {
+   "title": "NHS Blue skin or lips (cyanosis)",
+   "url": "https://www.nhs.uk/symptoms/blue-skin-or-lips-cyanosis/"
   }
  },
  "safety": {
@@ -125,22 +129,21 @@
    "ja": "妊娠中の方と、持病や痛みがある方、心臓に不安がある方は、始める前に医師に相談してください。姿勢や手順は指導者に聞きましょう。月経中は体調に合わせ、無理をしません。",
    "en": "If you are pregnant, or have a chronic condition, pain or heart concerns, ask a doctor before you start. Ask a teacher about posture and method. During your period, go by how you feel and do not push yourself."
   },
-  "source": "FDMA",
   "emergency": {
    "ja": [
     "急な息切れ、呼吸困難",
     "突然の激しい胸の痛み",
-    "胸の中央を締めつけられる痛みが続く",
+    "胸の中央を締めつけられる、または圧迫されるような痛みが続く",
+    "呼びかけても返事がない、返事がおかしい、ぐったりしている",
     "唇が青い、顔色が明らかに悪い",
-    "返事がおかしい、ぐったりしている",
     "突然のしびれ、片方の手足に急に力が入らない"
    ],
    "en": [
     "Sudden breathlessness or trouble breathing",
     "Sudden severe chest pain",
-    "Tight, squeezing pain in the middle of the chest that goes on",
+    "Tight, squeezing or pressing pain in the middle of the chest that goes on",
+    "No response when called, confused answers, or going limp",
     "Blue lips or a clearly bad colour in the face",
-    "Confused answers or going limp",
     "Sudden numbness, or sudden weakness in one arm or leg"
    ]
   },
@@ -153,9 +156,13 @@
    "en": "In some areas of Japan you can call #7119 if you are unsure."
   },
   "short": {
-   "ja": "急な息切れや呼吸困難、突然の激しい胸の痛み、返事がおかしいときは、すぐ119番へ。",
-   "en": "For sudden breathlessness, sudden severe chest pain or confusion, call an ambulance at once (119 in Japan)."
-  }
+   "ja": "急な息切れや呼吸困難、突然の激しい胸の痛み、呼びかけても返事がないときは、すぐ119番へ。",
+   "en": "For sudden breathlessness, sudden severe chest pain or no response, call an ambulance at once (119 in Japan)."
+  },
+  "sources": [
+   "FDMA",
+   "NHS"
+  ]
  },
  "pages": [
   {
@@ -214,8 +221,8 @@
       "en": "What the number tells you"
      },
      "text": {
-      "ja": "呼吸の回数は、体調や、動いたあとかどうかで変わります。回数だけで、健康かどうかは決められません。じっとしていても息苦しいときは、数え直さずに、ページの下の「すぐ119番へ」を見てください。気になる変化が続くときは医療機関に相談します。",
-      "en": "Your breathing rate changes with your health and with activity. The number alone does not show whether you are well. If you are breathless at rest, do not count again. Look at the emergency signs at the bottom of this page. If a change goes on, see a doctor."
+      "ja": "呼吸の回数は、体調や、動いたあとかどうかで変わります。回数だけで、健康かどうかは決められません。じっとしていても急に息苦しくなったときは、数え直さずに、すぐ119番へ連絡してください。気になる変化が続くときは医療機関に相談します。",
+      "en": "Your breathing rate changes with your health and with activity. The number alone does not show whether you are well. If you suddenly become breathless at rest, do not count again. Call an ambulance at once (119 in Japan). If a change goes on, see a doctor."
      }
     },
     {
@@ -660,17 +667,6 @@
      "options": [
       {
        "text": {
-        "ja": "姿勢や気分でも変わるので、気づくだけでよい",
-        "en": "It changes with posture and mood, so just notice it"
-       },
-       "why": {
-        "ja": "観察が目的です。直そうとしなくてかまいません。",
-        "en": "The aim is to notice, not to correct."
-       },
-       "correct": true
-      },
-      {
-       "text": {
         "ja": "まちがった呼吸なので、すぐ直す",
         "en": "It is wrong breathing and must be fixed"
        },
@@ -688,6 +684,17 @@
         "ja": "強く吸う練習ではありません。",
         "en": "This is not about breathing hard."
        }
+      },
+      {
+       "text": {
+        "ja": "姿勢や気分でも変わるので、気づくだけでよい",
+        "en": "It changes with posture and mood, so just notice it"
+       },
+       "why": {
+        "ja": "観察が目的です。直そうとしなくてかまいません。",
+        "en": "The aim is to notice, not to correct."
+       },
+       "correct": true
       }
      ]
     }
@@ -770,8 +777,8 @@
        }
       },
       {
-       "x": 61,
-       "y": 22.5,
+       "x": 82,
+       "y": 11,
        "name": {
         "ja": "赤血球",
         "en": "Red blood cells"
@@ -779,7 +786,11 @@
        "text": {
         "ja": "酸素は、血管の中を流れる赤血球に入ります。中のヘモグロビンが酸素と結びついて運びます。",
         "en": "Oxygen enters the red blood cells flowing in the blood vessels. Haemoglobin inside them binds and carries it."
-       }
+       },
+       "to": [
+        59.7,
+        24.6
+       ]
       },
       {
        "x": 56,
@@ -809,12 +820,12 @@
        "x": 41,
        "y": 95,
        "name": {
-        "ja": "全身の細胞（足の例）",
-        "en": "Cells everywhere (here, the foot)"
+        "ja": "体の多くの細胞（足の例）",
+        "en": "Most cells of the body (here, the foot)"
        },
        "text": {
-        "ja": "酸素は、全身の細胞で、ATPをつくる過程に使われます。酸素がATPに変わるわけではありません。下の絵は、細胞を大きくしたものです。",
-        "en": "Cells all over the body use oxygen in the process that makes ATP. Oxygen itself does not turn into ATP. The picture shows one cell, enlarged."
+        "ja": "酸素は、体の多くの細胞で、ATPをつくる過程に使われます。酸素がATPに変わるわけではありません。下の絵は、細胞を大きくしたものです。",
+        "en": "Most cells of the body use oxygen in the process that makes ATP. Oxygen itself does not turn into ATP. The picture shows one cell, enlarged."
        },
        "media": "cell"
       },
@@ -866,8 +877,8 @@
       "en": "How to read SpO₂"
      },
      "text": {
-      "ja": "SpO₂は、動脈を流れる血液のヘモグロビンが、どれくらい酸素と結びついているかを、光で推定した割合です。測定には誤差があり、数字だけで体調を決めません。ページの下の「すぐ119番へ」に当てはまるときは、数字がよくても測り直さずに連絡します。",
-      "en": "SpO₂ is an estimate, made with light, of how much of the haemoglobin in your arteries is carrying oxygen. Every reading has some error, so do not judge your health by the number alone. If any emergency sign at the bottom of this page applies, call for help without measuring again, even if the number looks good."
+      "ja": "SpO₂は、動脈を流れる血液のヘモグロビンが、どれくらい酸素と結びついているかを、光で推定した割合です。測定には誤差があり、数字だけで体調を決めません。急な息切れや、突然の激しい胸の痛みなどがあるときは、数字がよくても測り直さずに、すぐ119番へ連絡します。",
+      "en": "SpO₂ is an estimate, made with light, of how much of the haemoglobin in your arteries is carrying oxygen. Every reading has some error, so do not judge your health by the number alone. If you have sudden breathlessness or sudden severe chest pain, call an ambulance at once (119 in Japan) without measuring again, even if the number looks good."
      }
     },
     {
@@ -944,16 +955,6 @@
      "options": [
       {
        "text": {
-        "ja": "数字がよければ、息苦しくても心配ない",
-        "en": "If the number is good, breathlessness is nothing to worry about"
-       },
-       "why": {
-        "ja": "症状があるときは、数字に関係なく相談します。",
-        "en": "If you have symptoms, get advice whatever the number is."
-       }
-      },
-      {
-       "text": {
         "ja": "測り方と、今の体調も一緒にみる",
         "en": "Consider how it was measured and how you feel"
        },
@@ -961,6 +962,16 @@
        "why": {
         "ja": "手の冷えやマニキュアでも、数字は変わることがあります。",
         "en": "Cold hands or nail polish can change the reading."
+       }
+      },
+      {
+       "text": {
+        "ja": "数字がよければ、息苦しくても心配ない",
+        "en": "If the number is good, breathlessness is nothing to worry about"
+       },
+       "why": {
+        "ja": "症状があるときは、数字に関係なく相談します。",
+        "en": "If you have symptoms, get advice whatever the number is."
        }
       },
       {
@@ -1008,6 +1019,7 @@
      ],
      "sources": [
       "FDMA",
+      "NHS",
       "FDA"
      ],
      "heading": {
@@ -1154,6 +1166,16 @@
      "options": [
       {
        "text": {
+        "ja": "測った日時を書いておく",
+        "en": "Writing down the date and time"
+       },
+       "why": {
+        "ja": "記録は、あとで変化をみるために役立ちます。",
+        "en": "Notes help you see changes later."
+       }
+      },
+      {
+       "text": {
         "ja": "測る指の爪に、マニキュアを塗っている",
         "en": "Nail polish on the finger being measured"
        },
@@ -1161,16 +1183,6 @@
        "why": {
         "ja": "光を使って測るので、爪の色が影響することがあります。",
         "en": "The device uses light, so colour on the nail can interfere."
-       }
-      },
-      {
-       "text": {
-        "ja": "測った日時を書いておく",
-        "en": "Writing down the date and time"
-       },
-       "why": {
-        "ja": "記録は、あとで変化をみるために役立ちます。",
-        "en": "Notes help you see changes later."
        }
       },
       {
@@ -1490,6 +1502,16 @@
       },
       {
        "text": {
+        "ja": "深呼吸を増やすほど、エネルギーも増え続ける",
+        "en": "The more deep breaths you take, the more energy you get"
+       },
+       "why": {
+        "ja": "呼吸の量は、体が必要に合わせて調整しています。",
+        "en": "Your body matches your breathing to its needs."
+       }
+      },
+      {
+       "text": {
         "ja": "筋肉は、縮んだり、ゆるんだりするときにATPを使う",
         "en": "Muscles use ATP as they contract and relax"
        },
@@ -1497,16 +1519,6 @@
        "why": {
         "ja": "使ったATPは、栄養から取り出したエネルギーで、またつくり直されます。",
         "en": "Used ATP is rebuilt with energy from nutrients."
-       }
-      },
-      {
-       "text": {
-        "ja": "深呼吸を増やすほど、エネルギーも増え続ける",
-        "en": "The more deep breaths you take, the more energy you get"
-       },
-       "why": {
-        "ja": "呼吸の量は、体が必要に合わせて調整しています。",
-        "en": "Your body matches your breathing to its needs."
        }
       }
      ]
@@ -1809,8 +1821,8 @@
      },
      "stops": [
       {
-       "x": 48.5,
-       "y": 44,
+       "x": 67,
+       "y": 52,
        "name": {
         "ja": "脳幹",
         "en": "Brainstem"
@@ -1818,11 +1830,15 @@
        "text": {
         "ja": "うすい色の所です。中に、呼吸のリズムをつくり、体のセンサーからの情報に合わせて調整する神経の集まりがあります。",
         "en": "The pale part. Inside it are groups of nerve cells that set the rhythm of breathing and adjust it using signals from the body."
-       }
+       },
+       "to": [
+        52.5,
+        36.5
+       ]
       },
       {
-       "x": 39,
-       "y": 33.5,
+       "x": 33,
+       "y": 49,
        "name": {
         "ja": "扁桃体",
         "en": "Amygdala"
@@ -1830,7 +1846,11 @@
        "text": {
         "ja": "赤い所です。側頭葉の奥に、左右1つずつあります。図では片側を透かして示しています。感情の働きに関わる場所の一つです。",
         "en": "The red part. There is one deep in each temporal lobe. The picture shows one side as if see-through. It is one of the places involved in emotion."
-       }
+       },
+       "to": [
+        44.5,
+        29.2
+       ]
       },
       {
        "x": 36,
@@ -2312,17 +2332,6 @@
      "options": [
       {
        "text": {
-        "ja": "夜の前半",
-        "en": "Early in the night"
-       },
-       "correct": true,
-       "why": {
-        "ja": "後半になると、レム睡眠が増えます。",
-        "en": "REM sleep becomes more common later."
-       }
-      },
-      {
-       "text": {
         "ja": "夜の後半",
         "en": "Late in the night"
        },
@@ -2339,6 +2348,17 @@
        "why": {
         "ja": "眠りの割合は、時間とともに変わります。",
         "en": "The mix changes as the night goes on."
+       }
+      },
+      {
+       "text": {
+        "ja": "夜の前半",
+        "en": "Early in the night"
+       },
+       "correct": true,
+       "why": {
+        "ja": "後半になると、レム睡眠が増えます。",
+        "en": "REM sleep becomes more common later."
        }
       }
      ]
