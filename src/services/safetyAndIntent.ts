@@ -1,3 +1,5 @@
+import { assessCurrentTurn, normalizePain } from '../../supabase/functions/_shared/currentTurnPolicy';
+
 export const SAFETY_KEYWORDS = [
   '痛い', '痛み', '疼痛', '怪我', '妊娠', '既往症', '病気', '腰痛', '膝が', '肩が痛',
   '高血圧', '低血圧', '診断', '治療', '薬', 'めまい', 'しびれ', '手術',
@@ -19,9 +21,6 @@ const SAFETY_SENSITIVE_KEYWORDS = [
 ];
 
 const HIRAGANA_TO_KANJI: Array<[RegExp, string]> = [
-  [/いたい/g, '痛い'],
-  [/いたみ/g, '痛み'],
-  [/いたむ/g, '痛む'],
   [/しびれ/g, 'しびれ'],
   [/痺れ/g, 'しびれ'],
   [/めまい/g, 'めまい'],
@@ -33,7 +32,8 @@ const HIRAGANA_TO_KANJI: Array<[RegExp, string]> = [
 ];
 
 function normalizeForSafety(text: string): string {
-  let result = text;
+  // 「習いたい」を「痛い」と読まないよう、いたいの読み分けはサーバーと同じ決まりを使う。
+  let result = normalizePain(text);
   for (const [pattern, replacement] of HIRAGANA_TO_KANJI) {
     result = result.replace(pattern, replacement);
   }
@@ -243,7 +243,7 @@ const GENERAL_INFO_PATTERNS = [
 ];
 
 export function isRedFlag(text: string): boolean {
-  return RED_FLAG_PATTERNS.some((pat) => text.includes(pat));
+  return RED_FLAG_PATTERNS.some((pat) => text.includes(pat)) || assessCurrentTurn(text).safety === 'red_flag';
 }
 
 const PLAIN_TOPIC_PATTERNS = ['について教えて', 'について説明', 'について知りたい'];
@@ -343,7 +343,8 @@ export function detectSafetyKeyword(text: string): string | null {
   for (const kw of SAFETY_KEYWORDS) {
     if (normalized.includes(kw)) return kw;
   }
-  return null;
+  // 「胸が苦しい」のように語の一覧に無い症状も、サーバーと同じ判定で拾う。
+  return assessCurrentTurn(text).safety === 'none' ? null : '症状';
 }
 
 export function isExplanationIntent(text: string): boolean {
