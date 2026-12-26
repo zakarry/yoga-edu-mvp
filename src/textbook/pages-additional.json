@@ -1,6 +1,30 @@
 {
  "status": "draft",
  "sources": {
+  "NOSE": {
+   "title": "Cleveland Clinic Nose",
+   "url": "https://my.clevelandclinic.org/health/body/21778-nose"
+  },
+  "PITCH": {
+   "title": "University of Minnesota Lions Voice Clinic: Physiology",
+   "url": "https://med.umn.edu/ent/patient-care/lions-voice-clinic/about-the-voice/how-it-works/physiology"
+  },
+  "NICHD": {
+   "title": "NICHD What happens during sleep?",
+   "url": "https://www.nichd.nih.gov/health/topics/sleep/conditioninfo/Pages/what-happens.aspx"
+  },
+  "IAP": {
+   "title": "NHS Greater Glasgow and Clyde: Abdominal pressure, measurement of",
+   "url": "https://clinicalguidelines.scot.nhs.uk/nhsggc-guidelines/nhsggc-guidelines/intensive-and-critical-care/abdominal-pressure-measurement-of/"
+  },
+  "BAG": {
+   "title": "Callaham 1989 Hypoxic hazards of paper bag rebreathing (Ann Emerg Med)",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/2499228/"
+  },
+  "ANZ": {
+   "title": "ANZCOR Guideline 9.2.8 (2022)",
+   "url": "https://rlssq.com.au/tmp/ANZCOR-GL-9.2.8.pdf"
+  },
   "S3": {
    "title": "NHLBI The Respiratory System",
    "url": "https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
@@ -70,7 +94,7 @@
      ],
      "sources": [
       "S3",
-      "SEER"
+      "NOSE"
      ],
      "heading": {
       "ja": "鼻",
@@ -97,8 +121,13 @@
       "en": "From throat to bronchi"
      },
      "text": {
-      "ja": "空気は、咽頭（のど）、喉頭、気管の順に進みます。喉頭には声帯があり、気管の入口にあたります。気管は左右の気管支に分かれ、さらに細い細気管支へと枝分かれします。気管と気管支は、軟骨に支えられて、つぶれずに開いています。食道は、食べ物が胃へ進む別の道です。",
-      "en": "Air moves through the pharynx (throat), larynx and trachea. The larynx holds the vocal folds and sits at the top of the trachea. The trachea splits into the left and right bronchi, which branch into fine bronchioles. Cartilage keeps the trachea and bronchi open. The oesophagus is a separate path that takes food to the stomach."
+      "ja": "空気は、咽頭（のど）、喉頭、気管の順に進みます。喉頭には声帯があり、気管の入口にあたります。気管は左右の気管支に分かれ、さらに細い細気管支へと枝分かれします。軟骨が気管や気管支を支え、つぶれにくくしています。食道は、食べ物が胃へ進む別の道です。",
+      "en": "Air moves through the pharynx (throat), larynx and trachea. The larynx holds the vocal folds and sits at the top of the trachea. The trachea splits into the left and right bronchi, which branch into fine bronchioles. Cartilage supports the trachea and bronchi and helps keep them from collapsing. The oesophagus is a separate path that takes food to the stomach."
+     },
+     "media": "airway-route",
+     "alt": {
+      "ja": "鼻と口から、のど、喉頭、気管を通り、左右の気管支が枝分かれして肺胞へ届く絵。食道は気管の後ろにある",
+      "en": "The airway from nose and mouth through throat, larynx and trachea to branching bronchi and alveoli. The oesophagus lies behind the trachea"
      }
     },
     {
@@ -119,6 +148,11 @@
      "text": {
       "ja": "枝分かれの先に、肺胞という小さな袋があります。数がとても多く、壁がうすく、まわりを毛細血管が取り囲んでいます。酸素は肺胞から血液へ、二酸化炭素は血液から肺胞へ移ります。空気が肺に出入りすることを換気、肺胞と血液の間で気体が入れ替わることをガス交換と呼びます。",
       "en": "At the ends of the branches are tiny sacs called alveoli. There are very many of them, their walls are thin, and capillaries surround them. Oxygen moves from the alveoli into the blood, and carbon dioxide moves the other way. Moving air in and out is ventilation. Swapping gases between alveoli and blood is gas exchange."
+     },
+     "media": "alveoli-close",
+     "alt": {
+      "ja": "ぶどうの房のように集まった肺胞と、それを取り囲む細い血管の絵。1つを切り開いて中を見せている",
+      "en": "A cluster of alveoli wrapped in fine blood vessels, with one cut open"
      }
     },
     {
@@ -280,8 +314,13 @@
       "en": "Breathing in"
      },
      "text": {
-      "ja": "横隔膜は、胸とお腹の境目にある、ドームの形の筋肉です。吸うときは、横隔膜が縮んで下がり、肋骨の間の筋肉が、胸を上と外へ広げます。胸の空間が広がると、肺の中の圧がまわりの空気より低くなり、空気が入ります。",
-      "en": "The diaphragm is a dome-shaped muscle between the chest and the abdomen. When you breathe in, it contracts and moves down, and the muscles between the ribs lift the chest up and out. As the space grows, the pressure in the lungs falls below the outside air, and air flows in."
+      "ja": "横隔膜は、胸とお腹の境目にある、ドームの形の筋肉です。吸うときは、横隔膜が縮んで下がり、肋骨の間の筋肉（主に外側の外肋間筋）が、肋骨を上と外へ動かします。胸の空間が広がると、肺の中の圧がまわりの空気より低くなり、空気が入ります。",
+      "en": "The diaphragm is a dome-shaped muscle between the chest and the abdomen. When you breathe in, it contracts and moves down, and muscles between the ribs, mainly the external intercostals, move the ribs up and out. As the space grows, the pressure in the lungs falls below the outside air, and air flows in."
+     },
+     "media": "breath-in",
+     "alt": {
+      "ja": "吸うとき。横隔膜が下がって平らに近づき、肋骨が広がっている絵",
+      "en": "Breathing in: the diaphragm moves down and flattens, and the ribs widen"
      }
     },
     {
@@ -300,8 +339,13 @@
       "en": "Breathing out at ease"
      },
      "text": {
-      "ja": "吸うときに働いた筋肉がゆるみ、肺と胸が元に戻ります。胸の空間がせまくなると、肺の中の圧が上がり、空気が外へ出ます。安静にしているときは、お腹に力を入れて押し出す必要はありません。",
-      "en": "The muscles relax, and the lungs and chest spring back. As the space shrinks, the pressure in the lungs rises and air flows out. At rest you do not need to push with your belly."
+      "ja": "吸うときに働いた筋肉がゆるみ、肺が自分の弾力で縮んで、胸が元に戻ります。胸の空間がせまくなると、肺の中の圧が上がり、空気が外へ出ます。安静にしているときは、お腹に力を入れて押し出す必要はありません。",
+      "en": "The muscles relax, the elastic lungs recoil, and the chest returns. As the space shrinks, the pressure in the lungs rises and air flows out. At rest you do not need to push with your belly."
+     },
+     "media": "breath-out",
+     "alt": {
+      "ja": "楽に吐くとき。横隔膜が上がってドームの形に戻り、肋骨も戻っている絵",
+      "en": "Breathing out at ease: the diaphragm rises back to a dome and the ribs return"
      }
     },
     {
@@ -488,8 +532,13 @@
       "en": "Sensors report to the brain"
      },
      "text": {
-      "ja": "脳や太い血管の近くのセンサーが、血液の中の二酸化炭素や酸素の変化を感じ取ります。楽に過ごしているときの調節では、二酸化炭素がとくに大きく関わります。二酸化炭素が増えると、呼吸を増やす方向に調節されます。",
-      "en": "Sensors near the brain and large blood vessels detect changes in carbon dioxide and oxygen in the blood. At rest, carbon dioxide plays an especially large part. When it rises, breathing is adjusted upward."
+      "ja": "脳のセンサーは、主に二酸化炭素によって起こる変化を感じ取ります。首や胸の太い動脈の近くのセンサーは、血液の中の酸素が減ったことなどを感じ取ります。楽に過ごしているときの調節では、二酸化炭素がとくに大きく関わります。二酸化炭素が増えると、ふつう、呼吸は深くなったり、速くなったりします。",
+      "en": "Sensors in the brain mainly detect changes caused by carbon dioxide. Sensors near the large arteries of the neck and chest detect, among other things, a fall in blood oxygen. At rest, carbon dioxide plays an especially large part. When it rises, breathing usually becomes deeper or faster."
+     },
+     "media": "sensors",
+     "alt": {
+      "ja": "脳、首と胸の太い動脈、ひじとひざに丸い印を付けた、体の絵。呼吸の調節に関わるセンサーの場所のめやす",
+      "en": "A body with dots at the brain, the large arteries of the neck and chest, the elbows and the knees, roughly where sensors for breathing are"
      }
     },
     {
@@ -539,7 +588,9 @@
       2
      ],
      "sources": [
-      "S15"
+      "S15",
+      "BAG",
+      "ANZ"
      ],
      "heading": {
       "ja": "呼吸しすぎたとき",
@@ -643,8 +694,8 @@
      "options": [
       {
        "text": {
-        "ja": "増える",
-        "en": "It increases"
+        "ja": "深く、または速くなる",
+        "en": "It becomes deeper or faster"
        },
        "correct": true,
        "why": {
@@ -710,8 +761,8 @@
       "en": "Red blood cells"
      },
      "text": {
-      "ja": "血液の中で酸素を運ぶ、主な細胞です。成熟した赤血球には、ミトコンドリアがありません。",
-      "en": "These are the main cells that carry oxygen in the blood. Mature red blood cells have no mitochondria."
+      "ja": "血液の中で酸素を運ぶ、主な細胞です。人の成熟した赤血球には、ミトコンドリアがありません。",
+      "en": "These are the main cells that carry oxygen in the blood. Mature human red blood cells have no mitochondria."
      }
     },
     {
@@ -731,6 +782,11 @@
      "text": {
       "ja": "赤血球の中にある、たんぱく質です。1つのヘモグロビンは、酸素分子を最大4つまで結びつけます。鉄を含む「ヘム」という部分が、酸素と結びつきます。",
       "en": "This is a protein inside red blood cells. One haemoglobin can hold up to four oxygen molecules. The iron-containing part, called haem, binds the oxygen."
+     },
+     "media": "red-cell",
+     "alt": {
+      "ja": "赤血球と、その中のヘモグロビンを大きくした絵。4か所に酸素が付いている",
+      "en": "A red blood cell and an enlarged haemoglobin holding four oxygen molecules"
      }
     },
     {
@@ -929,8 +985,8 @@
       "en": "Effects on breathing"
      },
      "text": {
-      "ja": "交感神経は、呼吸を速くし、気管支を広げるほうに働きます。副交感神経は、呼吸をゆっくりにし、気管支をせまくするほうに働きます。片方だけが強ければよいのではありません。吸う・吐くで、完全に切り替わるスイッチでもありません。",
-      "en": "Sympathetic nerves speed up breathing and widen the bronchi. Parasympathetic nerves slow breathing and narrow the bronchi. Having only one side strong is not the goal, and breathing in and out is not an on-off switch between them."
+      "ja": "交感神経は、呼吸を速くし、気管支を広げるほうに働きます。副交感神経は、休んでいるときに働きが強まり、呼吸はゆっくりになりやすく、気管支はせまくなるほうに働きます。呼吸の速さは、脳や体の状態にも左右されます。片方だけが強ければよいのではありません。吸う・吐くで、完全に切り替わるスイッチでもありません。",
+      "en": "Sympathetic nerves speed up breathing and widen the bronchi. Parasympathetic nerves are more active at rest, when breathing tends to slow, and they narrow the bronchi. Your brain and the state of your body also affect your breathing rate. Having only one side strong is not the goal, and breathing in and out is not an on-off switch between them."
      }
     },
     {
@@ -1183,8 +1239,8 @@
       "en": "If watching your breath feels hard"
      },
      "text": {
-      "ja": "不安なときに「深呼吸して」と言われ、かえって息苦しくなる人がいます。息を変えようとせず、足の裏や座面に触れている感覚に注意を向けましょう。呼吸の観察だけでもつらいときは、やめてかまいません。",
-      "en": "Some people feel more breathless when told to take a deep breath. Leave the breath alone and notice your feet on the floor or your seat on the chair. If even watching the breath feels hard, it is fine to stop."
+      "ja": "不安なときに「深呼吸して」と言われ、かえってつらくなる人がいます。そのときは練習をいったんやめ、足の裏や座面に触れている感覚に注意を移しましょう。急に息が苦しくなったときは、不安のせいと決めず、119番の目安を確かめます。",
+      "en": "Some people feel worse when told to take a deep breath. If so, stop the practice and move your attention to your feet on the floor or your seat on the chair. If you suddenly become breathless, do not put it down to worry. Check the emergency signs."
      }
     },
     {
@@ -1249,8 +1305,8 @@
       {
        "kind": "breath",
        "text": {
-        "ja": "吐く息を、少しだけ長くする。5回ほど。苦しければ、ふだんの呼吸に戻す。",
-        "en": "Let the out-breath be slightly longer, about five times. Go back to your usual breath if it feels hard."
+        "ja": "吐く息を、少しだけ長くする。5回ほど。苦しければ、やめて、ふだんの呼吸に戻す。",
+        "en": "Let the out-breath be slightly longer, about five times. If it feels hard, stop and go back to your usual breath."
        }
       },
       {
@@ -1299,13 +1355,13 @@
       },
       {
        "text": {
-        "ja": "ふだんの呼吸に戻す",
-        "en": "Go back to your usual breathing"
+        "ja": "やめて、ふだんの呼吸に戻す",
+        "en": "Stop and go back to your usual breathing"
        },
        "correct": true,
        "why": {
-        "ja": "楽に続けられることが、いちばん大切です。",
-        "en": "Staying comfortable matters most."
+        "ja": "無理に深く吸わず、そこで終えます。",
+        "en": "Do not force a deep breath. End there."
        }
       }
      ]
@@ -1377,8 +1433,8 @@
       {
        "dir": "out",
        "text": {
-        "ja": "吐きながら「1」、次の息で「2」と数える",
-        "en": "Count \"one\" as you breathe out, \"two\" on the next breath"
+        "ja": "吐くときに「1」、次に吐くときに「2」と数える。吸うときは数えない",
+        "en": "Count \"one\" as you breathe out and \"two\" on the next out-breath. Do not count the in-breath"
        }
       },
       {
@@ -1621,15 +1677,16 @@
       2
      ],
      "sources": [
-      "S10"
+      "S10",
+      "NICHD"
      ],
      "heading": {
       "ja": "眠っているあいだの体",
       "en": "Your body asleep"
      },
      "text": {
-      "ja": "レム睡眠のあいだは、夢のとおりに動かないよう、腕や足など多くの筋肉の力が抜けています。呼吸は続きますが、眠りの種類によって、速さや深さが変わります。",
-      "en": "During REM sleep, many muscles such as those in the arms and legs go limp, so you do not act out dreams. Breathing goes on, but its pace and depth change with the type of sleep."
+      "ja": "レム睡眠のあいだは、夢のとおりに動かないよう、腕や足など多くの筋肉の力が抜けています。呼吸は続きますが、速く、不規則になることがあります。眠りの種類によって、呼吸は変わります。",
+      "en": "During REM sleep, many muscles such as those in the arms and legs go limp, so you do not act out dreams. Breathing goes on, but it can become fast and irregular. Breathing changes with the type of sleep."
      }
     },
     {
@@ -1648,8 +1705,8 @@
       "en": "Signs to ask about"
      },
      "text": {
-      "ja": "寝ているあいだに息が止まると言われた。大きないびきが続く。十分に寝ても、昼間に強く眠い。運転中に眠くなる。これらは睡眠時無呼吸の手がかりになることがあります。いびきだけでは決められず、診断には検査が必要です。運転中の眠気は事故につながるため、とくに早く相談します。",
-      "en": "You are told your breathing stops in your sleep. Loud snoring goes on. You are very sleepy by day despite enough sleep. You get drowsy at the wheel. These can be clues to sleep apnoea. Snoring alone does not settle it, and diagnosis needs a test. Drowsy driving can cause a crash, so seek advice soon."
+      "ja": "寝ているあいだに息が止まると言われた。大きないびきが続く。十分に寝ても、昼間に強く眠い。運転中に眠くなる。これらは睡眠時無呼吸の手がかりになることがあります。いびきだけでは決められず、診断には検査が必要です。眠気があるときは、運転しません。運転中に眠くなったら安全な場所に止まり、早めに相談します。",
+      "en": "You are told your breathing stops in your sleep. Loud snoring goes on. You are very sleepy by day despite enough sleep. You get drowsy at the wheel. These can be clues to sleep apnoea. Snoring alone does not settle it, and diagnosis needs a test. Do not drive when drowsy. If it happens at the wheel, stop somewhere safe, and seek advice soon."
      }
     },
     {
@@ -1834,8 +1891,13 @@
       "en": "A three-minute pause"
      },
      "text": {
-      "ja": "仕事や家事の合間に、座って楽に呼吸する時間をつくります。目的は、休む時間をとることです。病気の治療や、睡眠の代わりにはなりません。",
-      "en": "Between tasks, sit and breathe with ease for a while. The point is to take a break. It does not treat illness or replace sleep."
+      "ja": "仕事や家事の合間に、全体で3分ほど座って休み、その中で楽に呼吸します。体調に問題がないときに行います。目的は、休む時間をとることです。病気の治療や、睡眠の代わりにはなりません。",
+      "en": "Between tasks, sit and rest for about three minutes in all, and breathe with ease during part of it. Do this when you feel well. The point is to take a break. It does not treat illness or replace sleep."
+     },
+     "media": "desk-pause",
+     "alt": {
+      "ja": "机の仕事の手を止め、椅子で楽に休む人の絵",
+      "en": "A person pausing from desk work and resting in a chair"
      }
     },
     {
@@ -1903,6 +1965,7 @@
       2
      ],
      "sources": [
+      "IAP",
       "TX"
      ],
      "heading": {
@@ -2113,6 +2176,11 @@
      "text": {
       "ja": "急に止まらず、ゆっくり歩いて体の動きを落とします。息が弾んでいるあいだは、秒数を合わせたり、口を無理に閉じたりしません。落ち着いてから、好きな呼吸を選びます。",
       "en": "Do not stop suddenly. Walk slowly to wind down. While you are out of breath, do not match counts or force your mouth shut. Choose a practice once you have settled."
+     },
+     "media": "walk-after-run",
+     "alt": {
+      "ja": "走り終えて、ゆっくり歩く人の絵",
+      "en": "A person walking slowly after a run"
      }
     },
     {
@@ -2131,8 +2199,8 @@
       "en": "Rest and stop"
      },
      "text": {
-      "ja": "めまい、ふらつき、いつもと違う強い息苦しさがあるときは、運動をやめて休みます。休んでも戻らないときや、胸が締めつけられるときは、すぐ119番に連絡します。",
-      "en": "If you feel dizzy, unsteady or unusually breathless, stop and rest. If it does not ease with rest, or your chest feels tight, call an ambulance at once."
+      "ja": "急な息切れ、いつもと違う強い息苦しさ、胸の締めつけがあるときは、すぐに運動をやめ、周りに助けを求めて119番へ連絡します。回復を待ちません。軽いめまいやふらつきでも、そこでやめて休みます。続くときは医療機関に相談します。",
+      "en": "If you are suddenly or unusually breathless, or your chest feels tight, stop at once, ask people nearby for help and call an ambulance (119 in Japan). Do not wait to recover. Even with mild dizziness or unsteadiness, stop and rest. If it goes on, see a doctor."
      }
     },
     {
@@ -2151,8 +2219,8 @@
       "en": "No promises about results"
      },
      "text": {
-      "ja": "記録や勝敗には、練習、睡眠、体調、相手など、多くのことが関わります。呼吸法を練習の代わりにしません。水の中で、一人で息を止める練習はしません。",
-      "en": "Training, sleep, health and opponents all affect results. Breathing does not replace training. Never practise holding your breath alone in water."
+      "ja": "記録や勝敗には、練習、睡眠、体調、相手など、多くのことが関わります。呼吸法を練習の代わりにしません。この教材では、だれかが見ていても、水の中で長く息を止める練習や、その前に速く深い呼吸をする練習はしません。",
+      "en": "Training, sleep, health and opponents all affect results. Breathing does not replace training. In this textbook we never practise long breath-holds in water, or fast deep breathing before going under, even with someone watching."
      }
     },
     {
@@ -2222,8 +2290,8 @@
       "TX"
      ],
      "question": {
-      "ja": "走り終えた直後の過ごし方として、よいものはどれですか。",
-      "en": "What is a good thing to do right after a run?"
+      "ja": "走り終えました。いつもと同じ軽い息の弾みだけで、胸の痛みやふらつきはありません。どう過ごしますか。",
+      "en": "You finish a run. You are only a little out of breath, as usual, with no chest pain or unsteadiness. What do you do?"
      },
      "options": [
       {
@@ -2294,8 +2362,13 @@
       "en": "How a voice is made"
      },
      "text": {
-      "ja": "肺から出た息が、喉頭にある左右の声帯を振動させます。その音が、のど、口、鼻を通るあいだに響き、舌や唇の動きで言葉になります。",
-      "en": "Air from the lungs makes the two vocal folds in the larynx vibrate. The sound resonates through the throat, mouth and nose, and the tongue and lips shape it into words."
+      "ja": "肺から出た息が、喉頭にある左右の声帯を振動させます。その音が、のどや口などを通るあいだに響き、舌や唇の動きで言葉になります。",
+      "en": "Air from the lungs makes the two vocal folds in the larynx vibrate. The sound resonates in the throat, mouth and other spaces, and the tongue and lips shape it into words."
+     },
+     "media": "vocal-folds",
+     "alt": {
+      "ja": "鼻と口からのどまでを横から見た絵と、左右の声帯を上から見て大きくした絵",
+      "en": "A side view of the nose, mouth and throat, and an enlarged view of the two vocal folds from above"
      }
     },
     {
@@ -2306,15 +2379,16 @@
       2
      ],
      "sources": [
-      "HOARSE"
+      "PITCH",
+      "TX"
      ],
      "heading": {
       "ja": "声の高さ",
       "en": "Pitch"
      },
      "text": {
-      "ja": "声帯を張ると声は高くなり、ゆるめると低くなります。のどを力で締めるという意味ではありません。",
-      "en": "Tightening the vocal folds raises the pitch and loosening them lowers it. This does not mean squeezing your throat."
+      "ja": "声帯が引っぱられて、長く、うすく、張ると、速く振動して声は高くなります。ゆるむと低くなります。のどを力で締めるという意味ではありません。",
+      "en": "When the vocal folds are stretched longer, thinner and tighter, they vibrate faster and the pitch rises. When they loosen, it falls. This does not mean squeezing your throat."
      }
     },
     {
@@ -2332,7 +2406,7 @@
       "en": "What \"support\" means"
      },
      "text": {
-      "ja": "お腹で音が鳴るのではなく、お腹のまわりの筋肉で、吐く息の流れを助けるという意味です。固めて息を止めると、声は出しにくくなります。",
+      "ja": "お腹で音が鳴るのではなく、お腹のまわりの筋肉で、吐く息の流れを助けるという意味です。お腹を固めて息も止めると、声は出しにくくなります。",
       "en": "No sound is made in the belly. It means the muscles around it help steady the out-breath. If you brace and stop the breath, it is harder to make a sound."
      }
     },
@@ -2364,15 +2438,16 @@
      ],
      "sources": [
       "VOICE",
-      "HOARSE"
+      "HOARSE",
+      "FDMA"
      ],
      "heading": {
       "ja": "声を大切にする",
       "en": "Look after your voice"
      },
      "text": {
-      "ja": "水分をとり、声を休ませる時間をつくります。うるさい場所で大声を出し続けません。声がかすれたときは、ささやき声も負担になるので、使う量を減らします。かすれが3週間より長く続くときは、医療機関に相談します。飲み込みにくい、血が出る、首にしこりがある、息がしにくいときは、待たずに受診します。",
-      "en": "Drink water and give your voice time to rest. Avoid shouting over noise. When hoarse, whispering also strains the voice, so use it less. If hoarseness lasts more than three weeks, see a doctor. If you have trouble swallowing or breathing, cough up blood or feel a lump in your neck, do not wait."
+      "ja": "水分をとり、声を休ませる時間をつくります。うるさい場所で大声を出し続けません。声がかすれたときは、ささやき声も負担になるので、使う量を減らします。かすれが3週間より長く続くときは、医療機関に相談します。話すときや飲み込むときに痛む、飲み込みにくい、首にしこりがある、せきに血が混じるときは、3週間を待たずに受診します。息がしにくいときは、すぐ119番へ。",
+      "en": "Drink water and give your voice time to rest. Avoid shouting over noise. When hoarse, whispering also strains the voice, so use it less. If hoarseness lasts more than three weeks, see a doctor. If it hurts to speak or swallow, swallowing is hard, you feel a lump in your neck or you cough up blood, do not wait three weeks. If breathing is hard, call an ambulance at once."
      }
     },
     {
@@ -2389,8 +2464,8 @@
       "en": "Be able to explain: never push through throat pain"
      },
      "text": {
-      "ja": "「もう少しで出るようになる」と続けさせません。痛みやかすれがあれば中止し、続くときは耳鼻咽喉科を案内します。",
-      "en": "Do not urge people on with \"you are nearly there\". Stop if there is pain or hoarseness, and suggest an ear, nose and throat doctor if it goes on."
+      "ja": "「もう少しで出るようになる」と続けさせません。痛みやかすれがあれば中止します。痛みがあるとき、かすれが長引くときは、耳鼻咽喉科を案内します。",
+      "en": "Do not urge people on with \"you are nearly there\". Stop if there is pain or hoarseness. Suggest an ear, nose and throat doctor if there is pain or if hoarseness goes on."
      }
     },
     {
@@ -2514,8 +2589,8 @@
       "en": "Nerves are getting you ready"
      },
      "text": {
-      "ja": "本番の前に、心臓が速く打つ、手が冷たくなる、口が乾くのは、体が備えている反応です。実力がない証拠ではありません。",
-      "en": "Before a big moment, a racing heart, cold hands or a dry mouth show the body getting ready. They do not prove a lack of ability."
+      "ja": "本番の前に、心臓が速く打つ、手が冷たくなるのは、体が備えている反応です。口が乾くこともあります。口の乾きだけで、原因や準備の良し悪しは決められません。胸の痛みや息苦しさがあるときは、緊張のせいと決めません。",
+      "en": "Before a big moment, a racing heart or cold hands show the body getting ready. Your mouth may go dry too. A dry mouth alone does not tell you the cause or how well you prepared. If you have chest pain or trouble breathing, do not put it down to nerves."
      }
     },
     {
@@ -2658,13 +2733,13 @@
       },
       {
        "text": {
-        "ja": "体が準備をしている反応と考える",
-        "en": "As the body getting ready"
+        "ja": "緊張による変化の一つかもしれないと考える",
+        "en": "As one change that nerves may bring"
        },
        "correct": true,
        "why": {
-        "ja": "緊張したときに起こる、自然な変化の一つです。",
-        "en": "It is one of the natural changes when we are tense."
+        "ja": "口の乾きだけで、原因は決められません。水を飲んで始められます。",
+        "en": "A dry mouth alone does not settle the cause. You can sip water and begin."
        }
       },
       {
@@ -2745,15 +2820,21 @@
       2
      ],
      "sources": [
-      "S13"
+      "S13",
+      "FDMA"
      ],
      "heading": {
       "ja": "先生に伝えること",
       "en": "Tell your teacher"
      },
      "text": {
-      "ja": "持病、けが、妊娠していることを、始める前に伝えます。内容を変えてもらえます。疲れている日は、軽い内容を選びます。姿勢の途中で息が苦しくなったら、形よりも呼吸を優先して、ゆるめるか、やめます。",
-      "en": "Before you begin, tell your teacher about health conditions, injuries or pregnancy so the class can be adapted. Choose something light on tired days. If you run short of breath in a posture, put breathing before shape and ease off or stop."
+      "ja": "持病、けが、妊娠していることを、始める前に伝えます。内容を変えてもらえます。疲れている日は、軽い内容を選びます。姿勢の途中で息が苦しくなったら、練習をやめ、安全に楽な姿勢へ戻ります。急な息切れや呼吸困難なら、すぐ119番へ。",
+      "en": "Before you begin, tell your teacher about health conditions, injuries or pregnancy so the class can be adapted. Choose something light on tired days. If you run short of breath in a posture, stop and return safely to a comfortable position. For sudden breathlessness or trouble breathing, call an ambulance at once."
+     },
+     "media": "chair-yoga",
+     "alt": {
+      "ja": "椅子に座って休む人と、となりで様子を見る指導者の絵",
+      "en": "A person resting on a chair while a teacher sits beside them and watches"
      }
     },
     {
@@ -2889,13 +2970,13 @@
       },
       {
        "text": {
-        "ja": "姿勢をゆるめるか、やめる",
-        "en": "Ease off or stop"
+        "ja": "やめて、楽な姿勢に戻る",
+        "en": "Stop and return to an easy position"
        },
        "correct": true,
        "why": {
-        "ja": "息の苦しさは、強すぎることを知らせます。",
-        "en": "Breathlessness tells you it is too much."
+        "ja": "苦しいまま続けません。急に苦しくなったときは119番へ。",
+        "en": "Do not carry on. If it comes on suddenly, call an ambulance."
        }
       }
      ]
@@ -2928,15 +3009,16 @@
       2
      ],
      "sources": [
-      "YS"
+      "YS",
+      "TX"
      ],
      "heading": {
       "ja": "八つの名前と順番",
       "en": "Names and order"
      },
      "text": {
-      "ja": "1 ヤマ（人や社会との関わりで守ること）、2 ニヤマ（自分自身への心がけ）、3 アーサナ（姿勢）、4 プラーナーヤーマ（呼吸の実践）、5 プラティヤーハーラ（感覚を内へ向ける）、6 ダーラナー（集中）、7 ディヤーナ（瞑想）、8 サマーディ（深い統合の状態）。",
-      "en": "1 Yama (restraints toward others), 2 Niyama (personal observances), 3 Asana (posture), 4 Pranayama (breathing practice), 5 Pratyahara (turning the senses inward), 6 Dharana (concentration), 7 Dhyana (meditation), 8 Samadhi (absorption)."
+      "ja": "1 ヤマ（慎むこと）、2 ニヤマ（実践すること）、3 アーサナ（姿勢）、4 プラーナーヤーマ（呼吸の実践）、5 プラティヤーハーラ（感覚を内へ向ける）、6 ダーラナー（集中）、7 ディヤーナ（瞑想）、8 サマーディ（深い統合の状態）。この教材では、ヤマを人や社会との関わりで守ること、ニヤマを自分自身への心がけ、と説明します。",
+      "en": "1 Yama (restraints), 2 Niyama (observances), 3 Asana (posture), 4 Pranayama (breathing practice), 5 Pratyahara (turning the senses inward), 6 Dharana (concentration), 7 Dhyana (meditation), 8 Samadhi (absorption). In this textbook we explain yama as how we act toward others and niyama as care for our own conduct."
      }
     },
     {
