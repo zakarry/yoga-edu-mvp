@@ -15,7 +15,7 @@ import spo2Devices from '../assets/textbook/spo2-devices.webp';
 const MEDIA: Record<string, { src: string; w: number; h: number }> = {
   'o2-body': { src: o2Body, w: 720, h: 2041 },
   'sleep-hero': { src: sleepHero, w: 900, h: 1124 },
-  'nadi-hand': { src: nadiHand, w: 126, h: 114 },
+  'nadi-hand': { src: nadiHand, w: 560, h: 560 },
   sitali: { src: sitali, w: 560, h: 560 },
   bhramari: { src: bhramari, w: 560, h: 560 },
   cell: { src: cell, w: 1100, h: 733 },

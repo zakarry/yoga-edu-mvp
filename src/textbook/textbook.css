@@ -137,10 +137,12 @@
   .tb-route { grid-template-columns:auto 1fr; }
   .tb-route-figure { width:44mm; }
   .tb-route[data-wide] { grid-template-columns:1fr; }
-  .tb-route[data-wide] .tb-route-figure { width:110mm; }
+  .tb-route[data-wide] .tb-route-figure { width:100mm; }
   .tb-stops p { display:block; padding-bottom:4px; }
   .tb-stages { grid-template-columns:repeat(4, 1fr); }
   .tb-block, .tb-safety, .tb-flow li { break-inside:avoid; }
+  .tb-block[data-type=route] { break-inside:auto; }
+  .tb-route-figure, .tb-stops li, .tb-sources { break-inside:avoid; }
   .tb-block, .tb-safety { padding:10px 14px; }
   .tb h2 { break-after:avoid; }
 }
