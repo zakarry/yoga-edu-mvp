@@ -199,8 +199,12 @@ async function apply(env: OrderEnv, event: PaymentEvent): Promise<EventOutcome> 
     await save({ status: 'refunded', refundedAmount, attention: used ? 'refund_after_use' : null });
     return used ? 'attention' : 'updated';
   }
-  // 返金のあとから「支払い済み」が届いても、受験権は作らない。
-  if (order.status === 'refunded') return 'ignored';
+  // 返金のあとから「支払い済み」が届いても、受験権は作らない。別の取引なら、返金したあとの新しい入金なので、返金の対象として人に知らせる。
+  if (order.status === 'refunded') {
+    if (order.providerRef === null || order.providerRef === event.ref) return 'ignored';
+    await save({ attention: 'duplicate_payment', duplicateRef: event.ref, duplicateAmount: event.amount });
+    return 'attention';
+  }
   // 1つの注文に、別の取引で2回支払われた。受験権は増やさず、返金の対象として人に知らせる。
   if (order.status === 'paid' && order.providerRef !== null && order.providerRef !== event.ref) { await save({ attention: 'duplicate_payment', duplicateRef: event.ref, duplicateAmount: event.amount }); return 'attention'; }
   const paid: Partial<Order> = { status: 'paid', paidAt: order.paidAt ?? event.at, providerRef: event.ref, fee: event.fee ?? order.fee };

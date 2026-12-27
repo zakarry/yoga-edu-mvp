@@ -635,6 +635,61 @@ test('試験の開始と取消しが同時に届いても、どちらか1つだ�
   }
 });
 
+test('過去事例：2つの検定を買った人。片方の返金で、もう片方の受験権・合格・合格証は変わらない', async () => {
+  const x = await setup(); await openManager(x);
+  const one = await x.buy();
+  const a = await x.ok('start', { track: 'kentei' });
+  await x.answerAll(a.attempt); await x.ok('submit', { attempt: a.attempt }); await x.ok('name', { name: '架空 花子' });
+  const cert = await x.ok('certificate', { attempt: a.attempt });
+  const { order: two } = await x.ok('order', { product: 'manager', shownAmount: 33000 });
+  await handleWebhook(x.deps, x.event(two, 'paid', { amount: 33000 }));
+  const right = async (track: string) => (await x.db.query<{ n: number }>('select count(*)::int n from cert_entitlements where track = $1 and candidate_id = $2 and revoked_at is null', [track, ME])).rows[0].n;
+  assert.deepEqual([await right('kentei'), await right('manager')], [1, 1]);
+  // 呼吸マネージャーだけを取り消す。
+  await x.ok('cancel', { order: two }); await handleWebhook(x.deps, x.event(two, 'refunded', { amount: 33000 }));
+  assert.deepEqual([await right('kentei'), await right('manager')], [1, 0]);
+  assert.equal((await x.ok('status', { track: 'kentei' })).passed, a.attempt);
+  assert.equal((await x.ok('certificate', { attempt: a.attempt })).number, cert.number);
+  assert.equal((await x.ok('verify', { number: cert.number }, null)).status, 'valid');
+  // もう一度申し込んでから、今度は呼吸検定を運営が返金する。マネージャーの受験権は残る。
+  const { order: three } = await x.ok('order', { product: 'manager', shownAmount: 33000 });
+  await handleWebhook(x.deps, x.event(three, 'paid', { amount: 33000 }));
+  await x.ok('staff.refund', { order: one, force: true, reason: '架空の事例' }, staff); await handleWebhook(x.deps, x.event(one, 'refunded'));
+  assert.deepEqual([await right('kentei'), await right('manager')], [0, 1]);
+  assert.equal((await x.ok('verify', { number: cert.number }, null)).status, 'valid', '返金だけでは、合格の記録は消えない');
+  await x.db.close();
+});
+
+test('過去事例：検定の申込みは1回払いだけ。会費も、自動の入会も作らない', async () => {
+  let form = new URLSearchParams();
+  const pay = stripeProvider('sk_test_abc', 'https://example.test', 60, async (_u, i) => { form = new URLSearchParams(i.body as string); return Response.json({ url: 'https://checkout.stripe.com/c/1' }); });
+  await pay.checkout({ id: 'o', amount: 5500, createdAt: T0 } as never, { name: '見本' } as never);
+  assert.equal(form.get('mode'), 'payment');
+  assert.ok(![...form.keys()].some((k) => /recurring|subscription|setup_future_usage|trial/.test(k)));
+  const x = await setup(); await x.buy();
+  const { rows } = await x.db.query<{ table_name: string }>("select table_name from information_schema.tables where table_schema = 'public' and table_name ~ '(subscription|dues|member_links)'");
+  assert.deepEqual([rows, await x.count('cert_member_checks'), await x.count('cert_discount_uses')], [[], 0, 0]);
+  await x.db.close();
+});
+
+test('過去事例：返金のあとで別の支払いが入ったら、受験権は戻さず、確認の一覧に出す。あとから入った分だけを返せる', async () => {
+  const x = await setup();
+  const order = await x.buy();
+  await x.ok('cancel', { order }); await handleWebhook(x.deps, x.event(order, 'refunded'));
+  await handleWebhook(x.deps, x.event(order, 'paid', { ref: 'pi_again' }));
+  assert.equal((await x.call('start', { track: 'kentei' })).status, 400);
+  const list = async () => (await x.ok('staff.attention', {}, staff)).orders as unknown as { id: string; attention: string }[];
+  assert.deepEqual((await list()).map((o) => [o.id, o.attention]), [[order, 'duplicate_payment']]);
+  await x.ok('staff.refundDuplicate', { order }, staff);
+  assert.equal(x.refs.at(-1), 'pi_again', 'あとから入った分だけを返す');
+  await handleWebhook(x.deps, x.event(order, 'refunded', { ref: 'pi_again' }));
+  assert.deepEqual(await list(), []);
+  // 同じ支払いの知らせが遅れて届いただけなら、知らせない。
+  await handleWebhook(x.deps, x.event(order, 'paid'));
+  assert.deepEqual(await list(), []);
+  await x.db.close();
+});
+
 test('元に戻すSQLを当てると、検定の表も関数も残らず、ほかの表はそのまま', async () => {
   const x = await setup();
   await x.db.exec("create schema vault; create table vault.secrets (name text); insert into vault.secrets values ('cert_hash_key'), ('other'); create table public.profiles (id int); insert into public.profiles values (1)");
