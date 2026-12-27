@@ -4,6 +4,10 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import './styles/global.css';
 import './styles/kentei4.css';
+import { showLearnNext } from './learn-next/preview';
+
+/* 学び・検定の新しい画面の試作。確認用のアドレスで ?entry=learn-next を開いたときだけ読み込む。本番では出ない。 */
+const LearnNext = React.lazy(() => import('./learn-next/LearnNext').then((m) => ({ default: m.LearnNext })));
 
 /*
   2026-12-22: 公開するたびに古いJSファイルはサーバーから消える。サイトを開いた
@@ -38,6 +42,6 @@ window.addEventListener('vite:preloadError', (event) => {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    {showLearnNext(window.location.hostname, window.location.search) ? <React.Suspense fallback={null}><LearnNext /></React.Suspense> : <App />}
   </React.StrictMode>,
 );
