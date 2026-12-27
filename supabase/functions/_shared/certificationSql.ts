@@ -30,7 +30,7 @@ export function certificationStore(q: Query): Store {
   return {
     qualification: async (track) => one<Qualification>(await q('select track, name, prefix, certifier, examiner, requires, study from cert_qualifications where track = $1', [track])),
     policy: async (track, version) => {
-      const r = one<Row>(await q(`select track, version, status, minutes, blueprint, pass_rate::float8 as "passRate", safety_field, safety_min, critical_count as "criticalCount", critical_always as "criticalAlways",
+      const r = one<Row>(await q(`select track, version, status, minutes, blueprint, pass_rate::float8 as "passRate", safety_field, safety_min, critical_count as "criticalCount", critical_always as "criticalAlways", apart,
         needs_review as "needsReview", valid_months as "validMonths", retake_after_hours as "retakeAfterHours"
         from cert_policies where track = $1 and (version = $2 or ($2::text is null and status = 'approved'))`, [track, version ?? null]));
       if (!r) return null;

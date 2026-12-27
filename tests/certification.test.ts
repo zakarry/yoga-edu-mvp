@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import {
-  CRITICAL_TOPICS, issueCredential, publicResult, regradeQuestion, voidAttempt, readQuestion, saveAnswer, startAttempt, submitAttempt, verifyCredential, type Env, type Policy, type Question, type Result, type Track,
+  CRITICAL_TOPICS, issueCredential, pickQuestions, publicResult, regradeQuestion, voidAttempt, readQuestion, saveAnswer, startAttempt, submitAttempt, verifyCredential, type Env, type Policy, type Question, type Result, type Track,
 } from '../supabase/functions/_shared/certification';
 import { DEMO_POLICIES, DEMO_QUALIFICATIONS, DEMO_QUESTIONS, demoStore } from '../src/certification/demoServer';
 import { showCertificationPreview } from '../src/certification/preview';
@@ -464,4 +464,14 @@ test('必須3問：1問は必ず救急、残り2問はほかの4領域から別�
   }
   assert.equal(outside.size, 2, '安全の外の救急の問題も、中の問題も、必須に選ばれる');
   assert.throws(() => pickQuestions(LIKE.filter((q) => q.critical !== 'emergency'), policy, new Set(), 0, Math.random), code('not_enough_questions'));
+});
+
+test('一緒に出さない問題の組：組の無い問題どうしでも、同じ試験に並ばない', () => {
+  const q = (id: string): Question => ({ id, version: 1, track: 'kentei', field: 'A', text: id, choices: ['正', '誤1', '誤2', '誤3'], answer: 0, critical: null, approved: true });
+  const pool = ['a', 'b', 'c', 'd', 'e'].map(q);
+  const base: Policy = { ...DEMO_POLICIES.kentei, blueprint: { A: 3 }, criticalCount: 0, criticalAlways: null };
+  let n = 7; const random = () => { n = (n * 16807) % 2147483647; return (n - 1) / 2147483646; };
+  const both = (apart: Policy['apart']) => Array.from({ length: 200 }, () => pickQuestions(pool, { ...base, apart }, new Set(), 0, random)).filter((d) => ['a', 'b'].every((id) => d.some((x) => x.q.id === id))).length;
+  assert.ok(both(undefined) > 0, '指定しなければ、並ぶことがある');
+  assert.equal(both([['a', 'b']]), 0);
 });
