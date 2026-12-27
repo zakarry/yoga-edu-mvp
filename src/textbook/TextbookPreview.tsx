@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import './textbook.css';
 import {
   APPROVED_PAGE_IDS, BOOK, PAGES, SAFETY, SOURCES, blocksFor, moves, needsSafety, say, sourcesOf,
-  type Block, type FlowStep, type Lang, type Level, type PracticeStep,
+  type TextbookPage, type Block, type FlowStep, type Lang, type Level, type PracticeStep,
 } from './textbook';
 import { TextbookDrill } from './TextbookDrill';
 import legacy from './legacy.json';
@@ -405,6 +405,45 @@ function BlockView({ block, lang, brief }: { block: Block; lang: Lang; brief: bo
   );
 }
 
+/** 教科書の1ページ。確認用の画面と、受験者が読む画面の両方で使う。 */
+export function PageArticle({ page, level, lang, notes }: { page: TextbookPage; level: Level; lang: Lang; notes?: boolean }) {
+  return (
+    <article>
+        <header className="tb-hero" data-picture={page.hero ? true : undefined}>
+          <div>
+            <p className="tb-chapter">{say(page.chapter, lang)}</p>
+            <h1>{say(page.title, lang)}</h1>
+            <p className="tb-lead">{say(page.lead, lang)}</p>
+            {needsSafety(page) && <p className="tb-ask"><b>{say(UI.ask, lang)}</b> {say(SAFETY.ask, lang)}</p>}
+          </div>
+          {page.hero && page.heroAlt && <Picture name={page.hero} alt={say(page.heroAlt, lang)} />}
+        </header>
+        <div className="tb-body">
+          {/* 119番の目安。印刷では最初に、画面では本文のあとに出す（場所は textbook.css の order で決める）。 */}
+          {needsSafety(page) && !page.blocks.some((b) => b.type === 'emergency') && (
+            <aside className="tb-safety"><Emergency lang={lang} /></aside>
+          )}
+          {blocksFor(page, level).map((b, i, all) => <BlockView key={b.id} block={b} lang={lang} brief={all.slice(0, i).some(moves)} />)}
+          {notes && legacy.some((x) => x.page === page.id) && (
+            <details className="tb-legacy" lang="ja">
+              <summary>以前の図版で学んだ方へ：変わったところ</summary>
+              <ul>{legacy.filter((x) => x.page === page.id).map((x) => <li key={x.old}><b>以前の図版 {x.old}</b><span>{x.was}</span><span>→ {x.now}</span></li>)}</ul>
+              <p>呼吸検定は、このページの内容から出題します。</p>
+            </details>
+          )}
+          <footer className="tb-sources">
+            <h2>{say(UI.sources, lang)}</h2>
+            <ul>
+              {sourcesOf(page, level).map((id) => (
+                <li key={id}>{SOURCES[id].url ? <a href={SOURCES[id].url!} target="_blank" rel="noreferrer">{SOURCES[id].title}</a> : SOURCES[id].title}</li>
+              ))}
+            </ul>
+          </footer>
+        </div>
+      </article>
+  );
+}
+
 export function TextbookPreview() {
   const [pageId, setPageId] = useState(() => PAGES.find((p) => `#${p.id}` === window.location.hash)?.id ?? PAGES[0].id);
   const [level, setLevel] = useState<Level>(1);
@@ -433,38 +472,7 @@ export function TextbookPreview() {
         </div>
         <button type="button" className="tb-print" onClick={() => window.print()}>{say(UI.print, lang)}</button>
       </div>
-      {drill ? <TextbookDrill key={lang} lang={lang} onOpenPage={open} /> : <article key={page.id}>
-        <header className="tb-hero" data-picture={page.hero ? true : undefined}>
-          <div>
-            <p className="tb-chapter">{say(page.chapter, lang)}</p>
-            <h1>{say(page.title, lang)}</h1>
-            <p className="tb-lead">{say(page.lead, lang)}</p>
-            {needsSafety(page) && <p className="tb-ask"><b>{say(UI.ask, lang)}</b> {say(SAFETY.ask, lang)}</p>}
-          </div>
-          {page.hero && page.heroAlt && <Picture name={page.hero} alt={say(page.heroAlt, lang)} />}
-        </header>
-        <div className="tb-body">
-          {blocksFor(page, level).map((b, i, all) => <BlockView key={b.id} block={b} lang={lang} brief={all.slice(0, i).some(moves)} />)}
-          {needsSafety(page) && !page.blocks.some((b) => b.type === 'emergency') && (
-            <aside className="tb-safety"><Emergency lang={lang} /></aside>
-          )}
-          {legacy.some((x) => x.page === page.id) && (
-            <details className="tb-legacy" lang="ja">
-              <summary>以前の図版で学んだ方へ：変わったところ</summary>
-              <ul>{legacy.filter((x) => x.page === page.id).map((x) => <li key={x.old}><b>以前の図版 {x.old}</b><span>{x.was}</span><span>→ {x.now}</span></li>)}</ul>
-              <p>呼吸検定は、このページの内容から出題します。</p>
-            </details>
-          )}
-          <footer className="tb-sources">
-            <h2>{say(UI.sources, lang)}</h2>
-            <ul>
-              {sourcesOf(page, level).map((id) => (
-                <li key={id}>{SOURCES[id].url ? <a href={SOURCES[id].url!} target="_blank" rel="noreferrer">{SOURCES[id].title}</a> : SOURCES[id].title}</li>
-              ))}
-            </ul>
-          </footer>
-        </div>
-      </article>}
+      {drill ? <TextbookDrill key={lang} lang={lang} onOpenPage={open} /> : <PageArticle key={page.id} page={page} level={level} lang={lang} notes />}
     </main>
   );
 }

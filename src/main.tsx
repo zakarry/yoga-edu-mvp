@@ -3,9 +3,10 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './styles/global.css';
-import { showTextbookPreview } from './textbook/preview';
+import { showTextbook, showTextbookPreview } from './textbook/preview';
 
-/* 教科書の試作。確認用の画面で ?entry=textbook を開いたときだけ読み込む。本番では出ない。 */
+/* 教科書。?entry=textbook を開いたときだけ読み込む。VITE_TEXTBOOK=on なら受験者が読む画面、無ければ確認用の画面（本番では出ない）。 */
+const TextbookReader = React.lazy(() => import('./textbook/TextbookReader').then((m) => ({ default: m.TextbookReader })));
 const TextbookPreview = React.lazy(() => import('./textbook/TextbookPreview').then((m) => ({ default: m.TextbookPreview })));
 
 /*
@@ -41,7 +42,9 @@ window.addEventListener('vite:preloadError', (event) => {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {showTextbookPreview(window.location.hostname, window.location.search)
+    {showTextbook(import.meta.env.VITE_TEXTBOOK, window.location.hostname, window.location.search)
+      ? <React.Suspense fallback={null}><TextbookReader /></React.Suspense>
+      : showTextbookPreview(window.location.hostname, window.location.search)
       ? <React.Suspense fallback={null}><TextbookPreview /></React.Suspense>
       : <App />}
   </React.StrictMode>,

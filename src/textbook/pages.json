@@ -146,7 +146,8 @@
     "胸の中央を締めつけられる、または圧迫されるような痛みが続く",
     "呼びかけても返事がない、返事がおかしい、ぐったりしている",
     "唇が青い、顔色が明らかに悪い",
-    "突然のしびれ、片方の手足に急に力が入らない"
+    "突然のしびれ、片方の手足に急に力が入らない",
+    "支えなしで立てないほど、急にふらつく"
    ],
    "en": [
     "Sudden breathlessness or trouble breathing",
@@ -154,7 +155,8 @@
     "Tight, squeezing or pressing pain in the middle of the chest that goes on",
     "No response when called, confused answers, or going limp",
     "Blue lips or a clearly bad colour in the face",
-    "Sudden numbness, or sudden weakness in one arm or leg"
+    "Sudden numbness, or sudden weakness in one arm or leg",
+    "Suddenly so unsteady that you cannot stand without support"
    ]
   },
   "call": {
