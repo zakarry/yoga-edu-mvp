@@ -28,6 +28,7 @@
 .tb-hero img { display:block; width:100%; max-width:438px; height:auto; margin:0 auto; border-radius:18px; }
 .tb-body { display:grid; gap:16px; padding-top:0; padding-bottom:64px; }
 .tb-body > * { min-width:0; }
+.tb-safety { order:1; } .tb-body > .tb-legacy { order:2; } .tb-body > .tb-sources { order:3; }
 .tb-block { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px 20px; }
 .tb-block[data-manager] { border-style:dashed; border-color:var(--main); }
 .tb-badge { display:inline-block; background:var(--soft); color:var(--ink); border-radius:6px; padding:0 10px; font-size:.85rem; font-weight:700; margin-bottom:8px; }
@@ -203,7 +204,6 @@
   .tb-answer { display:none; }
   .tb-options button { min-height:0; padding:3px 10px; }
   .tb-options { grid-template-columns:repeat(3, 1fr); margin:0; }
-  .tb-safety { order:-1; }
   .tb-emergency { padding:7px 12px; font-size:10pt; line-height:1.5; }
   .tb-emergency ul { columns:2; margin:3px 0; }
   .tb-sources { break-before:avoid; }

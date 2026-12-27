@@ -179,6 +179,9 @@ test('すぐやめる欄は、承認された文のとおり、やめる→119�
 
 test('印刷：本文の枠は、ふつうに上から並べる（並べ方の指定があると、改ページの位置で枠が消えた）', () => {
   assert.match(readFileSync('src/textbook/textbook.css', 'utf8'), /@media print \{[\s\S]*?\.tb-body \{ display:block; \}/);
+  // 印刷では並べ替えが効かないので、119番の目安は、文書の中でも本文より先に置く。
+  const view = readFileSync('src/textbook/TextbookPreview.tsx', 'utf8');
+  assert.ok(view.indexOf('className="tb-safety"') > 0 && view.indexOf('className="tb-safety"') < view.indexOf('{blocksFor(page, level).map('));
 });
 
 test('紙袋で吐いた息を吸い直す方法は、使わないと書く', () => {

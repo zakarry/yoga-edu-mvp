@@ -419,10 +419,11 @@ export function PageArticle({ page, level, lang, notes }: { page: TextbookPage; 
           {page.hero && page.heroAlt && <Picture name={page.hero} alt={say(page.heroAlt, lang)} />}
         </header>
         <div className="tb-body">
-          {blocksFor(page, level).map((b, i, all) => <BlockView key={b.id} block={b} lang={lang} brief={all.slice(0, i).some(moves)} />)}
+          {/* 119番の目安。印刷では最初に、画面では本文のあとに出す（場所は textbook.css の order で決める）。 */}
           {needsSafety(page) && !page.blocks.some((b) => b.type === 'emergency') && (
             <aside className="tb-safety"><Emergency lang={lang} /></aside>
           )}
+          {blocksFor(page, level).map((b, i, all) => <BlockView key={b.id} block={b} lang={lang} brief={all.slice(0, i).some(moves)} />)}
           {notes && legacy.some((x) => x.page === page.id) && (
             <details className="tb-legacy" lang="ja">
               <summary>以前の図版で学んだ方へ：変わったところ</summary>
