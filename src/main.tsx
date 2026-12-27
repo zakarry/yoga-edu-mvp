@@ -3,6 +3,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './styles/global.css';
+import './styles/kentei4.css';
 
 /*
   2026-12-22: 公開するたびに古いJSファイルはサーバーから消える。サイトを開いた

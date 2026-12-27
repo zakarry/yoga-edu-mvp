@@ -11743,34 +11743,3 @@ body:has(.today-practice-running) .site-footer { display: none; }
   .topbar-actions { display: contents; }
   .nav-secondary-menu { flex: 1 0 100%; width: 100%; justify-content: flex-start; }
 }
-
-/* 2026-12-28: ヨガ検定4級の案内 */
-.k4 { max-width: 760px; margin-inline: auto; }
-.k4 > * + * { margin-top: 20px; }
-.k4-head h1 { margin: 4px 0; }
-.k4-head p { margin: 0; color: var(--muted); }
-.k4-state { padding: 18px 20px; border: 2px solid var(--gold); border-radius: 16px; background: var(--gold-soft); color: var(--text); }
-.k4-state strong { font-size: 1.1rem; }
-.k4-state p { margin: 8px 0 0; }
-.k4-state a { display: inline-block; margin-top: 12px; }
-.k4-panel h2 { margin: 0 0 10px; font-size: 1.25rem; line-height: 1.5; }
-.k4-panel h2:focus { outline: none; }
-.k4-panel h3 { margin: 20px 0 4px; font-size: 1.05rem; }
-.k4-panel p { margin: 0 0 10px; line-height: 1.8; }
-.k4-panel a { overflow-wrap: anywhere; }
-.k4-small { font-size: 0.9rem; color: var(--muted); }
-.k4-panel button { min-height: 44px; }
-.k4-choices { display: grid; gap: 10px; margin-bottom: 14px; }
-.k4-choices button { padding: 12px 14px; border: 2px solid var(--border); border-radius: 12px; background: var(--paper); color: var(--text); font: inherit; line-height: 1.7; text-align: left; cursor: pointer; }
-.k4-choices button:disabled { cursor: default; opacity: 1; }
-.k4-choices button[data-mark='right'] { border-color: var(--green-strong); background: var(--green); }
-.k4-choices button[data-mark='wrong'] { border-color: var(--school); }
-.k4-answer { padding: 12px 16px; border-radius: 12px; background: var(--bg); margin-bottom: 14px; }
-.k4-answer p { margin: 0; }
-.k4-result { list-style: none; margin: 0 0 16px; padding: 0; }
-.k4-result li { padding: 12px 0; border-bottom: 1px solid var(--border); }
-.k4-result li p { display: flex; justify-content: space-between; margin: 0 0 8px; }
-.k4-result li div, .k4-row { display: flex; flex-wrap: wrap; gap: 10px; }
-.k4-row { margin-bottom: 10px; }
-.k4-panel dt { font-weight: 700; margin-top: 12px; }
-.k4-panel dd { margin: 2px 0 0; line-height: 1.8; }
