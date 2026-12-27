@@ -1,0 +1,57 @@
+import { useEffect, useState } from 'react';
+import { BOOK, PAGES, say } from './textbook';
+import { PageArticle } from './TextbookPreview';
+
+/*
+  2026-12-27: 受験者が読む教科書。もくじ → 25ページ。ログインはいらない。
+  - 呼吸検定の範囲（一般向け）だけを出す。承認された日本語だけを出し、英語とドリルは出さない。
+  - どのページもアドレス（#2-6）を持つ。「戻る」で前に読んでいたページへ戻れる。
+*/
+const fromHash = () => PAGES.find((p) => `#${p.id}` === window.location.hash) ?? null;
+const chapters = [...new Set(PAGES.map((p) => p.chapter.ja))];
+const TITLE = say(BOOK, 'ja');
+
+export function TextbookReader() {
+  const [page, setPage] = useState(fromHash);
+  useEffect(() => {
+    const read = () => { setPage(fromHash()); window.scrollTo(0, 0); };
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, []);
+  useEffect(() => { document.title = page ? `${page.title.ja}｜${TITLE}｜YOGA AI` : `${TITLE}｜YOGA AI`; }, [page]);
+  const at = page ? PAGES.indexOf(page) : -1;
+  const [prev, next] = [PAGES[at - 1], page ? PAGES[at + 1] : undefined];
+  const contents = <a href="#contents">もくじ</a>;
+  return (
+    <main className="tb tb-reader" data-theme={page?.theme ?? 'sky'} lang="ja">
+      <nav className="tb-bar" aria-label="教科書の案内">
+        <a href="/">YOGA AI</a>
+        {page && contents}
+        {page && <span className="tb-where">{at + 1} / {PAGES.length}</span>}
+        {page && <button type="button" className="tb-print" onClick={() => window.print()}>印刷・PDF</button>}
+      </nav>
+      {page ? (
+        <>
+          <PageArticle key={page.id} page={page} level={1} lang="ja" />
+          <nav className="tb-pager" aria-label="前後のページ">
+            {prev ? <a href={`#${prev.id}`}><small>前のページ</small>{prev.title.ja}</a> : <span />}
+            {next ? <a href={`#${next.id}`} data-next><small>次のページ</small>{next.title.ja}</a> : contents}
+          </nav>
+        </>
+      ) : (
+        <div className="tb-contents">
+          <h1>{TITLE}</h1>
+          <p className="tb-lead">呼吸検定の教科書です。検定は、この25ページから出題します。無料で、登録しなくても読めます。</p>
+          <p>各ページは、アーサナで体を準備し、呼吸を整え、瞑想へ進む形でつながっています。</p>
+          {chapters.map((c) => (
+            <section key={c}>
+              <h2>{c}</h2>
+              <ul>{PAGES.filter((p) => p.chapter.ja === c).map((p) => <li key={p.id}><a href={`#${p.id}`}><b>{p.title.ja}</b><span>{p.lead.ja}</span></a></li>)}</ul>
+            </section>
+          ))}
+          <p className="tb-foot">一般社団法人 全日本ヨガ連盟　医療の診断や治療に代わるものではありません。</p>
+        </div>
+      )}
+    </main>
+  );
+}

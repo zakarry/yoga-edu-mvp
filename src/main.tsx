@@ -3,6 +3,11 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './styles/global.css';
+import { showTextbook, showTextbookPreview } from './textbook/preview';
+
+/* 教科書。?entry=textbook を開いたときだけ読み込む。VITE_TEXTBOOK=on なら受験者が読む画面、無ければ確認用の画面（本番では出ない）。 */
+const TextbookReader = React.lazy(() => import('./textbook/TextbookReader').then((m) => ({ default: m.TextbookReader })));
+const TextbookPreview = React.lazy(() => import('./textbook/TextbookPreview').then((m) => ({ default: m.TextbookPreview })));
 
 /*
   2026-12-22: 公開するたびに古いJSファイルはサーバーから消える。サイトを開いた
@@ -37,6 +42,10 @@ window.addEventListener('vite:preloadError', (event) => {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    {showTextbook(import.meta.env.VITE_TEXTBOOK, window.location.hostname, window.location.search)
+      ? <React.Suspense fallback={null}><TextbookReader /></React.Suspense>
+      : showTextbookPreview(window.location.hostname, window.location.search)
+      ? <React.Suspense fallback={null}><TextbookPreview /></React.Suspense>
+      : <App />}
   </React.StrictMode>,
 );
