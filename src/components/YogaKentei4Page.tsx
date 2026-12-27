@@ -82,7 +82,8 @@ export function YogaKentei4Page(p: Props) {
             <div role="status">
               {shown && (
                 <div className="k4-answer">
-                  <p><strong>{picked === q.correctIndex ? '正解です。' : '違いました。'}</strong>「{q.title}」の説明は、「{q.choices[q.correctIndex]}」です。</p>
+                  <p><strong>{picked === q.correctIndex ? '正解です。' : '違いました。'}</strong></p>
+                  <p>{q.title}：{q.choices[q.correctIndex]}</p>
                 </div>
               )}
             </div>
