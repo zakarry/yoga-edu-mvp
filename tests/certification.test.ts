@@ -474,4 +474,7 @@ test('一緒に出さない問題の組：組の無い問題どうしでも、�
   const both = (apart: Policy['apart']) => Array.from({ length: 200 }, () => pickQuestions(pool, { ...base, apart }, new Set(), 0, random)).filter((d) => ['a', 'b'].every((id) => d.some((x) => x.q.id === id))).length;
   assert.ok(both(undefined) > 0, '指定しなければ、並ぶことがある');
   assert.equal(both([['a', 'b']]), 0);
+  // 新しい問題が a・b・c だけになっても、a と b を並べず、前に出た問題で補う。
+  const later = Array.from({ length: 200 }, () => pickQuestions(pool, { ...base, apart: [['a', 'b']] }, new Set(['d', 'e']), 0, random));
+  assert.ok(later.every((d) => d.length === 3 && !['a', 'b'].every((id) => d.some((x) => x.q.id === id))));
 });
