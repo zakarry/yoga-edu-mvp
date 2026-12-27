@@ -118,7 +118,7 @@ test('ドリルには承認した問題だけを、教科書と同じ正解と�
 });
 
 test('119番の目安は、どのページでも1か所から出し、意識の異常に条件を付けない', () => {
-  for (const w of ['息切れ', '胸の痛み', '圧迫される', '唇が青い', '返事がない', '返事がおかしい']) assert.ok(SAFETY.emergency.ja.some((s) => s.includes(w)), w);
+  for (const w of ['息切れ', '胸の痛み', '圧迫される', '急にふらつく', '唇が青い', '返事がない', '返事がおかしい']) assert.ok(SAFETY.emergency.ja.some((s) => s.includes(w)), w);
   assert.doesNotMatch(approved.replace(/"safety"[\s\S]*?"pages"/, ''), /強いときは119番|痛みは119番/);
   const view = readFileSync('src/textbook/TextbookPreview.tsx', 'utf8');
   // 練習・1回の流れ・数える練習の3つとも、手順の前に出す。
@@ -138,7 +138,8 @@ test('確認問題の正解の位置が、1か所に偏らない', () => {
 test('先に承認された11ページは、変えていない', () => {
   // 直すときは、大橋さんの承認をもらってから、この値を入れ替える。
   // 2026-12-26 23:06 に承認：共通の「すぐやめる」の文だけを変えた。11ページの本文は前と同じ。
-  assert.equal(createHash('sha256').update(approved).digest('hex'), '68c9804906e089ce526373e322578883dbf8270517677c45ca99b4b23435ad31');
+  // 2026-12-27 12:18 に承認：119番の目安に「支えなしで立てないほど、急にふらつく」を足した（総務省消防庁の資料による）。ほかは同じ。
+  assert.equal(createHash('sha256').update(approved).digest('hex'), '1b806678d635832bb42fa61d0ebeed2a67f5e234884f8c800e4ac2ced2a8b18e');
 });
 
 test('追加の14ページも承認ずみ。変えていない', () => {
@@ -172,7 +173,7 @@ test('すぐやめる欄は、承認された文のとおり、やめる→119�
     '119番の目安に当てはまるときは、回復を待たず、すぐに119番に連絡します。',
     'それ以外のときは、無理に深く吸わず、自然な呼吸に戻します。症状が続くときや、体調に不安があるときは、医療機関に相談してください。',
   ]);
-  assert.equal(SAFETY.emergency.ja.length, 6);
+  assert.equal(SAFETY.emergency.ja.length, 7);
   for (const p of PAGES) assert.ok(needsSafety(p), p.id);
 });
 
