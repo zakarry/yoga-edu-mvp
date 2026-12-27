@@ -39,6 +39,7 @@ export const webhookSecret = (s: Setup) => (s.payments === 'stand_in' ? secret('
 export function runtime(s: Setup): Deps {
   const pay = () => (s.payments === 'stand_in' ? standIn(s.site) : stripeProvider(Deno.env.get(s.live ? 'STRIPE_LIVE_KEY' : 'STRIPE_TEST_KEY') ?? '', s.site, 60, fetch, s.live));
   return {
+    live: s.live,
     locked: (who, work) => db().begin(async (tx) => {
       // 同じ人の操作は、前の操作が終わるまで待つ。
       await tx`select pg_advisory_xact_lock(hashtextextended(${who}, 0))`;

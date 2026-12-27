@@ -193,7 +193,7 @@ test('初回と無料の再受験2回のあと、4回目だけ1,100円。24時�
 test('90日を過ぎたら受けられず、再受験ではなく申込からになる', async () => {
   const x = setup();
   await x.buy();
-  x.clock.t += 90 * DAY;
+  x.clock.t += 91 * DAY;
   await assert.rejects(startAttempt(x.env, 'me', 'kentei'), code('no_entitlement'));
   await assert.rejects(placeOrder(x.env, 'me', 'kentei-retake'), code('retake_not_needed'));
   assert.ok(await placeOrder(x.env, 'me', 'kentei'));
@@ -219,7 +219,7 @@ test('申込のあとで会員でなくなっても、申し込んだときの�
 test('運営・販売・受領・認定の主体を、注文ごとに写して残す', async () => {
   const x = setup();
   const { order } = await placeOrder(x.env, 'me', 'kentei');
-  assert.deepEqual(Object.keys(order.parties).sort(), ['certifier', 'contentOwner', 'dataController', 'examiner', 'operator', 'payee', 'paymentContractor', 'seller']);
+  assert.deepEqual(Object.keys(order.parties).sort(), ['certifier', 'contact', 'contentOwner', 'dataController', 'examiner', 'operator', 'payee', 'paymentContractor', 'seller']);
 });
 
 const NOTHING: ReportInput['other'] = { freeMembers: null, paidMembers: null, joined: null, left: null, membersAtStart: null, textbookUsers: null, drillUsers: null, mockExamUsers: null, membershipSales: null, membershipFees: null, aiCost: null, videoCost: null, reviewCost: null, joinedAfterExam: null, adSignups: null };

@@ -34,13 +34,18 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   try {
-    const env = await setup();
-    if (!env) return json({ error: '準備中です。' }, 503);
     const text = await req.text();
     // 問題の登録だけは長くなる。
     if (text.length > 24_000) return json({ error: '送られた内容が正しくありません。' }, 400);
     let body: unknown;
     try { body = JSON.parse(text); } catch { return json({ error: '送られた内容が正しくありません。' }, 400); }
+    const env = await setup();
+    // 規約と特商法表示は、受付を始める前でも読める（決済会社の審査で確かめてもらうため）。申し込めるかどうかは別に決める。
+    if ((body as { action?: unknown } | null)?.action === 'legal') {
+      const r = await handleRequest(runtime(env ?? { payments: 'stand_in', site: '', live: true }), null, body);
+      return json(r.status === 200 ? { ...(r.body as object), open: env !== null && (r.body as { open: boolean }).open } : r.body, r.status);
+    }
+    if (!env) return json({ error: '準備中です。' }, 503);
     const who = await caller(req);
     // 試験中は、番号の照会のほかは、登録した架空の利用者だけが使える。
     if (env.live) { if (!who && (body as { action?: unknown } | null)?.action !== 'verify') return json({ error: 'ログインしてください。' }, 401); }

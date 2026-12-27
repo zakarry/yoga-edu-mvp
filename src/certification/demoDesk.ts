@@ -34,6 +34,7 @@ export function demoDesk(certs: DemoStore, orders: DemoOrders): DemoDesk {
       return true;
     },
     extendRight: async (id, until) => { const r = certs.rights.get(id); if (r) r.expiresAt = Math.max(r.expiresAt, until); },
+    log: async () => {},
     attention: async () => [...orders.all.values()].filter((o) => o.attention).map((o) => ({ id: o.id, product: o.productId, amount: o.amount, status: o.status, attention: o.attention, duplicateAmount: o.duplicateAmount ?? null, refundAskedAt: o.refundAskedAt ?? null, createdAt: o.createdAt })),
     attempts: async (orderId) => {
       const o = orders.all.get(orderId);

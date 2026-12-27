@@ -3,6 +3,7 @@ import {
   handlePaymentEvent,
   type Membership, type Order, type OrderEnv, type OrderStore, type Parties, type PaymentEvent, type Price, type Product, type Settings,
 } from '../../supabase/functions/_shared/orders';
+import type { LegalDoc } from '../../supabase/functions/_shared/saleLegal';
 import { demoEnv, type DemoStore } from './demoServer';
 
 /*
@@ -11,7 +12,7 @@ import { demoEnv, type DemoStore } from './demoServer';
 */
 
 export const DEMO_PRODUCTS: Product[] = [
-  { id: 'kentei', kind: 'exam', track: 'kentei', name: '呼吸検定 受験料', attempts: 3, windowDays: 90 },
+  { id: 'kentei', kind: 'exam', track: 'kentei', name: '呼吸検定 受験料', attempts: 3, windowDays: 90, expiryRule: 'day_end' },
   { id: 'kentei-retake', kind: 'retake', track: 'kentei', name: '呼吸検定 追加の再受験', attempts: 1, windowDays: 30 },
   { id: 'manager', kind: 'exam', track: 'manager', name: '呼吸マネージャー 受験料', attempts: 3, windowDays: 180 },
   { id: 'manager-retake', kind: 'retake', track: 'manager', name: '呼吸マネージャー 追加の再受験', attempts: 1, windowDays: 30 },
@@ -24,11 +25,14 @@ const base = (productId: string, general: number, member?: number): Price[] => [
 export const DEMO_PRICES: Price[] = [
   ...base('kentei', 5500, 3300), ...base('kentei-retake', 1100), ...base('manager', 33000, 27500), ...base('manager-retake', 3300), ...base('manager-practical', 5500),
 ];
-export const DEMO_SETTINGS: Settings = { memberMinPaidMonths: 1, memberOnce: true, pendingMinutes: 60 };
+export const DEMO_SETTINGS: Settings = { memberMinPaidMonths: 1, memberOnce: true, pendingMinutes: 60, memberFee: 1100 };
 /** 割引に必要な会費の月数は、資格ごとに決める。呼吸マネージャーの1か月分は、まだ決めていない仮の数。 */
 export const DEMO_RULES: Record<string, Settings> = { kentei: DEMO_SETTINGS, manager: { ...DEMO_SETTINGS, memberMinPaidMonths: 3 } };
-const FED = '全日本ヨガ連盟（見本）';
-export const DEMO_PARTIES: Parties = { operator: FED, seller: FED, paymentContractor: FED, payee: FED, certifier: FED, examiner: FED, contentOwner: FED, dataController: FED };
+const FED = '一般社団法人全日本ヨガ連盟';
+/** 販売者は、まだ決まっていない。決まった場合の見本は DEMO_SELLER（架空の会社）。 */
+export const DEMO_PARTIES: Parties = { contact: { rep: null, postal: null, address: null, phone: null, hours: null, email: null }, operator: FED, seller: null, paymentContractor: null, payee: null, certifier: FED, examiner: FED, contentOwner: FED, dataController: FED };
+const SHOP = '株式会社みほん（架空）';
+export const DEMO_SELLER: Parties = { ...DEMO_PARTIES, seller: SHOP, paymentContractor: SHOP, payee: SHOP, contact: { rep: '見本 太郎', postal: '000-0000', address: '東京都見本区見本1-2-3 見本ビル4階', phone: '00-0000-0000', hours: '平日 10時〜17時（日本時間）', email: 'kentei@example.test' } };
 /** 見本の決済手数料。国内カードの公開料金 3.6% で計算する。 */
 export const DEMO_FEE_RATE = 0.036;
 
@@ -39,7 +43,7 @@ export const DEMO_MEMBERS: Record<string, { label: string; membership: (now: num
   'demo-member': { label: '正会員（会費を1か月分払った）', membership: (now) => ({ state: 'active', paidMonths: 1, paidThrough: now + 20 * DAY, key: 'demo-key-1' }) },
 };
 
-export interface DemoOrders extends OrderStore { all: Map<string, Order>; members: Map<string, Membership>; prices_: Price[]; events: Set<string>; refunds: string[] }
+export interface DemoOrders extends OrderStore { seller: { now: Parties }; all: Map<string, Order>; members: Map<string, Membership>; prices_: Price[]; events: Set<string>; refunds: string[] }
 
 export function demoOrders(certs: DemoStore, settings?: Settings): DemoOrders {
   const uses = new Map<string, string>();
@@ -47,12 +51,16 @@ export function demoOrders(certs: DemoStore, settings?: Settings): DemoOrders {
   const members = new Map<string, Membership>();
   const events = new Set<string>();
   const prices_ = structuredClone(DEMO_PRICES);
+  const texts = new Map<string, LegalDoc[]>();
+  const seller = { now: DEMO_PARTIES };
   const byOrder = (id: string): Entitlement | undefined => [...certs.rights.values()].find((r) => r.orderId === id);
   return {
-    all, members, prices_, events, refunds: [],
+    seller, all, members, prices_, events, refunds: [],
     product: async (id) => DEMO_PRODUCTS.find((p) => p.id === id) ?? null,
     prices: async (id) => prices_.filter((p) => p.productId === id),
-    parties: async () => ({ ...DEMO_PARTIES }),
+    parties: async () => structuredClone(seller.now),
+    saveLegal: async (hash, _v, docs) => { if (!texts.has(hash)) texts.set(hash, structuredClone(docs)); },
+    legal: async (hash) => structuredClone(texts.get(hash) ?? null),
     settings: async (track) => settings ?? DEMO_RULES[track],
     membership: async (c) => members.get(c) ?? { state: 'none', paidMonths: 0, paidThrough: null },
     orders: async (c) => structuredClone([...all.values()].filter((o) => o.candidateId === c)),

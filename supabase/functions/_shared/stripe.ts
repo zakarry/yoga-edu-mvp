@@ -1,4 +1,5 @@
 import type { Order, PaymentEvent, PaymentProvider } from './orders.ts';
+import { checkoutText } from './saleLegal.ts';
 
 /*
   2026-12-26: Stripe とのつなぎ目（試作）。
@@ -27,11 +28,14 @@ export function stripeProvider(key: string, site: string, pendingMinutes: number
   return {
     // 同じ注文からは、いつも同じ支払い画面を返す（押し直しで2つ作らない）。
     checkout: async (order, product) => {
+      // 申込みの内容は、支払いのボタンのすぐ上にも出す。カード番号を入れる直前に、もう一度読めるようにする。
+      const text = checkoutText(order);
       const s = await post('checkout/sessions', {
         mode: 'payment', locale: 'ja', 'payment_method_types[0]': 'card',
         client_reference_id: order.id, 'metadata[order_id]': order.id, 'payment_intent_data[metadata][order_id]': order.id,
         'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'jpy',
-        'line_items[0][price_data][unit_amount]': String(order.amount), 'line_items[0][price_data][product_data][name]': product.name,
+        'line_items[0][price_data][unit_amount]': String(order.amount), 'line_items[0][price_data][product_data][name]': order.contract?.product.name ?? product.name,
+        ...(text ? { 'line_items[0][price_data][product_data][description]': text.description, 'custom_text[submit][message]': text.note } : {}), submit_type: 'pay',
         expires_at: String(Math.floor(order.createdAt / 1000) + pendingMinutes * 60),
         success_url: `${site}/?entry=kentei&exam=paid`, cancel_url: `${site}/?entry=kentei&exam=back`,
       }, `checkout-${order.id}`);
