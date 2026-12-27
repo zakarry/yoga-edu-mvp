@@ -3,6 +3,7 @@ import {
   type Credential, type Env,
 } from './certification.ts';
 import { OrderError, cancelOrder, handlePaymentEvent, placeOrder, quote, refundDuplicate, requestRefund, type OrderEnv, type OrderStore, type PaymentEvent, type PaymentProvider } from './orders.ts';
+import { FREE_START, badgeOf, claimGuest, guestAnswer, guestQuestion, guestStart, guestSubmit, readyFree, type FreeEnv, type FreeStore } from './certificationFree.ts';
 import type { Decision, DeskStore, Holder, NewQuestion } from './certificationSql.ts';
 import { LEGAL, START, contractOf, examOf, finalCheck, gaps, legalDocs, legalHash, saleTitle, type Contract, type Sale } from './saleLegal.ts';
 
@@ -18,7 +19,7 @@ export interface Caller {
   /** ログインに使ったメールやLINEから作った、鍵つきの照合用の値。もとのメールなどは渡さない。 */
   keys?: string[];
 }
-export interface Scope { store: Env['store']; orders: OrderStore; desk: DeskStore }
+export interface Scope { store: Env['store']; orders: OrderStore; desk: DeskStore; free: FreeStore; /** 未登録の人の受験。 */ guests: Env['store'] }
 export interface Deps {
   /** 本番か。本番では、販売者や規約がそろうまで申込を受け付けない。 */
   live: boolean;
@@ -29,7 +30,7 @@ export interface Deps {
   random: () => number;
   newId: () => string;
   /** 鍵つきの照合用の値を作る（64けた）。同じ文からは、いつも同じ値になる。元の文には戻せない。 */
-  hash: (kind: 'member' | 'code' | 'login', text: string) => Promise<string>;
+  hash: (kind: 'member' | 'code' | 'login' | 'guest', text: string) => Promise<string>;
 }
 export interface Reply { status: number; body: unknown }
 
@@ -51,6 +52,11 @@ const DECISIONS: readonly Decision[] = ['approve', 'revise', 'hold', 'reject'];
 const DAY = 86_400_000;
 const CODE = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
+const token = (v: unknown): string => { if (typeof v !== 'string' || !/^[0-9a-f]{64}$/.test(v)) throw new Bad(); return v; };
+const freeEnv = (d: Deps, s: Scope): FreeEnv => {
+  const base = { now: d.now, random: d.random, newId: d.newId };
+  return { free: s.free, members: { store: s.store, ...base }, guests: { store: s.guests, ...base }, hash: (t) => d.hash('guest', t) };
+};
 type Handler = (env: OrderEnv, b: Record<string, unknown>, who: Caller, s: Scope, d: Deps) => Promise<unknown>;
 
 /** 自分の合格の記録か。登録を消したあとは、番号と再発行コードで確かめる。 */
@@ -116,12 +122,14 @@ const MEMBER: Record<string, Handler> = {
       name: await s.desk.name(who.id),
     };
   },
-  start: async (env, b, who, s) => {
+  start: async (env, b, who, s, d) => {
     const track = name(b.track);
+    // 無料の検定は、申込も支払いもなく始められる。
+    const free = await readyFree(freeEnv(d, s), who.id, track);
     const open = (await env.store.attempts(who.id, track)).some((a) => a.submittedAt === null && env.now() < a.endsAt);
     // 新しく始めるときだけ、開始後の返金の条件を見たことを確かめる。続きから受けるときは聞かない。
     if (!open) {
-      if (b.terms !== START.version) throw new CertificationError('conflict', '始める前に、返金の条件を確かめてください。');
+      if (b.terms !== (free ? FREE_START : START).version) throw new CertificationError('conflict', free ? '始める前の説明を確かめてください。' : '始める前に、返金の条件を確かめてください。');
       // 登録を消して入り直した人の待ち時間。今の登録で受けたことがある人は、startAttempt がいつもどおり確かめる。
       const again = (await env.store.attempts(who.id, track)).length === 0;
       const wait = again && who.keys?.length ? await s.desk.cooldown(who.keys, track) : null;
@@ -154,7 +162,13 @@ const MEMBER: Record<string, Handler> = {
     await s.desk.setName(who.id, n);
     return { name: n };
   },
+  /** 直前に未登録で受けた結果を、自分のものにする。 */
+  'guest.claim': (_env, b, who, s, d) => claimGuest(freeEnv(d, s), who.id, token(b.token)),
+  /** 合格の記録とデジタルバッジ。 */
+  badge: (_env, b, who, s, d) => badgeOf(freeEnv(d, s), who.id, name(b.track)),
   certificate: async (env, b, who, s, d) => {
+    const mine = await env.store.attempt(id(b.attempt));
+    if (mine?.candidateId === who.id && await s.free.award(mine.track) === 'badge') throw new CertificationError('closed', 'この検定の正式な合格証は、連盟へお問い合わせください。YOGA AIでは、合格の記録とデジタルバッジを見られます。');
     const holderName = await s.desk.name(who.id);
     const c = await issueCredential(env, id(b.attempt), who.id);
     const already = await s.desk.holder(c.number);
@@ -294,8 +308,15 @@ function newQuestion(v: unknown): NewQuestion {
 const envOf = (d: Deps, s: Scope): OrderEnv => ({ store: s.store, orders: s.orders, pay: d.pay, now: d.now, random: d.random, newId: d.newId });
 /** あとでやり直せるものは409、できないものは400。 */
 const LATER = new Set(['conflict', 'too_soon']);
+/** 登録しなくても使える、無料の検定の操作。 */
+const GUEST: Record<string, (e: FreeEnv, b: Record<string, unknown>, visitor: string) => Promise<unknown>> = {
+  'guest.start': (e, b, visitor) => guestStart(e, name(b.track), visitor, b.terms),
+  'guest.question': (e, b) => guestQuestion(e, token(b.token), id(b.attempt), int(b.index)),
+  'guest.answer': (e, b) => guestAnswer(e, token(b.token), id(b.attempt), int(b.index), int(b.choice)),
+  'guest.submit': (e, b) => guestSubmit(e, token(b.token), id(b.attempt)),
+};
 
-export async function handleRequest(d: Deps, who: Caller | null, body: unknown): Promise<Reply> {
+export async function handleRequest(d: Deps, who: Caller | null, body: unknown, /** つなぎ元の照合用の値。元のアドレスは渡さない。 */ visitor = ''): Promise<Reply> {
   const b = (body && typeof body === 'object' && !Array.isArray(body) ? body : {}) as Record<string, unknown>;
   const action = typeof b.action === 'string' ? b.action : '';
   try {
@@ -323,6 +344,11 @@ export async function handleRequest(d: Deps, who: Caller | null, body: unknown):
     }
     // 登録を消したあとでも、合格番号と再発行コードがあれば、合格証を出し直せる。
     if (action === 'recover') return { status: 200, body: await recover(d, b) };
+    if (Object.prototype.hasOwnProperty.call(GUEST, action)) {
+      // つなぎ元が分からないときは始めない（作りすぎを止められないため）。
+      if (!/^[0-9a-f]{64}$/.test(visitor)) throw new Bad();
+      return { status: 200, body: await d.locked(`guest-${visitor}`, (s) => GUEST[action](freeEnv(d, s), b, visitor)) };
+    }
     if (!who) return { status: 401, body: { error: 'ログインしてください。' } };
     const staff = Object.prototype.hasOwnProperty.call(STAFF, action) ? STAFF[action] : null;
     if (staff && !(who.admin && who.mfa)) return { status: 403, body: { error: 'この操作はできません。' } };

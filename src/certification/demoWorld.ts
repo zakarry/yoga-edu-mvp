@@ -1,3 +1,4 @@
+import type { FreeStore } from '../../supabase/functions/_shared/certificationFree';
 import { handleRequest, handleWebhook, type Caller, type Deps } from '../../supabase/functions/_shared/certificationApi';
 import type { NewQuestion } from '../../supabase/functions/_shared/certificationSql';
 import { demoDesk, demoHash } from './demoDesk';
@@ -10,6 +11,10 @@ const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0'
 /** 見本の会員。窓口は会員の番号の形を確かめるので、本番と同じ形にする。 */
 export const DEMO_PEOPLE = Object.entries(DEMO_MEMBERS).map(([, m], i) => ({ id: uid(i + 1), label: m.label, membership: m.membership }));
 
+/** 見本には、無料の検定を置いていない。 */
+const none = () => Promise.reject(new Error('見本には、無料の検定がありません。'));
+const NO_FREE: FreeStore = { product: async () => null, award: async () => 'certificate', guest: async () => null, guestsSince: async () => 0, purge: async () => {}, grant: none, addGuest: none, hand: none };
+
 export function demoWorld() {
   const certs = demoStore();
   const orders = demoOrders(certs);
@@ -20,7 +25,7 @@ export function demoWorld() {
   let last: Promise<unknown> = Promise.resolve();
   const deps: Deps = {
     ...env, live: false, hash: demoHash,
-    locked: (_who, work) => { const next = last.catch(() => {}).then(() => work({ store: env.store, orders: env.orders, desk })); last = next; return next; },
+    locked: (_who, work) => { const next = last.catch(() => {}).then(() => work({ store: env.store, orders: env.orders, desk, free: NO_FREE, guests: env.store })); last = next; return next; },
     pay: {
       checkout: env.pay.checkout,
       // 見本では、返金の知らせがすぐ届いたことにする。

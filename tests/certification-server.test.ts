@@ -4,7 +4,8 @@ import { createHash, createHmac } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { handleRequest, handleWebhook, type Caller, type Deps } from '../supabase/functions/_shared/certificationApi';
-import { certificationStore, deskStore, orderStore, type Query, type Row } from '../supabase/functions/_shared/certificationSql';
+import { certificationStore, deskStore, freeStore, orderStore, type Query, type Row } from '../supabase/functions/_shared/certificationSql';
+import { FREE_START } from '../supabase/functions/_shared/certificationFree';
 import { LEGAL, START } from '../supabase/functions/_shared/saleLegal';
 import { readSetup } from '../supabase/functions/_shared/certificationSetup';
 import { fits, stripeProvider, toPaymentEvent, verifySignature } from '../supabase/functions/_shared/stripe';
@@ -24,7 +25,7 @@ async function setup() {
   const db = new PGlite();
   await db.exec(`create schema auth; create table auth.users (id uuid primary key); create role anon; create role authenticated; create role service_role bypassrls;
     grant usage on schema public to anon, authenticated, service_role; alter default privileges in schema public grant all on tables to anon, authenticated;`);
-  for (const f of ['certification.sql', 'certification-orders.sql', 'certification-practical.sql', 'certification-sale.sql', 'certification-review.sql', 'certification-parties.sql', 'certification-apart.sql', 'certification-contract.sql']) await db.exec(readFileSync(`docs/drafts/${f}`, 'utf8'));
+  for (const f of ['certification.sql', 'certification-orders.sql', 'certification-practical.sql', 'certification-sale.sql', 'certification-review.sql', 'certification-parties.sql', 'certification-apart.sql', 'certification-contract.sql', 'certification-free.sql']) await db.exec(readFileSync(`docs/drafts/${f}`, 'utf8'));
   await db.exec(`
     insert into auth.users values ('${ME}'), ('${OTHER}'), ('${STAFF}');
     insert into cert_qualifications (track, name, prefix, certifier, examiner, requires, study) values
@@ -50,7 +51,7 @@ async function setup() {
     locked: (who, work) => db.transaction(async (tx) => {
       await tx.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [who]);
       const q: Query = async (text, params) => (await tx.query<Row>(text, params)).rows;
-      return work({ store: certificationStore(q), orders: orderStore(q), desk: deskStore(q) });
+      return work({ store: certificationStore(q), orders: orderStore(q), desk: deskStore(q), free: freeStore(q), guests: certificationStore(q, 'guest_id') });
     }) as never,
     pay: { checkout: async (o) => { checkouts.push(o.id); return { url: `https://checkout.stripe.com/${o.id}` }; }, refund: async (o) => { refunds.push(o.id); refs.push(o.providerRef); } },
     hash: async (kind, text) => createHash('sha256').update(`${kind} ${text}`).digest('hex'),
@@ -687,6 +688,104 @@ test('過去事例：返金のあとで別の支払いが入ったら、受験�
   // 同じ支払いの知らせが遅れて届いただけなら、知らせない。
   await handleWebhook(x.deps, x.event(order, 'paid'));
   assert.deepEqual(await list(), []);
+  await x.db.close();
+});
+
+async function withFree() {
+  const x = await setup();
+  await x.db.exec(`insert into cert_qualifications (track, name, prefix, certifier, examiner, requires, study, award) values ('mihon', '見本の無料検定', 'YF', '連盟', '連盟', '{}', '{}', 'badge');
+    insert into cert_policies (track, version, status, minutes, blueprint, pass_rate, safety_field, safety_min, critical_count, needs_review, retake_after_hours, approved_by, approved_at) values ('mihon', 'v1', 'approved', 60, '{"一":3,"二":2}', 0.8, '一', 0, 0, false, 0, '${STAFF}', now());
+    insert into cert_products (id, kind, track, name, attempts, window_days, parties_id, free) values ('mihon', 'exam', 'mihon', '見本の無料検定', 3, 365, '${uuid(2, 1)}', true);`);
+  for (let n = 0; n < 15; n += 1) await x.db.query("insert into cert_questions (id, version, track, field, body, choices, answer, evidence, materials_ready, approved_by, approved_at) values ($1, 1, 'mihon', $2, $3, '{正,誤1,誤2}', 0, '{見本}', true, $4, now())", [uuid(7, n), n < 9 ? '一' : '二', `無料の見本${n}`, STAFF]);
+  const V = 'a'.repeat(64);
+  const guest = (action: string, body: Record<string, unknown> = {}, visitor = V) => handleRequest(x.deps, null, { action, ...body }, visitor);
+  const take = async (right = true) => {
+    const s = (await guest('guest.start', { track: 'mihon', terms: FREE_START.version })).body as { token: string; attempt: string; total: number };
+    const items = (await x.db.query<{ items: { order: number[] }[] }>('select items from cert_attempts where id = $1', [s.attempt])).rows[0].items;
+    for (const [index, i] of items.entries()) assert.equal((await guest('guest.answer', { token: s.token, attempt: s.attempt, index, choice: i.order.indexOf(right ? 0 : 1) })).status, 200);
+    return { ...s, result: (await guest('guest.submit', { token: s.token, attempt: s.attempt })).body as Record<string, unknown> };
+  };
+  return { ...x, guest, take };
+}
+
+test('無料の検定：未登録で受け、その場で合否が分かる。登録すると、直前の結果を1回だけ引き継げる', async () => {
+  const x = await withFree();
+  const g = await x.take();
+  assert.deepEqual([g.total, g.result.passed, g.result.correct], [5, true, 5]);
+  assert.equal((await x.call('badge', { track: 'mihon' })).body && ((await x.ok('badge', { track: 'mihon' })) as unknown as { passed: boolean }).passed, false, '引き継ぐ前');
+  const b = await x.ok('guest.claim', { token: g.token }) as unknown as { passed: boolean; badge: { title: string; note: string } };
+  assert.deepEqual([b.passed, b.badge.title], [true, '見本の無料検定 合格']);
+  assert.match(b.badge.note, /正式な合格証ではありません/);
+  assert.deepEqual(await x.ok('guest.claim', { token: g.token }), b, '同じ人がもう一度送っても、同じ答え');
+  assert.equal((await x.call('guest.claim', { token: g.token }, other)).status, 400, '別の人には渡さない');
+  assert.equal((await x.guest('guest.question', { token: g.token, attempt: g.attempt, index: 0 })).status, 400, '引き継いだあとは、合い言葉では見られない');
+  assert.equal(await x.count('cert_attempts'), 1); assert.equal(await x.count('cert_orders'), 0);
+  // 番号つきの合格証は出さない。
+  await x.ok('name', { name: '架空 花子' });
+  const c = await x.call('certificate', { attempt: g.attempt });
+  assert.equal(c.status, 400); assert.match((c.body as { error: string }).error, /連盟へお問い合わせください/);
+  assert.equal(await x.count('cert_credentials'), 0);
+  await x.db.close();
+});
+
+test('無料の検定：引き継げない場合。途中、期限切れ、でたらめな合い言葉、点数を付けて送ったとき', async () => {
+  const x = await withFree();
+  const s = (await x.guest('guest.start', { track: 'mihon', terms: FREE_START.version })).body as { token: string };
+  assert.equal((await x.call('guest.claim', { token: s.token })).status, 409, '答え終わる前');
+  assert.equal((await x.call('guest.claim', { token: 'f'.repeat(64) })).status, 400);
+  assert.equal((await x.call('guest.claim', { token: 'x' })).status, 400);
+  const bad = await x.take(false);
+  const b = await x.ok('guest.claim', { token: bad.token, passed: true, correct: 5 }) as unknown as { passed: boolean; badge: unknown };
+  assert.deepEqual([b.passed, b.badge], [false, null], '画面が送った点数は使わない');
+  const late = await x.take();
+  x.clock.t += 24 * 3_600_000;
+  assert.equal((await x.call('guest.claim', { token: late.token })).status, 400, '24時間を過ぎた');
+  await x.guest('guest.start', { track: 'mihon', terms: FREE_START.version });
+  assert.equal((await x.db.query<{ n: number }>("select count(*)::int n from cert_attempts where guest_id is not null")).rows[0].n, 1, '期限の過ぎた未登録の受験は、答えごと消える');
+  await x.db.close();
+});
+
+test('無料の窓口から、有料の検定の問題・正答・受験権は取れない', async () => {
+  const x = await withFree();
+  for (const track of ['kentei', 'manager']) assert.equal((await x.guest('guest.start', { track, terms: FREE_START.version })).status, 400, track);
+  const g = await x.take();
+  const seen = [await x.guest('guest.start', { track: 'mihon', terms: FREE_START.version })];
+  const s = seen[0].body as { token: string; attempt: string };
+  for (let i = 0; i < 5; i += 1) seen.push(await x.guest('guest.question', { token: s.token, attempt: s.attempt, index: i }));
+  const text = JSON.stringify([seen, g.result]);
+  for (const w of ['"answer"', 'questionId', '"order"', '"見本']) assert.ok(!text.includes(w), w);
+  // 有料の受験を、無料の合い言葉で見ることもできない。逆も同じ。
+  await x.buy(); const paid = await x.ok('start', { track: 'kentei' });
+  for (const a of ['guest.question', 'guest.submit']) assert.equal((await x.guest(a, { token: s.token, attempt: paid.attempt, index: 0 })).status, 400, a);
+  assert.equal((await x.call('question', { attempt: s.attempt, index: 0 })).status, 400);
+  // 無料で受けても、有料の受験権は付かない。
+  await x.ok('start', { track: 'mihon', terms: FREE_START.version }, other);
+  assert.equal((await x.call('start', { track: 'kentei' }, other)).status, 400);
+  await x.db.close();
+});
+
+test('無料と有料の設定を混ぜられない。同じ文の問題を両方に入れられない', async () => {
+  const x = await withFree();
+  const no = (sql: string, re: RegExp) => assert.rejects(x.db.exec(sql), re);
+  await no(`insert into cert_prices (product_id, audience, kind, amount, starts_at) values ('mihon', 'general', 'base', 100, now())`, /価格は付けられません/);
+  await no("update cert_products set free = true where id = 'kentei'", /無料にできません/);
+  await no(`insert into cert_products (id, kind, track, name, attempts, window_days, parties_id, free) values ('kentei-free', 'exam', 'kentei', 'x', 1, 1, '${uuid(2, 1)}', true)`, /混ぜられません/);
+  await no(`insert into cert_questions (id, version, track, field, body, choices, answer) values ('${uuid(7, 90)}', 1, 'mihon', '一', ' 見本 3', '{a,b}', 0)`, /両方に入ります/);
+  await no(`insert into cert_questions (id, version, track, field, body, choices, answer) values ('${uuid(7, 91)}', 1, 'kentei', '安全', '無料の見本3', '{a,b}', 0)`, /両方に入ります/);
+  assert.equal((await x.call('quote', { product: 'mihon' })).status, 400, '無料の検定は、申込の画面に出ない');
+  await x.db.close();
+});
+
+test('無料の検定：登録した人は、支払いなしで何度でも受けられる。説明を見ていなければ始めない。作りすぎは止める', async () => {
+  const x = await withFree();
+  assert.equal((await x.call('start', { track: 'mihon' })).status, 409, '有料の説明の印では始めない');
+  for (let i = 0; i < 5; i += 1) { const a = await x.ok('start', { track: 'mihon', terms: FREE_START.version }); await x.answerAll(a.attempt, i === 4); await x.ok('submit', { attempt: a.attempt }); }
+  assert.equal((await x.ok('badge', { track: 'mihon' }) as unknown as { passed: boolean }).passed, true);
+  assert.match(FREE_START.text(60), /費用はかかりません/); assert.doesNotMatch(FREE_START.text(60), /返金/);
+  assert.equal((await x.guest('guest.start', { track: 'mihon', terms: FREE_START.version }, '')).status, 400, 'つなぎ元が分からない');
+  await x.db.query("insert into cert_guests (id, token_hash, track, visitor, created_at, expires_at) select gen_random_uuid(), md5(n::text) || md5('a' || n), 'mihon', $1, to_timestamp($2::float8 / 1000), to_timestamp($2::float8 / 1000) + interval '1 day' from generate_series(1, 200) n", ['a'.repeat(64), x.clock.t]);
+  assert.equal((await x.guest('guest.start', { track: 'mihon', terms: FREE_START.version })).status, 409);
+  assert.equal((await x.guest('guest.start', { track: 'mihon', terms: FREE_START.version }, 'b'.repeat(64))).status, 200, '別のつなぎ元は始められる');
   await x.db.close();
 });
 

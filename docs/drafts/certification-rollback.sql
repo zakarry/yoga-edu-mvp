@@ -22,5 +22,7 @@ drop function if exists public.cert_switch_parties(jsonb, text[]);
 drop function if exists public.cert_recheck_sale();
 drop function if exists public.cert_append_only();
 drop function if exists public.cert_keep_contract();
+drop function if exists public.cert_keep_free();
+drop function if exists public.cert_keep_apart_free();
 delete from vault.secrets where name in ('cert_hash_key', 'cert_webhook_stand_in');
 commit;
