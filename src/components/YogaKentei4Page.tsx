@@ -1,0 +1,147 @@
+import { useEffect, useRef, useState } from 'react';
+import { KENTEI4, KENTEI4_STATE, TRIAL_FIELDS, buildTrial, type Kentei4State, type TrialField, type TrialQuestion } from '../lib/yogaKentei4';
+import { TopBackLink } from './TopBackLink';
+
+interface Props {
+  state?: Kentei4State;
+  signedIn: boolean;
+  onBackHome: () => void;
+  onSignUp: () => void;
+  onOpenYogaZukan: () => void;
+  onOpenBreathingZukan: () => void;
+  onOpenAITeacher: () => void;
+  onOpenAsana: () => void;
+  onOpenBreath: () => void;
+  onOpenMeditation: () => void;
+}
+
+/** ヨガ検定4級の案内と、登録なしの腕試し。受付の状況は yogaKentei4.ts で決める。 */
+export function YogaKentei4Page(p: Props) {
+  const state = p.state ?? KENTEI4_STATE;
+  const [quiz, setQuiz] = useState<TrialQuestion[] | null>(null);
+  const [picks, setPicks] = useState<number[]>([]);
+  const [shown, setShown] = useState(false);
+  const top = useRef<HTMLHeadingElement>(null);
+  const start = () => { setQuiz(buildTrial()); setPicks([]); setShown(false); };
+  const at = shown ? picks.length - 1 : picks.length;
+  const done = quiz !== null && !shown && picks.length === quiz.length;
+  // 問題が替わったら、その見出しへ移る。読み上げでも次の問題だと分かるように。
+  useEffect(() => { if (quiz && !shown) top.current?.focus(); }, [quiz, picks.length, shown]);
+
+  const learn: Record<TrialField, [string, () => void][]> = {
+    thought: [['ヨガ図鑑で学ぶ', p.onOpenYogaZukan]],
+    asana: [['ヨガ図鑑で学ぶ', p.onOpenYogaZukan], ['アーサナを試す', p.onOpenAsana]],
+    breath: [['呼吸図鑑で学ぶ', p.onOpenBreathingZukan], ['呼吸を試す', p.onOpenBreath]],
+    meditation: [['ヨガ図鑑で学ぶ', p.onOpenYogaZukan], ['瞑想を試す', p.onOpenMeditation]],
+  };
+  const q = quiz && !done ? quiz[at] : null;
+  const picked = shown ? picks[at] : null;
+
+  return (
+    <section className="content-page k4">
+      <TopBackLink onBackHome={p.onBackHome} />
+      <header className="k4-head">
+        <p>全日本ヨガ連盟の検定</p>
+        <h1>ヨガ検定4級</h1>
+        <p>ヨガの基礎知識を確かめる、無料の検定です。</p>
+      </header>
+
+      <div className="k4-state" role="note">
+        {state === 'external' ? (
+          <>
+            <strong>受験の申請を受け付けています</strong>
+            <p>連盟の申請フォームに記入すると、受験用のURLがメールで届きます。</p>
+            <a className="primary-button" href={KENTEI4.form} target="_blank" rel="noopener noreferrer">連盟の申請フォームを開く</a>
+          </>
+        ) : (
+          <>
+            <strong>新しい受験の申請は、お休みしています</strong>
+            <p>ヨガ検定4級は、これからも続きます。メールを待たずに受けられるよう、受験のしくみを準備しています。再開の日が決まったら、このページでお知らせします。</p>
+          </>
+        )}
+      </div>
+
+      <section className="panel k4-panel" aria-label="無料の腕試し">
+        {!quiz && (
+          <>
+            <h2>無料の腕試し</h2>
+            <p>考え方、アーサナ、呼吸、瞑想から8問。登録なしで、その場で答えが分かります。</p>
+            <button type="button" className="primary-button" onClick={start}>腕試しを始める</button>
+            <p className="k4-small">YOGA AIのドリルから出す練習問題です。ヨガ検定4級の試験ではなく、合否はありません。</p>
+          </>
+        )}
+        {q && (
+          <>
+            <p className="k4-small">{at + 1} / {quiz!.length}問　{TRIAL_FIELDS.find((f) => f.id === q.field)!.label}</p>
+            <h2 ref={top} tabIndex={-1}>{q.questionText}</h2>
+            <div className="k4-choices">
+              {q.choices.map((c, i) => (
+                <button key={c} type="button" disabled={shown} data-mark={shown ? (i === q.correctIndex ? 'right' : i === picked ? 'wrong' : undefined) : undefined} onClick={() => { setPicks([...picks, i]); setShown(true); }}>{c}</button>
+              ))}
+            </div>
+            <div role="status">
+              {shown && (
+                <div className="k4-answer">
+                  <p><strong>{picked === q.correctIndex ? '正解です。' : '違いました。'}</strong>「{q.title}」の説明は、「{q.choices[q.correctIndex]}」です。</p>
+                </div>
+              )}
+            </div>
+            {shown && <button type="button" className="primary-button" onClick={() => setShown(false)}>{picks.length === quiz!.length ? '結果を見る' : '次の問題'}</button>}
+          </>
+        )}
+        {done && (
+          <>
+            <h2 ref={top} tabIndex={-1}>{quiz.length}問中 {quiz.filter((x, i) => picks[i] === x.correctIndex).length}問 正解でした</h2>
+            <ul className="k4-result">
+              {TRIAL_FIELDS.map((f) => {
+                const mine = quiz.map((x, i) => ({ x, ok: picks[i] === x.correctIndex })).filter(({ x }) => x.field === f.id);
+                return (
+                  <li key={f.id}>
+                    <p><strong>{f.label}</strong><span>{mine.filter((m) => m.ok).length} / {mine.length}</span></p>
+                    <div>{learn[f.id].map(([label, go]) => <button key={label} type="button" className="secondary-button" onClick={go}>{label}</button>)}</div>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="k4-row">
+              <button type="button" className="primary-button" onClick={start}>もう一度挑戦する</button>
+              <button type="button" className="secondary-button" onClick={p.onOpenAITeacher}>分からないところをAI先生に聞く</button>
+            </div>
+            <p className="k4-small">この結果は保存されません。画面を閉じると消えます。</p>
+          </>
+        )}
+      </section>
+
+      <section className="panel k4-panel">
+        <h2>すでに申請した方へ</h2>
+        <dl>
+          <dt>受験用のメールが届いている方</dt>
+          <dd>早めに受験してください。これまでの受験システムの終了にともない、メールのURLが開けなくなる場合があります。</dd>
+          <dt>メールが届かない方、URLが開けない方</dt>
+          <dd>下の問い合わせ先へご連絡ください。申請に使ったメールアドレスを書いていただくと、確認が早くなります。</dd>
+          <dt>すでに合格した方</dt>
+          <dd>今回の変更で、これまでの合格の記録を取り消すことはありません。合格証については、連盟へお問い合わせください。</dd>
+        </dl>
+        <h3>問い合わせ先</h3>
+        <p>一般社団法人 全日本ヨガ連盟<br /><a href={`mailto:${KENTEI4.mail}`}>{KENTEI4.mail}</a><br /><a href={KENTEI4.contact} target="_blank" rel="noopener noreferrer">お問い合わせフォーム</a></p>
+      </section>
+
+      <section className="panel k4-panel">
+        <h2>続けて学ぶ</h2>
+        <h3>ヨガ検定3級</h3>
+        <p>筆記と、太陽礼拝の動画の提出があります。受験料のほかに、あとから連盟の正会員の会費（月額）が始まります。申し込む前に、条件を確かめてください。</p>
+        <p><a href={KENTEI4.grade3} target="_blank" rel="noopener noreferrer">3級の条件を見る（連盟のページ）</a></p>
+        <h3>LINEで続ける</h3>
+        <p>YOGA AIのLINEを友だちに追加すると、LINEでも学べます。追加しなくても、腕試しと学習は使えます。</p>
+        <p><a href={KENTEI4.line} target="_blank" rel="noopener noreferrer">LINEで友だちに追加する</a></p>
+        {!p.signedIn && (
+          <>
+            <h3>無料会員登録</h3>
+            <p>図鑑を読んだり、実践を記録したりできます。Google、LINE、メールで登録できます。LINEで登録しても、友だち追加とは別の手続きです。</p>
+            <button type="button" className="secondary-button" onClick={p.onSignUp}>無料会員登録・ログイン</button>
+          </>
+        )}
+      </section>
+    </section>
+  );
+}
