@@ -60,6 +60,11 @@ export interface Policy {
   criticalCount: number;
   /** 必須問題に、毎回かならず1問入れる領域。 */
   criticalAlways?: CriticalTopic | null;
+  /**
+   * 同じ試験に一緒に出さない問題の番号の組。片方が、もう片方の答えの手がかりになるときに使う。
+   * 問題の中身（group）ではなくここに置くので、承認ずみの問題の版を上げずに足せる。
+   */
+  apart?: readonly (readonly [string, string])[];
   /** 筆記のあとに人の審査がいる資格か。 */
   needsReview: boolean;
   /** 認定が続く月数。0 は期限なし。 */
@@ -200,7 +205,9 @@ function draft(pool: readonly Question[], policy: Policy, seen: ReadonlySet<stri
   const groups = new Set<string>();
   const add = (q: Question, must: boolean) => { picked.push({ q, must }); if (q.group) groups.add(q.group); };
   const has = (q: Question) => picked.some((p) => p.q.id === q.id);
-  const free = (q: Question) => !has(q) && !(q.group && groups.has(q.group));
+  // 一緒に出さない問題は、組と同じように、選ぶ時点で外す。あとから点数で避けると、新しい問題が減った回で守れない。
+  const near = (q: Question) => (policy.apart ?? []).some(([a, b]) => (a === q.id || b === q.id) && picked.some((p) => p.q.id === (a === q.id ? b : a)));
+  const free = (q: Question) => !has(q) && !(q.group && groups.has(q.group)) && !near(q);
   // 前に出た問題は、後回しにする。
   const lot = (qs: Question[]) => { const a = shuffled(qs, random); return [...a.filter((q) => !seen.has(q.id)), ...a.filter((q) => seen.has(q.id))]; };
   const room = (field: string) => policy.blueprint[field] - picked.filter((p) => p.q.field === field).length;
@@ -241,7 +248,9 @@ export function pickQuestions(pool: readonly Question[], policy: Policy, seen: R
     const used = new Set([...seen, ...d.map(({ q }) => q.id)]);
     const short = later > 0 ? Object.entries(policy.blueprint).reduce((n, [field, count]) => n + Math.max(0, count * later - capacity(pool.filter((q) => q.field === field && (!q.critical || field === policy.safety.field)), used, later)), 0)
       + (policy.criticalAlways ? Math.max(0, later - capacity(pool.filter((q) => q.critical === policy.criticalAlways), used, later)) : 0) : 0;
-    const cost = d.filter(({ q }) => seen.has(q.id)).length * 10_000 + (groups.length - new Set(groups).size) * 100 + short;
+    const now = new Set(d.map(({ q }) => q.id));
+    const near = (policy.apart ?? []).filter(([a, b]) => now.has(a) && now.has(b)).length;
+    const cost = d.filter(({ q }) => seen.has(q.id)).length * 10_000 + (groups.length - new Set(groups).size + near) * 100 + short;
     if (cost < least) { best = d; least = cost; }
   }
   return best;
