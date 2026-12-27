@@ -9,7 +9,7 @@ test('検定の本物の画面は、設定を入れたときだけ出る', () =>
   assert.equal(showKentei('off', '?entry=kentei'), false);
   assert.equal(showKentei('on', '?entry=karte'), false);
   assert.equal(showKentei('on', '?entry=kentei&exam=paid'), true);
-  for (const f of ['Kentei', 'NumberCheck', 'ExamJourney', 'Landing', 'client', 'facts']) assert.doesNotMatch(readFileSync(`src/certification/${f}.${f === 'client' || f === 'facts' ? 'ts' : 'tsx'}`, 'utf8'), /from '\.\/demo/, '見本の問題を本物の画面に混ぜない');
+  for (const f of ['Kentei', 'NumberCheck', 'ExamJourney', 'Landing', 'LegalPage', 'client', 'saleInfo']) assert.doesNotMatch(readFileSync(`src/certification/${f}.${f === 'client' || f === 'saleInfo' ? 'ts' : 'tsx'}`, 'utf8'), /from '\.\/demo/, '見本の問題を本物の画面に混ぜない');
 });
 
 test('窓口への通信：DBと同じ地域で動かし、通信が切れたときだけやり直す', async () => {

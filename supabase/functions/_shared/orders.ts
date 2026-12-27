@@ -1,4 +1,5 @@
 import { hasPassed, usableEntitlement, type Entitlement, type Env as CertEnv, type Track } from './certification.ts';
+import { expiryOf, type Contract, type LegalDoc } from './saleLegal.ts';
 
 /*
   2026-12-26: 申込・価格・決済の共通のしくみ（試作）。まだどこからも呼んでいない（配備していない）。
@@ -12,6 +13,8 @@ import { hasPassed, usableEntitlement, type Entitlement, type Env as CertEnv, ty
 */
 
 export type Audience = 'general' | 'member';
+/** 受験期限の数え方。exact は支払いの時刻から日数ちょうど、day_end は翌日を1日目として最終日の終わりまで。 */
+export type ExpiryRule = 'exact' | 'day_end';
 export interface Product {
   id: string;
   kind: 'exam' | 'retake' | 'practical_retake';
@@ -20,6 +23,9 @@ export interface Product {
   /** 受験できる回数と日数。 */
   attempts: number;
   windowDays: number;
+  expiryRule?: ExpiryRule;
+  /** 回数・日数・販売者を確かめて「この内容で売る」と決めてあるか。 */
+  approved?: boolean;
 }
 export interface Price {
   id: string; productId: string; audience: Audience; kind: 'base' | 'campaign';
@@ -31,7 +37,12 @@ export interface Price {
 }
 /** 役割ごとの主体。新会社ができても、注文のときの主体は注文に写して残す。 */
 export interface Parties {
-  operator: string; seller: string; /** 決済会社と契約する主体 */ paymentContractor: string; payee: string; certifier: string; examiner: string; contentOwner: string; dataController: string;
+  operator: string;
+  /** null は、まだ決まっていない。 */
+  seller: string | null; /** 決済会社と契約する主体 */ paymentContractor: string | null; payee: string | null;
+  certifier: string; examiner: string; contentOwner: string; dataController: string;
+  /** 販売者の連絡先。特定商取引法の表示に使う。 */
+  contact: { rep: string | null; postal: string | null; address: string | null; phone: string | null; hours: string | null; email: string | null };
 }
 export interface Membership {
   state: 'none' | 'trial' | 'active' | 'ended';
@@ -42,9 +53,10 @@ export interface Membership {
   key?: string | null;
 }
 /** 割引の条件は資格ごと。once は、同じ資格の割引を1人1回にするか。 */
-export interface Settings { memberMinPaidMonths: number; memberOnce?: boolean; pendingMinutes: number }
+export interface Settings { memberMinPaidMonths: number; memberOnce?: boolean; pendingMinutes: number; /** 正会員の会費（月額・税込）。 */ memberFee?: number | null }
 
 export interface Order {
+  /** 登録を消した人の注文では、DBから null が返る。 */
   id: string; candidateId: string; productId: string; track: Track;
   priceId: string; audience: Audience; amount: number;
   status: 'pending' | 'paid' | 'failed' | 'expired' | 'refunded';
@@ -53,7 +65,7 @@ export interface Order {
   providerRef: string | null; fee: number | null; refundedAmount: number;
   parties: Parties;
   /** 人が見て決める必要があるもの。 */
-  attention: 'amount_mismatch' | 'duplicate_payment' | 'partial_refund' | 'refund_after_use' | 'discount_reused' | null;
+  attention: 'amount_mismatch' | 'duplicate_payment' | 'partial_refund' | 'refund_after_use' | 'discount_reused' | 'no_account' | null;
   /** 二重に払われたときの、2つ目の取引。返金はこちらに対して行う。 */
   duplicateRef?: string | null; duplicateAmount?: number | null;
   /** 返金を決済会社に頼んだ時刻。 */
@@ -61,13 +73,18 @@ export interface Order {
   termsVersion?: string | null;
   /** 申し込んだときの割引の条件（会費の月数）。あとで条件ごとに比べる。 */
   memberRule?: number | null;
+  /** 申込のときの、販売者・価格・回数・期限・返金の条件・確認画面の内容。あとで販売者や規約が替わっても、変わらない。 */
+  contract?: Contract | null;
 }
 export interface PaymentEvent { id: string; type: 'paid' | 'failed' | 'expired' | 'refunded'; orderId: string; ref: string; amount: number; fee?: number; at: number }
 
 export interface OrderStore {
   product(id: string): Promise<Product | null>;
   prices(productId: string): Promise<Price[]>;
-  parties(track: Track): Promise<Parties>;
+  parties(productId: string): Promise<Parties>;
+  /** 申込のときに見せた規約の全文を残す。同じ中身なら1つだけ。 */
+  saveLegal(hash: string, version: string, docs: LegalDoc[]): Promise<void>;
+  legal(hash: string): Promise<LegalDoc[] | null>;
   settings(track: Track): Promise<Settings>;
   membership(candidateId: string): Promise<Membership>;
   orders(candidateId: string): Promise<Order[]>;
@@ -96,7 +113,6 @@ export class OrderError extends Error {
   constructor(readonly code: 'no_product' | 'no_price' | 'already_passed' | 'has_attempts' | 'retake_not_needed' | 'needs_prerequisite' | 'not_found' | 'not_refundable' | 'already_started', message: string) { super(message); }
 }
 const fail = (code: OrderError['code'], message: string): never => { throw new OrderError(code, message); };
-const DAY = 86_400_000;
 
 /**
  * 会員価格を使えるか。登録しただけの人や、無料の月だけの人は使えない。
@@ -127,7 +143,7 @@ export async function quote(env: Pick<OrderEnv, 'orders' | 'now'>, candidateId: 
 }
 
 /** 申し込む。支払い待ちの同じ注文があれば、新しく作らずにそれを返す（二重の支払いを防ぐ）。 */
-export async function placeOrder(env: OrderEnv, candidateId: string, productId: string, termsVersion: string | null = null): Promise<{ order: Order; url: string }> {
+export async function placeOrder(env: OrderEnv, candidateId: string, productId: string, termsVersion: string | null = null, contract: Contract | null = null): Promise<{ order: Order; url: string }> {
   const q = await quote(env, candidateId, productId);
   const { product } = q;
   const qualification = await env.store.qualification(product.track);
@@ -140,10 +156,12 @@ export async function placeOrder(env: OrderEnv, candidateId: string, productId: 
     if (product.kind === 'retake' && now.reason !== 'used') fail('retake_not_needed', '再受験の申込は、受けられる回数を使い切ったあとにできます。');
   }
   const settings = await env.orders.settings(product.track);
-  const open = (await env.orders.orders(candidateId)).find((o) => o.productId === productId && (o.status === 'pending' || o.status === 'failed') && env.now() < o.createdAt + settings.pendingMinutes * 60_000 && o.priceId === q.price.id);
-  const order: Order = open ? { ...open, status: 'pending', termsVersion } : {
+  const open = (await env.orders.orders(candidateId)).find((o) => o.productId === productId && (o.status === 'pending' || o.status === 'failed') && env.now() < o.createdAt + settings.pendingMinutes * 60_000 && o.priceId === q.price.id
+    // 販売者や規約が替わったあとは、前の内容の注文を使い回さない。
+    && (o.contract?.legal ?? null) === (contract?.legal ?? null) && (o.termsVersion ?? null) === termsVersion);
+  const order: Order = open ? { ...open, status: 'pending' } : {
     id: env.newId(), candidateId, productId, track: product.track, priceId: q.price.id, audience: q.price.audience, amount: q.price.amount,
-    status: 'pending', createdAt: env.now(), paidAt: null, providerRef: null, fee: null, refundedAmount: 0, parties: await env.orders.parties(product.track), attention: null, termsVersion, memberRule: q.price.audience === 'member' ? q.rule : null,
+    status: 'pending', createdAt: env.now(), paidAt: null, providerRef: null, fee: null, refundedAmount: 0, parties: await env.orders.parties(productId), attention: null, termsVersion, memberRule: q.price.audience === 'member' ? q.rule : null, contract,
   };
   await env.orders.saveOrder(order);
   return { order, url: (await env.pay.checkout(order, product)).url };
@@ -187,14 +205,18 @@ async function apply(env: OrderEnv, event: PaymentEvent): Promise<EventOutcome> 
   if (order.status === 'paid' && order.providerRef !== null && order.providerRef !== event.ref) { await save({ attention: 'duplicate_payment', duplicateRef: event.ref, duplicateAmount: event.amount }); return 'attention'; }
   const paid: Partial<Order> = { status: 'paid', paidAt: order.paidAt ?? event.at, providerRef: event.ref, fee: event.fee ?? order.fee };
   if (event.amount !== order.amount) { await save({ ...paid, attention: 'amount_mismatch' }); return 'attention'; }
+  // 支払いの途中で登録を消していた。受験権を渡す相手がいないので、返金の対象として人に知らせる。
+  if (!order.candidateId) { await save({ ...paid, attention: 'no_account' }); return 'attention'; }
   const product = (await env.orders.product(order.productId)) ?? fail('no_product', '商品の記録がありません。');
   if (product.kind === 'practical_retake') { await save(paid); return 'granted'; }
+  // 回数と期限は、申し込んだときの内容で渡す。支払いまでの間に商品の設定が変わっても、約束は変えない。
+  const sold = order.contract?.product ?? product;
   const already = await env.orders.entitlementByOrder(order.id);
   if (!already && (await usableEntitlement(env, order.candidateId, order.track)).right) {
     await save({ ...paid, attention: 'duplicate_payment' });
     return 'attention';
   }
-  await env.orders.addEntitlement({ id: env.newId(), candidateId: order.candidateId, track: order.track, maxAttempts: product.attempts, expiresAt: event.at + product.windowDays * DAY, revokedAt: null, orderId: order.id });
+  await env.orders.addEntitlement({ id: env.newId(), candidateId: order.candidateId, track: order.track, maxAttempts: sold.attempts, expiresAt: expiryOf(event.at, sold.windowDays, sold.expiryRule), revokedAt: null, orderId: order.id });
   if (order.audience === 'member') {
     const { key } = await env.orders.membership(order.candidateId);
     // 同じ会員番号で、ほかの注文がもう割引を使っていた。受験は止めず、人に知らせる。
@@ -211,6 +233,8 @@ export async function requestRefund(env: OrderEnv, orderId: string, force = fals
   const right = await env.orders.entitlementByOrder(orderId);
   const used = right !== null && (await env.store.attempts(order.candidateId, order.track)).some((a) => a.entitlementId === right.id && a.voided === null);
   if (used && !force) fail('not_refundable', '受験を始めたあとの注文です。返金してよいか、確かめてください。');
+  // 返金の手続きの間に始められないよう、受験権を先に止める。
+  if (right && right.revokedAt === null) await env.orders.revokeEntitlement(right.id, env.now());
   await env.pay.refund(order);
   await env.orders.saveOrder({ ...order, refundAskedAt: env.now() });
 }

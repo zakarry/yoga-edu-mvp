@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import type { TERMS } from '../../supabase/functions/_shared/certificationTerms';
 import { CertificateSheet, type Certificate } from './CertificateSheet';
+import { LegalLinks, LegalPage, rich, type LegalDoc, type LegalPageId } from './LegalPage';
 
 /*
   受験する人の画面（申込 → 最後の確認 → 支払い → 試験 → 結果 → 合格証）。
@@ -10,15 +10,17 @@ import { CertificateSheet, type Certificate } from './CertificateSheet';
 
 export type Call = (action: string, body?: Record<string, unknown>) => Promise<{ status: number; body: unknown }>;
 
-type Quote = { seller: string; certifier: string; product: string; name: string; amount: number; general: number; member: boolean; memberAmount: number | null; memberReason: string; memberMonths: number | null; attempts: number; days: number; terms: typeof TERMS };
+type Quote = { final: [string, string][]; closed: boolean; start: { version: string; text: string }; product: string; name: string; amount: number; general: number; member: boolean; memberAmount: number | null; memberReason: string; memberMonths: number | null; attempts: number; days: number; terms: string };
 type Status = { left: number; until: number | null; reason: string | null; open: boolean; passed: string | null; supplement: number; name: string | null };
-type Paid = { id: string; name: string; amount: number; status: string; paidAt: number; refunding: boolean; canCancel: boolean };
+type Paid = { id: string; name: string; amount: number; status: string; paidAt: number; until: number | null; receipt: { seller: string | null; version: string; final: [string, string][] } | null; refunding: boolean; canCancel: boolean };
 type Started = { attempt: string; total: number; endsAt: number; now: number; answered: number[] };
 type Question = { number: number; total: number; text: string; choices: string[]; picked: number | null };
 type Result = { passed: boolean; correct: number; total: number; overallOk: boolean; safetyOk: boolean; criticalOk: boolean; groups: { name: string; correct: number; total: number }[]; review: { field: string; pages: { label: string; href: string }[] }[] };
 
 const yen = (n: number) => `${n.toLocaleString('ja-JP')}円`;
 const day = (t: number) => new Date(t).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo' });
+/** 期限は「この時刻の手前まで」なので、始められる最後の分を出す。 */
+const limit = (t: number) => new Date(t - 1).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 const WHY: Record<string, string> = {
   not_member: '正会員の割引を使うには、会員番号の確認が必要です。',
@@ -27,23 +29,21 @@ const WHY: Record<string, string> = {
   used: '正会員の割引は、もう使っています（同じ検定で1人1回）。',
 };
 
-/** 取り消しと返金の条件。申込の前と、試験を始める直前に、同じ文を出す。 */
-function Terms({ terms }: { terms: Quote['terms'] }) {
-  return (
-    <div className="ct-terms">
-      <h3>取り消しと返金</h3>
-      <dl>{terms.items.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-      <p>{terms.start}</p>
-      <p>{terms.law}</p>
-      <p className="ct-note">この条件は案です。正式な規約は、別に決めます。</p>
-    </div>
-  );
+/** 最後の確認の内容。サーバーが作ったものをそのまま出す。同じ内容が、注文にも残る。 */
+export function Final({ rows, before }: { rows: [string, string][]; before?: [string, string] }) {
+  const all = before ? [...rows.slice(0, 2), before, ...rows.slice(2)] : rows;
+  return <dl className="lg-final">{all.map(([k, v]) => <div key={k} data-key={k}><dt>{k}</dt><dd>{rich(v)}</dd></div>)}</dl>;
 }
 
-export function ExamJourney({ call, track, title, facts, afterOrder, helper }: {
+export function ExamJourney({ call, track, title, facts, account, thanks = false, onLegal, afterOrder, helper }: {
   call: Call; track: string; title: string; facts: [string, string][];
+  /** 申込者の表示（登録のメールなど）。 */
+  account?: string;
+  /** 支払いを終えて戻ってきたところか。 */
+  thanks?: boolean;
+  onLegal: (id: LegalPageId) => void;
   /** 支払いの画面へ進む。見本では、模擬の支払いを出す。 */
-  afterOrder: (o: { order: string; url: string }, done: () => void) => ReactNode;
+  afterOrder: (o: { order: string; url: string }, done: (paid?: boolean) => void) => ReactNode;
   helper?: (attempt: string, refresh: () => Promise<void>) => ReactNode;
 }) {
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -51,6 +51,8 @@ export function ExamJourney({ call, track, title, facts, afterOrder, helper }: {
   const [confirm, setConfirm] = useState<'order' | 'start' | 'cancel' | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [orders, setOrders] = useState<Paid[]>([]);
+  const [welcome, setWelcome] = useState(thanks);
+  const [past, setPast] = useState<LegalDoc[] | null>(null);
   const [note, setNote] = useState('');
   const [name, setName] = useState('');
   const [memberNo, setMemberNo] = useState('');
@@ -87,8 +89,8 @@ export function ExamJourney({ call, track, title, facts, afterOrder, helper }: {
 
   const show = async (e: Started, index: number) => setQuestion(await ask<Question>('question', { attempt: e.attempt, index }));
   const begin = () => run(async () => {
-    const e = await ask<Started>('start', { track, terms: quote!.terms.version });
-    setConfirm(null); setAgreed(false);
+    const e = await ask<Started>('start', { track, terms: quote!.start.version });
+    setConfirm(null); setWelcome(false);
     // 残り時間は、サーバーの時計との差で数える（端末の時計がずれていても合う）。
     setClock(e.now - Date.now());
     setLeft(Math.ceil((e.endsAt - e.now) / 1000));
@@ -122,13 +124,32 @@ export function ExamJourney({ call, track, title, facts, afterOrder, helper }: {
   });
   const passed = status.passed;
   const cancel = orders.find((o) => o.canCancel);
+  const latest = orders.filter((o) => o.status === 'paid').slice(-1)[0];
 
   return (
     <>
       {error && <p className="ct-error" role="alert">{error}</p>}
 
       {note && <p className="ct-ok" role="status">{note}</p>}
-      {!exam && !confirm && !paying && !certificate && !extra && (
+      {past && (
+        <>
+          <button type="button" onClick={() => setPast(null)}>申込みの記録へ戻る</button>
+          {past.map((d) => <LegalPage key={d.id} doc={d} />)}
+        </>
+      )}
+      {welcome && latest && !exam && !confirm && !paying && !past && (
+        <section className="ct-card">
+          <h1>お申込みが完了しました</h1>
+          <p>お支払いを確認し、お申込みを承りました。すぐに受験できます。</p>
+          <dl className="lg-final">
+            <div><dt>注文番号</dt><dd>{latest.id}</dd></div>
+            <div><dt>お支払い</dt><dd>{latest.name}　{yen(latest.amount)}（税込）</dd></div>
+            {latest.receipt && <div><dt>販売者</dt><dd>{latest.receipt.seller ?? <mark className="lg-open">【販売者名】</mark>}</dd></div>}
+            {latest.until && <div><dt>受験期限</dt><dd>{limit(latest.until)}までに開始（日本時間）</dd></div>}
+          </dl>
+        </section>
+      )}
+      {!exam && !confirm && !paying && !certificate && !extra && !past && (
         <section className="ct-card">
           <h1>{title}</h1>
           <dl className="ct-facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
@@ -146,7 +167,7 @@ export function ExamJourney({ call, track, title, facts, afterOrder, helper }: {
             </>
           ) : canTake ? (
             <>
-              <p>{status.open ? '途中の試験があります。時間は進んでいます。' : `あと${status.left}回受けられます。${status.until ? `${day(status.until)}まで受けられます。` : ''}`}</p>
+              <p>{status.open ? '途中の試験があります。時間は進んでいます。' : `あと${status.left}回受けられます。${status.until ? `${limit(status.until)}までに始めてください。` : ''}`}</p>
               <button type="button" className="ct-main" disabled={busy} onClick={() => (status.open ? void begin() : go('start'))}>{status.open ? '続きから受ける' : '試験の説明へ進む'}</button>
               {cancel && <p><button type="button" className="ct-link" onClick={() => go('cancel')}>申込を取り消す</button></p>}
             </>
@@ -155,7 +176,7 @@ export function ExamJourney({ call, track, title, facts, afterOrder, helper }: {
               <p className="ct-price"><b>{yen(quote.amount)}</b>（税込）{quote.member ? <span>正会員の価格。一般は{yen(quote.general)}</span> : quote.memberAmount !== null && <span>正会員は{yen(quote.memberAmount)}</span>}</p>
               {status.reason === 'used' && <p>受けられる回数を使い終わりました。</p>}
               {status.reason === 'expired' && <p>受けられる期限が過ぎました。もう一度申し込むと受けられます。</p>}
-              <button type="button" className="ct-main" onClick={() => go('order')}>申込の内容を確かめる</button>
+              {quote.closed ? <p className="ct-ok">申込の受付は、まだ始まっていません。</p> : <button type="button" className="ct-main" onClick={() => go('order')}>申込の内容を確かめる</button>}
               {!quote.member && WHY[quote.memberReason] && (
                 <details className="ct-more">
                   <summary>正会員の割引について</summary>
@@ -172,47 +193,46 @@ export function ExamJourney({ call, track, title, facts, afterOrder, helper }: {
             </>
           )}
           {orders.some((o) => o.refunding) && <p className="ct-ok">返金の手続き中です。カード会社によって、戻るまで日数がかかります。</p>}
+          {orders.length > 0 && (
+            <details className="ct-more">
+              <summary>申込みの記録</summary>
+              {orders.map((o) => (
+                <div key={o.id} className="ct-task">
+                  <b>{o.name}　{yen(o.amount)}</b>
+                  <p>{day(o.paidAt)}に支払い{o.status === 'refunded' ? '（返金済み）' : o.refunding ? '（返金の手続き中）' : ''}<br />注文番号 {o.id}</p>
+                  {o.receipt && <details><summary>申し込んだときの内容</summary><Final rows={o.receipt.final} /><button type="button" disabled={busy} onClick={() => run(async () => { setPast((await ask<{ docs: LegalDoc[] }>('order.legal', { order: o.id })).docs); window.scrollTo(0, 0); })}>申し込んだときの規約と返金規定を見る</button></details>}
+                </div>
+              ))}
+            </details>
+          )}
         </section>
       )}
 
       {confirm === 'order' && (
         <section className="ct-card">
-          <h1>申込の最後の確認</h1>
-          <table className="ct-table"><tbody>
-            <tr><th scope="row">商品と回数</th><td>{quote.name}<small>{quote.days}日のあいだに{quote.attempts}回まで</small></td></tr>
-            <tr><th scope="row">販売者</th><td>{quote.seller}<small>資格の認定：{quote.certifier}</small></td></tr>
-            <tr><th scope="row">お支払いの額</th><td>{yen(quote.amount)}（税込）<small>ほかにかかる費用はありません</small></td></tr>
-            <tr><th scope="row">お支払いの時期と方法</th><td>申込のとき<small>クレジットカード</small></td></tr>
-            <tr><th scope="row">受けられる時期</th><td>お支払いのあと、すぐ</td></tr>
-            <tr><th scope="row">申込の期限</th><td>ありません</td></tr>
-          </tbody></table>
-          <p>2回目と3回目の受験に、追加の費用はかかりません。</p>
-          <Terms terms={quote.terms} />
-          {agree('取り消しと返金の条件を確かめました')}
+          <h1>お申込み内容の最終確認</h1>
+          <Final rows={quote.final} before={account ? ['受験者', account] : undefined} />
+          <LegalLinks onOpen={onLegal} />
+          {agree('受験規約と返金規定に同意し、個人情報の取扱いを確認しました。')}
           <div className="ct-row">
-            <button type="button" onClick={() => go(null)}>戻る</button>
+            <button type="button" onClick={() => go(null)}>戻って訂正する</button>
             <button type="button" className="ct-main" disabled={busy || !agreed} onClick={() => run(async () => {
-              const o = await ask<{ changed?: boolean; order: string; url: string }>('order', { product: quote.product, shownAmount: quote.amount, terms: quote.terms.version });
-              if (o.changed) { await load(); throw new Error('お支払いの額が変わりました。もう一度、内容を確かめてください。'); }
+              const o = await ask<{ changed?: boolean; order: string; url: string }>('order', { product: quote.product, shownAmount: quote.amount, terms: quote.terms }).catch(async (e: unknown) => { await load(); setAgreed(false); throw e; });
+              if (o.changed) { await load(); setAgreed(false); throw new Error('お支払いの額が変わりました。もう一度、内容を確かめてください。'); }
               go(null); setPaying(o);
-            })}>申し込んで、支払いへ進む</button>
+            })}>{yen(quote.amount)}を支払って申し込む</button>
           </div>
+          <p className="ct-note">次に開くStripeの画面でカード情報を入れて支払うと、申込みが確定します。カード番号は、YOGA AIには届きません。</p>
         </section>
       )}
 
       {confirm === 'start' && (
         <section className="ct-card">
-          <h1>試験を始める前に</h1>
-          <ul className="ct-list">
-            <li>始めると、時間は止まりません。</li>
-            <li>通信が切れても答えは残り、残り時間の中で、続きから受けられます。</li>
-            <li>この画面を見ただけでは、まだ始まりません。</li>
-          </ul>
-          <Terms terms={quote.terms} />
-          {agree('始めたあとは、自分の都合では返金されないことを確かめました')}
+          <h1>試験を開始する前に</h1>
+          <p className="ct-start">{quote.start.text}</p>
           <div className="ct-row">
-            <button type="button" onClick={() => go(null)}>戻る</button>
-            <button type="button" className="ct-main" disabled={busy || !agreed} onClick={begin}>試験を開始する</button>
+            <button type="button" onClick={() => go(null)}>今は開始しない</button>
+            <button type="button" className="ct-main" disabled={busy} onClick={begin}>試験を開始する</button>
           </div>
         </section>
       )}
@@ -247,7 +267,7 @@ export function ExamJourney({ call, track, title, facts, afterOrder, helper }: {
         </section>
       )}
 
-      {paying && afterOrder(paying, () => { setPaying(null); void load(); })}
+      {paying && afterOrder(paying, (paid) => { setPaying(null); setWelcome(paid === true); void load(); })}
 
       {exam && question && (
         <section className="ct-card">

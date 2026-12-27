@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { handleRequest, handleWebhook, type Caller, type Deps } from '../supabase/functions/_shared/certificationApi';
 import { certificationStore, deskStore, orderStore, type Query, type Row } from '../supabase/functions/_shared/certificationSql';
-import { TERMS } from '../supabase/functions/_shared/certificationTerms';
+import { LEGAL, START } from '../supabase/functions/_shared/saleLegal';
 import { readSetup } from '../supabase/functions/_shared/certificationSetup';
 import { fits, stripeProvider, toPaymentEvent, verifySignature } from '../supabase/functions/_shared/stripe';
 import type { PaymentEvent } from '../supabase/functions/_shared/orders';
@@ -24,15 +24,15 @@ async function setup() {
   const db = new PGlite();
   await db.exec(`create schema auth; create table auth.users (id uuid primary key); create role anon; create role authenticated; create role service_role bypassrls;
     grant usage on schema public to anon, authenticated, service_role; alter default privileges in schema public grant all on tables to anon, authenticated;`);
-  for (const f of ['certification.sql', 'certification-orders.sql', 'certification-practical.sql', 'certification-sale.sql', 'certification-review.sql', 'certification-parties.sql', 'certification-apart.sql']) await db.exec(readFileSync(`docs/drafts/${f}`, 'utf8'));
+  for (const f of ['certification.sql', 'certification-orders.sql', 'certification-practical.sql', 'certification-sale.sql', 'certification-review.sql', 'certification-parties.sql', 'certification-apart.sql', 'certification-contract.sql']) await db.exec(readFileSync(`docs/drafts/${f}`, 'utf8'));
   await db.exec(`
     insert into auth.users values ('${ME}'), ('${OTHER}'), ('${STAFF}');
     insert into cert_qualifications (track, name, prefix, certifier, examiner, requires, study) values
       ('kentei', '呼吸検定', 'BK', '連盟', '連盟', '{}', '{"安全":[{"label":"図版6-13","href":"#6-13"}]}'), ('manager', '呼吸マネージャー', 'BM', '連盟', '連盟', '{kentei}', '{}');
     insert into cert_policies (track, version, status, minutes, blueprint, pass_rate, safety_field, safety_min, critical_count, needs_review, retake_after_hours, approved_by, approved_at) values
       ('kentei', 'v1', 'approved', 45, '{"しくみ":5,"安全":3}', 0.8, '安全', 2, 1, false, 24, '${STAFF}', now());
-    insert into cert_parties values ('${uuid(2, 1)}', '運営', '販売', '受領', '認定', '実施', '教材', '個人情報', now(), '契約');
-    insert into cert_products values ('kentei', 'exam', 'kentei', '呼吸検定 受験料', 3, 90, '${uuid(2, 1)}'), ('kentei-retake', 'retake', 'kentei', '追加の再受験', 1, 30, '${uuid(2, 1)}'), ('manager', 'exam', 'manager', '呼吸マネージャー 受験料', 3, 180, '${uuid(2, 1)}');
+    insert into cert_parties (id, operator, seller, payee, certifier, examiner, content_owner, data_controller, starts_at, payment_contractor) values ('${uuid(2, 1)}', '運営', '販売', '受領', '認定', '実施', '教材', '個人情報', now(), '契約');
+    insert into cert_products (id, kind, track, name, attempts, window_days, parties_id) values ('kentei', 'exam', 'kentei', '呼吸検定 受験料', 3, 90, '${uuid(2, 1)}'), ('kentei-retake', 'retake', 'kentei', '追加の再受験', 1, 30, '${uuid(2, 1)}'), ('manager', 'exam', 'manager', '呼吸マネージャー 受験料', 3, 180, '${uuid(2, 1)}');
     insert into cert_prices (id, product_id, audience, kind, amount, starts_at, status, approved_by, approved_at) values
       ('${uuid(3, 1)}', 'kentei', 'general', 'base', 5500, '2020-01-01', 'approved', '${STAFF}', now()), ('${uuid(3, 2)}', 'kentei', 'member', 'base', 3300, '2020-01-01', 'approved', '${STAFF}', now()),
       ('${uuid(3, 3)}', 'kentei-retake', 'general', 'base', 1100, '2020-01-01', 'approved', '${STAFF}', now()), ('${uuid(3, 4)}', 'manager', 'general', 'base', 33000, '2020-01-01', 'approved', '${STAFF}', now());
@@ -46,6 +46,7 @@ async function setup() {
   let n = 0; let seed = 11;
   const checkouts: string[] = []; const refunds: string[] = []; const refs: (string | null)[] = [];
   const deps: Deps = {
+    live: false,
     locked: (who, work) => db.transaction(async (tx) => {
       await tx.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [who]);
       const q: Query = async (text, params) => (await tx.query<Row>(text, params)).rows;
@@ -56,7 +57,11 @@ async function setup() {
     now: () => clock.t, newId: () => uuid(9, ++n),
     random: () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; },
   };
-  const call = async (action: string, body: Record<string, unknown> = {}, who: Caller | null = me) => handleRequest(deps, who, { action, ...(action === 'order' || action === 'start' ? { terms: TERMS.version } : {}), ...body });
+  const call = async (action: string, body: Record<string, unknown> = {}, who: Caller | null = me) => {
+    // 画面と同じように、今の規約に同意した印と、開始前の説明を見た印を付ける。
+    const terms = action === 'start' ? START.version : action === 'order' && !('terms' in body) && who ? ((await handleRequest(deps, who, { action: 'quote', product: body.product })).body as { terms?: string }).terms : undefined;
+    return handleRequest(deps, who, { action, ...(terms ? { terms } : {}), ...body });
+  };
   const ok = async (action: string, body: Record<string, unknown> = {}, who: Caller | null = me) => { const r = await call(action, body, who); assert.equal(r.status, 200, `${action} ${JSON.stringify(r.body)}`); return r.body as Record<string, never>; };
   let ev = 0;
   const event = (orderId: string, type: PaymentEvent['type'] = 'paid', over: Partial<PaymentEvent> = {}): PaymentEvent => ({ id: `evt_${++ev}`, type, orderId, ref: `pi_${orderId}`, amount: 5500, at: clock.t, ...over });
@@ -72,7 +77,9 @@ async function setup() {
 
 test('申込から合格証まで、DBを通して一通り動く', async () => {
   const x = await setup();
-  assert.deepEqual(await x.ok('quote', { product: 'kentei' }), { seller: '販売', certifier: '認定', memberReason: 'not_member', memberMonths: 1, terms: TERMS as never, product: 'kentei', name: '呼吸検定 受験料', amount: 5500, general: 5500, member: false, memberAmount: 3300, attempts: 3, days: 90 });
+  const { final, terms, start, ...q } = await x.ok('quote', { product: 'kentei' }) as unknown as { final: [string, string][]; terms: string; start: object };
+  assert.deepEqual(q, { closed: false, memberReason: 'not_member', memberMonths: 1, product: 'kentei', name: '呼吸検定 受験料', amount: 5500, general: 5500, member: false, memberAmount: 3300, attempts: 3, days: 90 });
+  assert.deepEqual([final.slice(0, 2), final[4], terms.length, start], [[['販売者', '販売'], ['認定主体', '認定']], ['お支払い総額', '5,500円（税込）'], 64, { version: START.version, text: START.text(45) }]);
   assert.equal((await x.call('start', { track: 'kentei' })).status, 400, '支払いの前');
   await x.buy();
   assert.deepEqual(await x.ok('status', { track: 'kentei' }), { left: 3, until: T0 + 90 * DAY, reason: null, open: false, passed: null, supplement: 0, name: null });
@@ -121,7 +128,7 @@ test('他人の受験には触れない。画面から会員の番号を送っ�
 test('ログインしていない人、運営でない人、追加の認証が済んでいない人を断る', async () => {
   const x = await setup();
   for (const action of ['quote', 'order', 'status', 'start', 'question', 'answer', 'submit', 'certificate', 'staff.refund', 'cancel', 'name', 'orders', 'member.ask', 'supplement', 'certificate.hide', 'staff.questions']) assert.equal((await x.call(action, {}, null)).status, 401, action);
-  for (const action of ['staff.attention', 'staff.refund', 'staff.void', 'staff.regrade', 'staff.questions', 'staff.review', 'staff.addQuestion', 'staff.members', 'staff.member', 'staff.refundDuplicate', 'staff.settle', 'staff.rename', 'staff.attempts']) {
+  for (const action of ['staff.attention', 'staff.refund', 'staff.void', 'staff.regrade', 'staff.questions', 'staff.review', 'staff.addQuestion', 'staff.members', 'staff.member', 'staff.refundDuplicate', 'staff.settle', 'staff.rename', 'staff.attempts', 'staff.extend']) {
     assert.equal((await x.call(action, {}, me)).status, 403, action);
     assert.equal((await x.call(action, {}, { ...staff, mfa: false })).status, 403, action);
   }
@@ -201,8 +208,8 @@ test('返金・障害の取り消し・採点のし直しは、運営の窓口�
   const c = await x.ok('start', { track: 'kentei' });
   const items = (await x.db.query<{ items: { questionId: string }[] }>('select items from cert_attempts where id = $1', [c.attempt])).rows[0].items;
   assert.ok(!items.some((i) => i.questionId === q), '誤りの見つかった問題は、次から出さない');
-  assert.equal((await x.call('staff.refund', { order }, staff)).status, 400, '受験のあとは確かめてから');
-  await x.ok('staff.refund', { order, force: true }, staff);
+  assert.equal((await x.call('staff.refund', { order, reason: '確認' }, staff)).status, 400, '受験のあとは確かめてから');
+  await x.ok('staff.refund', { order, force: true, reason: '障害で提供できない' }, staff);
   assert.deepEqual(x.refunds, [order]);
   await handleWebhook(x.deps, x.event(order, 'refunded'));
   assert.equal((await x.ok('staff.attention', {}, staff)).orders.length, 1);
@@ -258,13 +265,14 @@ test('正会員の割引：連盟が会員番号を確かめ、同じ検定で�
 test('割引に必要な月数は、資格ごとに、あとから変えられる。注文には、そのときの条件が残る', async () => {
   const x = await setup();
   await x.db.query(`insert into cert_member_checks (candidate_id, paid_months, paid_through, member_key, checked_by) values ($1, 2, to_timestamp($2::float8 / 1000), $3, $4)`, [ME, T0 + 20 * DAY, 'a'.repeat(64), STAFF]);
+  await openManager(x);
   assert.equal((await x.ok('quote', { product: 'kentei' })).memberMonths, 1);
   assert.equal((await x.ok('quote', { product: 'manager' })).memberMonths, null, '決めていない資格では、割引を出さない');
   await x.db.exec("insert into cert_member_rules (track, starts_at, min_paid_months) values ('kentei', now() - interval '1 minute', 3)");
   assert.deepEqual([(await x.ok('quote', { product: 'kentei' })).amount, (await x.ok('quote', { product: 'kentei' })).memberMonths], [5500, 3]);
   await x.db.exec("insert into cert_member_rules (track, starts_at, min_paid_months) values ('kentei', now(), 2)");
   await x.buy(me, 3300);
-  assert.deepEqual((await x.db.query('select member_rule, terms_version, audience from cert_orders')).rows, [{ member_rule: 2, terms_version: TERMS.version, audience: 'member' }]);
+  assert.deepEqual((await x.db.query('select member_rule, terms_version, audience from cert_orders')).rows, [{ member_rule: 2, terms_version: LEGAL.version, audience: 'member' }]);
   await x.db.close();
 });
 
@@ -433,8 +441,13 @@ test('承認の記録：だれが・いつ・どの版の・どんな中身を�
   await x.db.close();
 });
 
+/** 試験の決まりが承認されていない商品は、値段があっても売らない。 */
+const openManager = (x: Awaited<ReturnType<typeof setup>>) => x.db.exec(`insert into cert_policies (track, version, status, minutes, blueprint, pass_rate, safety_field, safety_min, critical_count, needs_review, retake_after_hours, approved_by, approved_at) values
+  ('manager', 'v1', 'approved', 60, '{"しくみ":5,"安全":3}', 0.8, '安全', 2, 1, true, 24, '${STAFF}', now())`);
 test('呼吸マネージャーは、呼吸検定の合格の前には申し込めない', async () => {
   const x = await setup();
+  assert.equal(((await x.call('order', { product: 'manager', shownAmount: 33000 })).body as { code: string }).code, 'no_product', '試験がまだ無い');
+  await openManager(x);
   const r = await x.call('order', { product: 'manager', shownAmount: 33000 });
   assert.equal((r.body as { code: string }).code, 'needs_prerequisite');
   await x.db.close();
@@ -497,36 +510,138 @@ test('Stripe：試験用の鍵でしか動かず、注文ごとに同じ支払�
 test('本番の移行には入れていない。設定の行が無ければ動かず、試験中は登録した人だけが使える', () => {
   assert.equal(readdirSync('supabase/migrations').some((f) => readFileSync(`supabase/migrations/${f}`, 'utf8').includes('cert_')), false);
   assert.doesNotMatch(readFileSync('supabase/config.toml', 'utf8'), /certification/);
-  for (const f of ['certification', 'certification-webhook']) assert.match(readFileSync(`supabase/functions/${f}/index.ts`, 'utf8'), /const env = await setup\(\);\s+if \(!env\) return/);
+  assert.match(readFileSync('supabase/functions/certification-webhook/index.ts', 'utf8'), /const env = await setup\(\);\s+if \(!env\) return/);
+  // 受付を始める前でも読めるのは、規約と特商法表示だけ。
+  const main = readFileSync('supabase/functions/certification/index.ts', 'utf8');
+  const [set, legal, off] = ['const env = await setup();', "?.action === 'legal')", "if (!env) return json({ error: '準備中です。' }, 503);"].map((w) => main.indexOf(w));
+  assert.ok(set > 0 && set < legal && legal < off && off < main.indexOf('await caller(req)'));
+  assert.equal(main.split('runtime(env ??').length, 2);
   const runtime = readFileSync('supabase/functions/_shared/certificationRuntime.ts', 'utf8');
   assert.match(runtime, /return readSetup\(/);
   const entry = readFileSync('supabase/functions/certification/index.ts', 'utf8');
-  assert.ok(entry.indexOf('await tester(who.id)') > 0 && entry.indexOf('await tester(who.id)') < entry.indexOf('handleRequest(runtime'));
+  assert.ok(entry.indexOf('await tester(who.id)') > 0 && entry.indexOf('await tester(who.id)') < entry.indexOf('handleRequest(runtime(env), who'));
 });
 
-test('販売者の差し替え：1回の操作で画面と新しい注文が替わる。前の注文の販売者は変わらない', async () => {
+const FULL = { seller: '見本の会社', payment_contractor: '見本の会社', payee: '見本の会社', seller_rep: '見本 太郎', seller_postal: '000-0000', seller_address: '見本市1-2-3', seller_phone: '00-0000-0000', seller_hours: '平日 10時〜17時', seller_email: 'kentei@example.test' };
+const swap = (x: Awaited<ReturnType<typeof setup>>, c: object, only: string[] | null = null) => x.db.query('select public.cert_switch_parties($1::text::jsonb, $2::text[])', [JSON.stringify(c), only]);
+
+test('販売者の差し替え：1回の操作で画面と新しい注文が替わる。前の注文の契約内容は変わらない', async () => {
   const x = await setup();
   const before = await x.buy();
-  const names = ['運営', '新しい販売者', '新しい契約者', '新しい受領者', '認定', '実施', '教材', '個人情報'];
-  const swap = (n: string[]) => x.db.query('select public.cert_switch_parties($1, $2, $3, $4, $5, $6, $7, $8)', n);
-  await assert.rejects(swap(['運営', ' ', ...names.slice(2)]), /空です/);
-  await swap(names);
-  assert.equal((await x.ok('quote', { product: 'kentei' })).seller, '新しい販売者');
+  for (const [c, m] of [[{ seller: ' ' }, /空の値/], [{ selller: 'x' }, /知らない項目/], [[], /変える項目/], [{ seller: 1 }, /空の値/]] as const) await assert.rejects(swap(x, c), m);
+  await assert.rejects(swap(x, FULL, ['nothing']), /商品が見つかりません/);
+  await swap(x, FULL);
+  const q = await x.ok('quote', { product: 'kentei' }) as unknown as { final: [string, string][] };
+  assert.deepEqual(q.final.slice(0, 2), [['販売者', '見本の会社'], ['認定主体', '認定']], '認定主体は引き継ぐ');
+  const { docs } = await x.ok('legal', { product: 'kentei' }, null) as unknown as { docs: { id: string }[] };
+  assert.ok(docs.every((d) => !JSON.stringify(d).includes('「販売」')) && JSON.stringify(docs).includes('見本 太郎') && JSON.stringify(docs).includes('00-0000-0000'));
   const after = await x.buy(other);
-  const sellers = await x.db.query('select o.id, p.seller, p.payment_contractor as contractor, p.payee from cert_orders o join cert_parties p on p.id = o.parties_id');
-  assert.deepEqual(Object.fromEntries((sellers.rows as { id: string; seller: string; contractor: string; payee: string }[]).map((r) => [r.id, [r.seller, r.contractor, r.payee]])), {
-    [before]: ['販売', '契約', '受領'], [after]: ['新しい販売者', '新しい契約者', '新しい受領者'],
-  });
-  await assert.rejects(x.db.query("update cert_parties set seller = '別の名前'"), /書き換えも削除もできません/);
-  await assert.rejects(x.db.query('delete from cert_parties'), /書き換えも削除もできません/);
+  const rows = (await x.db.query<{ id: string; seller: string; contract: { parties: { seller: string; contact: { email: string | null } }; amount: number; refund: { sections: unknown[] } } }>('select o.id, p.seller, o.contract from cert_orders o join cert_parties p on p.id = o.parties_id')).rows;
+  const of = (id: string) => { const r = rows.find((y) => y.id === id)!; return [r.seller, r.contract.parties.seller, r.contract.parties.contact.email, r.contract.amount, r.contract.refund.sections.length]; };
+  assert.deepEqual([of(before), of(after)], [['販売', '販売', null, 5500, 4], ['見本の会社', '見本の会社', 'kentei@example.test', 5500, 4]]);
+  // 申し込んだ人には、申し込んだときの規約が見える。他人には見えない。
+  const old = JSON.stringify((await x.ok('order.legal', { order: before })).docs);
+  assert.ok(old.includes('販売者は販売、') && !old.includes('見本の会社'));
+  assert.equal((await x.call('order.legal', { order: before }, other)).status, 400);
+  assert.equal(((await x.ok('orders')).orders[0] as { receipt: { seller: string } }).receipt.seller, '販売');
+  for (const sql of ["update cert_parties set seller = '別の名前'", 'delete from cert_parties', "update cert_legal_texts set version = 'x'", 'delete from cert_legal_texts', 'truncate cert_legal_texts cascade']) await assert.rejects(x.db.query(sql), /書き換えも削除もできません/, sql);
+  for (const set of ["contract = '{}'", 'amount = 1', "terms_version = 'x'", `parties_id = (select parties_id from cert_products limit 1)`, 'legal_hash = null']) await assert.rejects(x.db.query(`update cert_orders set ${set} where id = $1`, [before]), /契約内容は、書き換えられません/, set);
   for (const role of ['anon', 'authenticated']) {
     await x.db.exec(`set role ${role}`);
-    await assert.rejects(swap(names), /permission denied/);
+    await assert.rejects(swap(x, FULL), /permission denied/);
     await x.db.exec('reset role');
   }
-  // 画面に出る販売者の名前は、サーバーから受け取る。画面のコードに団体名を直書きしない。
-  assert.match(readFileSync('src/certification/ExamJourney.tsx', 'utf8'), /販売者<\/th><td>\{quote\.seller\}/);
-  for (const f of ['ExamJourney', 'Landing', 'Kentei', 'NumberCheck', 'CertificateSheet']) assert.doesNotMatch(readFileSync(`src/certification/${f}.tsx`, 'utf8'), /全日本ヨガ連盟/, f);
+  // 1つの商品だけ、別の主体にもできる。そのあとは、商品を指定しないと替えられない。
+  await swap(x, { seller: '別の会社', content_owner: '別の権利者' }, ['manager']);
+  assert.equal((await x.ok('quote', { product: 'kentei' }) as unknown as { final: [string, string][] }).final[0][1], '見本の会社');
+  await assert.rejects(swap(x, FULL), /商品を指定してください/);
+  // 販売者、金額、期間、点数は、画面のコードに書かない。
+  for (const f of ['ExamJourney', 'Landing', 'Kentei', 'NumberCheck', 'CertificateSheet', 'LegalPage']) assert.doesNotMatch(readFileSync(`src/certification/${f}.tsx`, 'utf8'), /全日本ヨガ連盟|5[,_]?500|3[,_]?300|90日|40問|50問|45分/, f);
+  await x.db.close();
+});
+
+test('申込の途中で販売者や規約が替わったら、見直してもらい、前の内容の注文は使い回さない', async () => {
+  const x = await setup();
+  const { terms } = await x.ok('quote', { product: 'kentei' });
+  const first = await x.ok('order', { product: 'kentei', shownAmount: 5500, terms });
+  await swap(x, FULL);
+  assert.equal((await x.call('order', { product: 'kentei', shownAmount: 5500, terms })).status, 409, '前の規約に同意しただけ');
+  const second = await x.ok('order', { product: 'kentei', shownAmount: 5500 });
+  assert.notEqual(second.order, first.order);
+  assert.equal((await x.ok('order', { product: 'kentei', shownAmount: 5500 })).order, second.order, '同じ内容なら1つ');
+  assert.equal(await x.count('cert_legal_texts'), 2);
+  // 支払いまでの間に、回数や日数の設定が変わっても、申し込んだときの約束で受けられる。
+  await x.db.exec("update cert_products set attempts = 1, window_days = 10 where id = 'kentei'");
+  await handleWebhook(x.deps, x.event(second.order));
+  assert.deepEqual([(await x.ok('status', { track: 'kentei' })).left, (await x.ok('status', { track: 'kentei' })).until], [3, T0 + 90 * DAY]);
+  await x.db.close();
+});
+
+test('本番では、販売者・表示・規約・最終確認の1つでも足りなければ、支払いを始めない', async () => {
+  const x = await setup();
+  const live: Deps = { ...x.deps, live: true };
+  const order = async () => handleRequest(live, me, { action: 'order', product: 'kentei', shownAmount: 5500, terms: (await x.ok('quote', { product: 'kentei' })).terms });
+  const closed = async () => ((await handleRequest(live, me, { action: 'quote', product: 'kentei' })).body as { closed: boolean }).closed;
+  assert.deepEqual([(await order()).status, await closed()], [400, true]);
+  await swap(x, FULL);
+  await x.db.query("update cert_products set sale_approved_by = $1, sale_approved_at = now() where id = 'kentei'", [STAFF]);
+  assert.equal((await order()).status, 400, '規約が案のまま');
+  assert.equal((await handleRequest(live, null, { action: 'legal', product: 'kentei' })).status, 200, '規約は、受付の前でも読める');
+  assert.deepEqual([x.checkouts.length, await x.count('cert_orders')], [0, 0], '支払いの画面も注文も作らない');
+  // 販売者を替えたら、最終確認は消える。
+  await swap(x, { seller_phone: '00-1111-2222' });
+  assert.deepEqual((await x.db.query("select sale_approved_at from cert_products where id = 'kentei'")).rows, [{ sale_approved_at: null }]);
+  await x.db.close();
+});
+
+test('運営の対応：期限を延ばす。返金を頼んだ時点で受験を止める。理由が残り、直せない', async () => {
+  const x = await setup();
+  const order = await x.buy();
+  for (const b of [{ days: 5 }, { days: 0, reason: 'x' }, { days: 91, reason: 'x' }]) assert.equal((await x.call('staff.extend', { order, ...b }, staff)).status, 400);
+  assert.equal((await x.call('staff.extend', { order, days: 5, reason: 'x' }, me)).status, 403);
+  assert.equal((await x.ok('staff.extend', { order, days: 5, reason: '受験権が付くのが遅れた' }, staff)).until, T0 + 95 * DAY);
+  assert.equal((await x.call('staff.refund', { order }, staff)).status, 400, '理由が無い');
+  await x.ok('staff.refund', { order, reason: 'メールでの取消し' }, staff);
+  assert.equal((await x.call('start', { track: 'kentei' })).status, 400, '返金の知らせが届く前でも、もう始められない');
+  assert.equal((await x.call('staff.extend', { order, days: 5, reason: 'x' }, staff)).status, 400);
+  assert.deepEqual((await x.db.query('select action, reason, by_id, order_id from cert_staff_log order by id')).rows, [
+    { action: 'extend', reason: '5日：受験権が付くのが遅れた', by_id: STAFF, order_id: order }, { action: 'refund', reason: 'メールでの取消し', by_id: STAFF, order_id: order }]);
+  await assert.rejects(x.db.query('delete from cert_staff_log'), /書き換えも削除もできません/);
+  await x.db.close();
+});
+
+test('登録を消した人の注文も、契約内容が残り、返金を最後まで記録できる。支払いの途中で消した人は、返金の対象に挙がる', async () => {
+  const x = await setup();
+  const order = await x.buy();
+  const { order: half } = await x.ok('order', { product: 'kentei', shownAmount: 5500 }, other);
+  await x.db.query('delete from auth.users where id = any($1::uuid[])', [[ME, OTHER]]);
+  await handleWebhook(x.deps, x.event(half));
+  assert.deepEqual([(await x.ok('staff.attention', {}, staff)).orders[0].attention, await x.count('cert_entitlements')], ['no_account', 0]);
+  for (const o of [order, half]) { await x.ok('staff.refund', { order: o, reason: '登録を消したあとの相談' }, staff); await handleWebhook(x.deps, x.event(o, 'refunded')); }
+  assert.deepEqual((await x.db.query("select distinct candidate_id, status, attention, contract->>'amount' as amount from cert_orders")).rows, [{ candidate_id: null, status: 'refunded', attention: null, amount: '5500' }]);
+  assert.equal((await handleWebhook(x.deps, x.event(uuid(9, 999)))).body && ((await handleWebhook(x.deps, x.event(uuid(9, 998)))).body as { outcome: string }).outcome, 'unknown_order');
+  await x.db.close();
+});
+
+test('試験の開始と取消しが同時に届いても、どちらか1つだけが通る', async () => {
+  for (let i = 0; i < 6; i += 1) {
+    const x = await setup();
+    const order = await x.buy();
+    const both = i % 2 ? [x.call('cancel', { order }), x.call('start', { track: 'kentei' })] : [x.call('start', { track: 'kentei' }), x.call('cancel', { order })];
+    const r = await Promise.all(both);
+    assert.deepEqual(r.map((y) => y.status).sort(), [200, 400]);
+    assert.equal((await x.count('cert_attempts')) + x.refunds.length, 1, '試験が始まったなら返金なし、返金したなら試験なし');
+    await x.db.close();
+  }
+});
+
+test('元に戻すSQLを当てると、検定の表も関数も残らず、ほかの表はそのまま', async () => {
+  const x = await setup();
+  await x.db.exec("create schema vault; create table vault.secrets (name text); insert into vault.secrets values ('cert_hash_key'), ('other'); create table public.profiles (id int); insert into public.profiles values (1)");
+  await x.db.exec(readFileSync('docs/drafts/certification-rollback.sql', 'utf8'));
+  assert.deepEqual((await x.db.query("select proname as n from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'public' and proname like 'cert%' union all select tablename from pg_tables where schemaname = 'public' and tablename like 'cert%'")).rows, []);
+  assert.deepEqual([await x.count('profiles'), (await x.db.query('select name from vault.secrets')).rows], [1, [{ name: 'other' }]]);
+  await x.db.close();
 });
 
 test('元に戻すSQLは、cert_ で始まるものだけを消す', () => {

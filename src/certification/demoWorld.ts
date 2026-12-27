@@ -19,7 +19,7 @@ export function demoWorld() {
   // 1つの操作が終わるまで、次の操作を待たせる（本番ではDBの鍵が同じ働きをする）。
   let last: Promise<unknown> = Promise.resolve();
   const deps: Deps = {
-    ...env, hash: demoHash,
+    ...env, live: false, hash: demoHash,
     locked: (_who, work) => { const next = last.catch(() => {}).then(() => work({ store: env.store, orders: env.orders, desk })); last = next; return next; },
     pay: {
       checkout: env.pay.checkout,

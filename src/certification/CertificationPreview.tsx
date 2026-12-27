@@ -1,18 +1,21 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import './certification.css';
 import {
   issueCredential, publicResult, readQuestion, saveAnswer, startAttempt, submitAttempt, verifyCredential,
   type Attempt, type PublicQuestion, type PublicResult, type Track, type Verification,
 } from '../../supabase/functions/_shared/certification';
 import { JourneyPreview } from './JourneyPreview';
+import type { LegalPageId } from './LegalPage';
 import { NumberCheck } from './NumberCheck';
 import { Landing } from './Landing';
-import { CERTIFIER } from './facts';
+import { SalePages } from './SalePages';
+import { landingFacts, type SaleInfo } from './saleInfo';
 import { OrdersPreview } from './OrdersPreview';
 import { PracticalPreview } from './PracticalPreview';
 import { RuleCompare } from './RuleCompare';
 import { StaffPreview } from './StaffPreview';
 import { DEMO_POLICIES, DEMO_QUALIFICATIONS, demoEnv, demoStore } from './demoServer';
+import { DEMO_PARTIES } from './demoOrders';
 import { demoWorld } from './demoWorld';
 
 const NAME = (t: Track) => DEMO_QUALIFICATIONS[t].name;
@@ -43,23 +46,28 @@ function Verify({ check, initial }: { check: (n: string) => Promise<Verification
   );
 }
 
-const VIEWS = { landing: '募集ページ', journey: '受験者の画面', number: '合格番号の確認', staff: '運営の画面', exam: '試験の決まり', orders: '申込と支払い', practical: '実技と資格の状態', report: '経営の数字' } as const;
+const VIEWS = { landing: '募集ページ', journey: '受験者の画面', legal: '規約と表示', number: '合格番号の確認', staff: '運営の画面', exam: '試験の決まり', orders: '申込と支払い', practical: '実技と資格の状態', report: '経営の数字' } as const;
 /** 試作の入口。検定の流れを、場面ごとに見せる。 */
 export function CertificationPreview({ textbookUrl = '?entry=textbook' }: { textbookUrl?: string }) {
   const [view, setView] = useState<keyof typeof VIEWS>('landing');
   const [world] = useState(demoWorld);
   const anyone = useMemo(() => world.call(null), [world]);
   const show = (v: keyof typeof VIEWS) => { setView(v); window.scrollTo({ top: 0 }); };
-  const p = DEMO_POLICIES.kentei;
+  const [info, setInfo] = useState<SaleInfo | null>(null);
+  const [page, setPage] = useState<LegalPageId>('terms');
+  const reload = useCallback(async () => { setInfo((await anyone('legal', { product: 'kentei' })).body as SaleInfo); }, [anyone]);
+  useEffect(() => { void reload(); }, [reload]);
+  const open = (id: LegalPageId) => { setPage(id); show('legal'); };
+  if (!info) return <p role="status">読み込んでいます。</p>;
   return (
     <main className="ct">
       <p className="ct-draft">確認用の見本です。価格、問題数、合格点は設計用の仮の数字で、お金は動きません。入れた内容は、画面を閉じると消えます。</p>
       <nav className="ct-views" aria-label="見本の場面">
         {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((v) => <button key={v} type="button" aria-current={view === v ? 'page' : undefined} onClick={() => show(v)}>{VIEWS[v]}</button>)}
       </nav>
-      {view === 'landing' && <Landing open={false} onApply={() => show('journey')} onTextbook={() => { window.open(textbookUrl, '_blank', 'noopener'); }}
-        facts={{ body: CERTIFIER, questions: 50, minutes: p.minutes, pass: Math.round(p.passRate * 100), safety: `10問中${p.safety.min}問以上`, attempts: 3, days: 90, general: 5500, member: 3300, dues: 1100, memberMonths: 1 }} />}
-      <div hidden={view !== 'journey'}><JourneyPreview world={world} /></div>
+      {view === 'landing' && <Landing open={false} onLegal={open} onApply={() => show('journey')} onTextbook={() => { window.open(textbookUrl, '_blank', 'noopener'); }} facts={landingFacts(info.facts)} />}
+      {view === 'legal' && <SalePages world={world} page={page} docs={info.docs} onPage={setPage} onChange={reload} onNumber={() => show('number')} />}
+      <div hidden={view !== 'journey'}><JourneyPreview key={info.docs[2].sections[0].p[0]} world={world} onLegal={open} /></div>
       {view === 'number' && <NumberCheck call={anyone} />}
       {view === 'staff' && <StaffPreview world={world} />}
       <div hidden={view !== 'exam'}><ExamPreview /></div>
@@ -210,7 +218,7 @@ function ExamPreview() {
             <div className="ct-certificate">
               <p>認定証（見本）</p><strong>{NAME(track)}</strong>
               <p>認定番号</p><b>{number}</b>
-              <small>{CERTIFIER}が認定する民間の資格です。医療資格や国家資格ではありません。</small>
+              <small>{DEMO_PARTIES.certifier}が認定する民間の資格です。医療資格や国家資格ではありません。</small>
             </div>
           )}
           <button type="button" className="ct-link" onClick={reset}>最初に戻る</button>

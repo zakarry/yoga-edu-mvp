@@ -3126,6 +3126,7 @@ export default function App() {
           <div className="footer-legal-links">
             <button type="button" className="footer-link" onClick={() => moveTo('terms')}>利用規約</button>
             <button type="button" className="footer-link" onClick={() => moveTo('privacy')}>プライバシーポリシー</button>
+            {import.meta.env.VITE_KENTEI === 'on' && <a className="footer-link" href="/?entry=kentei&page=tokusho">特定商取引法に基づく表示</a>}
             {auth.profile?.is_admin && (
               <button type="button" className="footer-link" onClick={() => moveTo('admin')} style={{ fontSize: 11, opacity: 0.5 }}>管理</button>
             )}

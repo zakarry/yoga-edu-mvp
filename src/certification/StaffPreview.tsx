@@ -5,7 +5,7 @@ import { Approver, ReviewKeep } from './ReviewKeep';
 import { DEMO_PEOPLE, DEMO_STAFF, type World } from './demoWorld';
 
 /* 運営の画面。窓口（staff.*）にだけ頼む。管理者で、追加の認証が済んだ人だけが使える。 */
-const WHY: Record<string, string> = { amount_mismatch: '金額が、注文と違います', duplicate_payment: '二重に支払われています', partial_refund: '一部だけ返金されています', refund_after_use: '受験のあとに返金されました', discount_reused: '同じ会員番号で、割引が2回使われました' };
+const WHY: Record<string, string> = { no_account: '登録を消した人の支払い', amount_mismatch: '金額が、注文と違います', duplicate_payment: '二重に支払われています', partial_refund: '一部だけ返金されています', refund_after_use: '受験のあとに返金されました', discount_reused: '同じ会員番号で、割引が2回使われました' };
 type Order = { id: string; product: string; amount: number; attention: string; duplicateAmount: number | null; refundAskedAt: number | null; createdAt: number };
 type Ask = { candidate: string; memberNo: string; askedAt: number };
 type Try = { id: string; startedAt: number; submittedAt: number | null; voided: boolean; passed: boolean };

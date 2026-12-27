@@ -1,12 +1,13 @@
 import { useState } from 'react';
+import { LegalLinks, type LegalPageId } from './LegalPage';
 import trial from './trial.json';
 
 /*
   呼吸検定の募集ページ（試作）。登録しなくても、内容・受験条件・料金が分かるようにする。
-  数字と価格は設計用の仮設定。受付を始めるまでは、申し込めるように見せない。
+  数字と価格は、サーバーから受け取る。ここには書かない。受付を始めるまでは、申し込めるように見せない。
   効果の約束、国家資格や外国政府の認定と受け取れる表現は使わない。
 */
-export interface LandingFacts { /** 資格を認定する団体。 */ body: string; questions: number; minutes: number; pass: number; safety: string; attempts: number; days: number; general: number; member: number; dues: number; memberMonths: number }
+export interface LandingFacts { /** 資格を認定する団体。 */ body: string; critical: number; questions: number; minutes: number; pass: string; safety: string; attempts: number; days: number; /** 決まっていないものは null。null の価格は出さない。 */ general: number | null; member: number | null; dues: number | null; memberMonths: number | null }
 const yen = (n: number) => `${n.toLocaleString('ja-JP')}円`;
 
 const LEARN: [string, string][] = [
@@ -46,7 +47,7 @@ function Trial({ onDone }: { onDone: () => void }) {
   );
 }
 
-export function Landing({ facts: f, open, onApply, onTextbook }: { facts: LandingFacts; open: boolean; onApply: () => void; onTextbook: () => void }) {
+export function Landing({ facts: f, open, onApply, onTextbook, onLegal }: { facts: LandingFacts; open: boolean; onApply: () => void; onTextbook: () => void; onLegal: (id: LegalPageId) => void }) {
   const [trying, setTrying] = useState(false);
   const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   const startTrial = () => { setTrying(true); window.setTimeout(() => go('cl-trial'), 50); };
@@ -103,20 +104,24 @@ export function Landing({ facts: f, open, onApply, onTextbook }: { facts: Landin
       <section>
         <h2>試験の内容</h2>
         <dl className="ct-facts">
-          <div><dt>問題</dt><dd>4択 {f.questions}問</dd></div><div><dt>時間</dt><dd>{f.minutes}分</dd></div><div><dt>合格</dt><dd>{f.pass}%以上</dd></div><div><dt>安全の問題</dt><dd>{f.safety}</dd></div>
+          <div><dt>問題</dt><dd>4択 {f.questions}問</dd></div><div><dt>時間</dt><dd>{f.minutes}分</dd></div><div><dt>合格</dt><dd>{f.pass}</dd></div><div><dt>安全の問題</dt><dd>{f.safety}</dd></div>
         </dl>
-        <p>救急や中止の判断など、必ず正解してほしい問題が3問あります。出題の範囲は、無料の教科書の中だけです。</p>
+        <p>救急や中止の判断など、必ず正解してほしい問題が{f.critical}問あります。3つの条件がすべてそろうと合格です。出題の範囲は、無料の教科書の中だけです。</p>
       </section>
 
       <section id="cl-price" className="cl-band">
         <h2>受験料</h2>
         <div className="cl-prices">
-          <div><span>一般</span><b>{yen(f.general)}</b><small>税込・{f.attempts}回まで</small></div>
-          <div><span>正会員</span><b>{yen(f.member)}</b><small>税込・{f.attempts}回まで</small></div>
+          <div><span>一般</span><b>{f.general === null ? '準備中' : yen(f.general)}</b><small>税込・{f.attempts}回まで</small></div>
+          {f.member !== null && <div><span>正会員</span><b>{yen(f.member)}</b><small>税込・{f.attempts}回まで</small></div>}
         </div>
-        <h3>正会員の割引</h3>
-        <p>{f.body}の正会員（月{yen(f.dues)}）は、受験料が{yen(f.general - f.member)}安くなります。会費{f.memberMonths}か月分の支払いを確認できた方が対象で、同じ検定で1人1回です。無料の月だけでは使えません。</p>
-        <p>正会員には、会費が毎月かかります。検定だけを1回受けるなら、続ける会費も含めて比べてください。</p>
+        {f.general !== null && f.member !== null && (
+          <>
+            <h3>正会員の割引</h3>
+            <p>{f.body}の正会員{f.dues !== null && `（月${yen(f.dues)}）`}は、受験料が{yen(f.general - f.member)}安くなります。会費{f.memberMonths}か月分以上の支払いを連盟が確認できた方が対象で、1人1回です。無料の月だけでは使えません。確認が終わる前に申し込むと、一般の価格になります。</p>
+            <p>正会員には、会費が毎月かかります。検定だけを1回受けるなら、続ける会費も含めて比べてください。</p>
+          </>
+        )}
         {open ? <button type="button" className="ct-main" onClick={onApply}>申込へ進む</button> : <><p className="cl-soon">申込は準備中です。価格や回数は、始まるまでに変わることがあります。</p><button type="button" onClick={onApply}>（見本）申込の画面を見る</button></>}
       </section>
 
@@ -126,7 +131,7 @@ export function Landing({ facts: f, open, onApply, onTextbook }: { facts: Landin
           ['教科書のほかに、買うものはありますか', 'ありません。答えに必要な知識は、すべて無料の教科書に書いてあります。どの問題が出るかは、お伝えしていません。'],
           ['会場へ行く必要はありますか', 'いいえ。スマートフォンかパソコンで、インターネットにつながる場所から受けられます。'],
           ['途中で通信が切れたら', '答えは1問ずつ保存されます。残り時間の中で、続きから受けられます。連盟側の障害で受けられなかったときは、回数を戻します。'],
-          ['取り消せますか', '試験を始める前なら、全額を返金します。始めたあとは、ご自身の都合による返金は原則としてできません。'],
+          ['取り消せますか', '受験期限の中で、最初の試験を始める前なら、全額を返金します。始めたあとや期限が過ぎたあとは、ご自身の都合による返金は原則としてできません。'],
           ['落ちたら、また払いますか', `${f.attempts}回までは、追加の費用はかかりません。次に受けられるのは、24時間後からです。`],
           ['合格に期限はありますか', '呼吸検定の合格は、原則として生涯有効です。'],
           ['呼吸法で病気は治りますか', '治療の方法ではありません。治療中の方、妊娠中の方、体調に不安のある方は、練習の前に医師に相談してください。'],
@@ -137,6 +142,8 @@ export function Landing({ facts: f, open, onApply, onTextbook }: { facts: Landin
         <h2>その先へ：呼吸マネージャー</h2>
         <p>呼吸検定に合格した人が、人に伝える力を身につけるための、次の資格です。筆記のほかに、説明と実技の審査を予定しています。いまは準備中で、申し込めません。</p>
       </section>
+
+      <LegalLinks onOpen={onLegal} />
 
       <div className="cl-bar"><button type="button" onClick={startTrial}>10問ためす</button><button type="button" className="ct-main" onClick={() => (open ? onApply() : go('cl-price'))}>{open ? '申し込む' : '受験料を見る'}</button></div>
     </div>
