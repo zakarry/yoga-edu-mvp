@@ -1,5 +1,6 @@
 import { contentHash, contentOf, type Content, type Decision } from './certificationReviews.ts';
 import type { Attempt, Credential, Entitlement, Policy, Qualification, Question, Review, Store } from './certification.ts';
+import type { FreeProduct, FreeStore, Guest } from './certificationFree.ts';
 import type { LegalDoc } from './saleLegal.ts';
 import type { Membership, Order, OrderStore, Parties, Price, Product, Settings } from './orders.ts';
 
@@ -19,14 +20,18 @@ const at = (n: number) => `to_timestamp($${n}::float8 / 1000)`;
 const one = <T,>(rows: Row[]): T | null => (rows[0] as T | undefined) ?? null;
 const whole = (v: number | null) => (v === null ? null : Math.round(v));
 
-const ATTEMPT = `id, candidate_id as "candidateId", track, policy_version as "policyVersion", entitlement_id as "entitlementId", revision,
+/** だれのものとして読み書きするか。登録した人は candidate_id、未登録の人は guest_id。 */
+type Owner = 'candidate_id' | 'guest_id';
+const attemptOf = (o: Owner) => `id, ${o} as "candidateId", track, policy_version as "policyVersion", entitlement_id as "entitlementId", revision,
   ${ms('started_at', 'startedAt')}, ${ms('ends_at', 'endsAt')}, ${ms('submitted_at', 'submittedAt')}, items, result, voided, history, supplement`;
 const toAttempt = (r: Row): Attempt => ({ ...(r as unknown as Attempt), startedAt: Math.round(r.startedAt as number), endsAt: Math.round(r.endsAt as number), submittedAt: whole(r.submittedAt as number | null) });
 const QUESTION = 'id, version, track, field, body as text, choices, answer, critical, group_name as "group", approved_at is not null as approved';
-const RIGHT = `id, candidate_id as "candidateId", track, max_attempts as "maxAttempts", ${ms('expires_at', 'expiresAt')}, ${ms('revoked_at', 'revokedAt')}, order_id as "orderId"`;
+const rightOf = (o: Owner) => `id, ${o} as "candidateId", track, max_attempts as "maxAttempts", ${ms('expires_at', 'expiresAt')}, ${ms('revoked_at', 'revokedAt')}, order_id as "orderId"`;
+const RIGHT = rightOf('candidate_id');
 const CREDENTIAL = `number, attempt_id as "attemptId", candidate_id as "candidateId", track, ${ms('issued_at', 'issuedAt')}, ${ms('expires_at', 'expiresAt')}, ${ms('revoked_at', 'revokedAt')}`;
 
-export function certificationStore(q: Query): Store {
+export function certificationStore(q: Query, owner: Owner = 'candidate_id'): Store {
+  const [ATTEMPT, RIGHT] = [attemptOf(owner), rightOf(owner)];
   const freed = async () => new Set((await q('select id, version from cert_questions where freed_at is not null')).map((r) => `${r.id}@${r.version}`));
   return {
     qualification: async (track) => one<Qualification>(await q('select track, name, prefix, certifier, examiner, requires, study from cert_qualifications where track = $1', [track])),
@@ -42,8 +47,8 @@ export function certificationStore(q: Query): Store {
     questions: async (track) => (await q(`select ${QUESTION} from cert_questions c where track = $1 and approved_at is not null and freed_at is null and retired_at is null and materials_ready
       and version = (select max(version) from cert_questions n where n.id = c.id and n.approved_at is not null)`, [track])) as unknown as Question[],
     question: async (id, version) => one<Question>(await q(`select ${QUESTION} from cert_questions where id = $1 and version = $2`, [id, version])),
-    entitlements: async (c, t) => (await q(`select ${RIGHT} from cert_entitlements where candidate_id = $1 and track = $2`, [c, t])) as unknown as Entitlement[],
-    attempts: async (c, t) => (await q(`select ${ATTEMPT} from cert_attempts where candidate_id = $1 and track = $2 order by started_at`, [c, t])).map(toAttempt),
+    entitlements: async (c, t) => (await q(`select ${RIGHT} from cert_entitlements where ${owner} = $1 and track = $2`, [c, t])) as unknown as Entitlement[],
+    attempts: async (c, t) => (await q(`select ${ATTEMPT} from cert_attempts where ${owner} = $1 and track = $2 order by started_at`, [c, t])).map(toAttempt),
     attempt: async (id) => { const r = one<Row>(await q(`select ${ATTEMPT} from cert_attempts where id = $1`, [id])); return r && toAttempt(r); },
     attemptsWithQuestion: async (id, version) => (await q(`select ${ATTEMPT} from cert_attempts where items @> $1::text::jsonb`, [JSON.stringify([{ questionId: id, version }])])).map(toAttempt),
     freeQuestion: async (id, version) => { await q('update cert_questions set freed_at = coalesce(freed_at, now()) where id = $1 and version = $2', [id, version]); return freed(); },
@@ -51,7 +56,7 @@ export function certificationStore(q: Query): Store {
     saveAttempt: async (a, expected) => {
       const json = [JSON.stringify(a.items), a.result && JSON.stringify(a.result), a.voided && JSON.stringify(a.voided), JSON.stringify(a.history), JSON.stringify(a.supplement ?? [])];
       const rows = expected === null
-        ? await q(`insert into cert_attempts (id, candidate_id, track, policy_version, entitlement_id, revision, started_at, ends_at, submitted_at, items, result, voided, history, supplement)
+        ? await q(`insert into cert_attempts (id, ${owner}, track, policy_version, entitlement_id, revision, started_at, ends_at, submitted_at, items, result, voided, history, supplement)
             values ($1, $2, $3, $4, $5, $6, ${at(7)}, ${at(8)}, ${at(9)}, $10::text::jsonb, $11::text::jsonb, $12::text::jsonb, $13::text::jsonb, $14::text::jsonb) on conflict do nothing returning id`,
         [a.id, a.candidateId, a.track, a.policyVersion, a.entitlementId, a.revision, a.startedAt, a.endsAt, a.submittedAt, ...json])
         : await q(`update cert_attempts set revision = $2, submitted_at = ${at(3)}, items = $4::text::jsonb, result = $5::text::jsonb, voided = $6::text::jsonb, history = $7::text::jsonb, supplement = $8::text::jsonb where id = $1 and revision = $9 returning id`,
@@ -62,6 +67,27 @@ export function certificationStore(q: Query): Store {
     credentialByAttempt: async (id) => one<Credential>(await q(`select ${CREDENTIAL} from cert_credentials where attempt_id = $1`, [id])),
     credentialByNumber: async (n) => one<Credential>(await q(`select ${CREDENTIAL} from cert_credentials where number = $1`, [n])),
     saveCredential: async (c) => { await q(`insert into cert_credentials (number, attempt_id, candidate_id, track, issued_at, expires_at) values ($1, $2, $3, $4, ${at(5)}, ${at(6)})`, [c.number, c.attemptId, c.candidateId, c.track, c.issuedAt, c.expiresAt]); },
+  };
+}
+
+/** 無料の検定と、未登録の受験。 */
+export function freeStore(q: Query): FreeStore {
+  return {
+    product: async (track) => one<FreeProduct>(await q('select id, attempts, window_days as "windowDays" from cert_products where track = $1 and free order by id limit 1', [track])),
+    award: async (track) => one<{ award: 'certificate' | 'badge' }>(await q('select award from cert_qualifications where track = $1', [track]))?.award ?? 'certificate',
+    grant: async (o, id, track, attempts, until) => {
+      const [column, value]: [Owner, string] = 'user' in o ? ['candidate_id', o.user] : ['guest_id', o.guest];
+      await q(`insert into cert_entitlements (id, ${column}, track, max_attempts, expires_at) values ($1, $2, $3, $4, ${at(5)})`, [id, value, track, attempts, until]);
+    },
+    addGuest: async (g) => { await q(`insert into cert_guests (id, token_hash, track, visitor, created_at, expires_at) values ($1, $2, $3, $4, ${at(5)}, ${at(6)})`, [g.id, g.tokenHash, g.track, g.visitor, g.createdAt, g.expiresAt]); },
+    guest: async (hash) => one<Guest>(await q(`select id, token_hash as "tokenHash", track, visitor, ${ms('created_at', 'createdAt')}, ${ms('expires_at', 'expiresAt')}, claimed_by as "claimedBy" from cert_guests where token_hash = $1 for update`, [hash])),
+    guestsSince: async (visitor, since) => Number((await q(`select count(*)::int as n from cert_guests where visitor = $1 and created_at > ${at(2)}`, [visitor, since]))[0].n),
+    hand: async (guest, user, t) => {
+      for (const table of ['cert_entitlements', 'cert_attempts']) await q(`update ${table} set candidate_id = $2, guest_id = null where guest_id = $1`, [guest, user]);
+      await q(`update cert_guests set claimed_by = $2, claimed_at = ${at(3)} where id = $1`, [guest, user, t]);
+    },
+    // 引き継がれなかった受験は、期限が過ぎたら答えごと消える。
+    purge: async (now) => { await q(`delete from cert_guests where expires_at <= ${at(1)}`, [now]); },
   };
 }
 

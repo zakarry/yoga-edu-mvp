@@ -1,6 +1,6 @@
 import postgres from 'npm:postgres@3.4.5';
 import type { Deps } from './certificationApi.ts';
-import { certificationStore, deskStore, orderStore, type Query, type Row } from './certificationSql.ts';
+import { certificationStore, deskStore, freeStore, orderStore, type Query, type Row } from './certificationSql.ts';
 import type { PaymentProvider } from './orders.ts';
 import { readSetup, type Setup } from './certificationSetup.ts';
 import { stripeProvider } from './stripe.ts';
@@ -45,7 +45,7 @@ export function runtime(s: Setup): Deps {
       await tx`select pg_advisory_xact_lock(hashtextextended(${who}, 0))`;
       const q: Query = async (text, params = []) => [...await tx.unsafe(text, params as never[])] as Row[];
       return work({
-        store: certificationStore(q), orders: orderStore(q), desk: deskStore(q),
+        store: certificationStore(q), orders: orderStore(q), desk: deskStore(q), free: freeStore(q), guests: certificationStore(q, 'guest_id'),
       });
     }) as never,
     pay: {

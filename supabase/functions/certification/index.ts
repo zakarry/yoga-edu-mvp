@@ -47,6 +47,13 @@ Deno.serve(async (req) => {
     }
     if (!env) return json({ error: '準備中です。' }, 503);
     const who = await caller(req);
+    const action = String((body as { action?: unknown } | null)?.action ?? '');
+    // 未登録の受験は、本番で動かしているときだけ。アドレスは残さず、照合用の値だけを使う。
+    if (action.startsWith('guest.') && action !== 'guest.claim' && env.live) {
+      const from = req.headers.get('x-forwarded-for')?.split(',')[0].trim();
+      const r = await handleRequest(runtime(env), null, body, from ? await keyed('visitor', from) : '');
+      return json(r.body, r.status);
+    }
     // 試験中は、番号の照会のほかは、登録した架空の利用者だけが使える。
     if (env.live) { if (!who && (body as { action?: unknown } | null)?.action !== 'verify') return json({ error: 'ログインしてください。' }, 401); }
     else if (who ? !(await tester(who.id)) : (body as { action?: unknown } | null)?.action !== 'verify') return json({ error: '試験中のため、ご利用いただけません。' }, who ? 403 : 401);
