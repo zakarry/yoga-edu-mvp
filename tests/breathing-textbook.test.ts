@@ -177,6 +177,10 @@ test('すぐやめる欄は、承認された文のとおり、やめる→119�
   for (const p of PAGES) assert.ok(needsSafety(p), p.id);
 });
 
+test('印刷：本文の枠は、ふつうに上から並べる（並べ方の指定があると、改ページの位置で枠が消えた）', () => {
+  assert.match(readFileSync('src/textbook/textbook.css', 'utf8'), /@media print \{[\s\S]*?\.tb-body \{ display:block; \}/);
+});
+
 test('紙袋で吐いた息を吸い直す方法は、使わないと書く', () => {
   assert.match(added, /紙袋などを口に当て、吐いた息を吸い直す方法は使いません。周りの人にもすすめません。/);
   assert.doesNotMatch(raw, /自分の判断で行いません/);
