@@ -25,7 +25,9 @@ export function demoWorld() {
   let last: Promise<unknown> = Promise.resolve();
   const deps: Deps = {
     ...env, live: false, hash: demoHash,
-    locked: (_who, work) => { const next = last.catch(() => {}).then(() => work({ store: env.store, orders: env.orders, desk, free: NO_FREE, guests: env.store })); last = next; return next; },
+    locked: (_who, work) => { const next = last.catch(() => {}).then(() => work({ store: env.store, orders: env.orders, desk, free: NO_FREE, guests: env.store, reconcile: desk.reconcile })); last = next; return next; },
+    // 見本の決済会社の記録。注文と同じ内容なので、食い違いは出ない。
+    ledger: async () => ({ payments: [...orders.all.values()].flatMap((o) => (o.providerRef ? [{ ref: o.providerRef, orderId: o.id, amount: o.amount, refunded: o.refundedAmount, currency: 'jpy', at: o.paidAt ?? 0 }] : [])), disputes: [] }),
     pay: {
       checkout: env.pay.checkout,
       // 見本では、返金の知らせがすぐ届いたことにする。

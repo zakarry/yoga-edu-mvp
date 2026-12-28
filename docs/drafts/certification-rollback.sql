@@ -15,6 +15,8 @@ begin
   end loop;
 end; $$;
 -- 顧客番号と決済口座。ほかの表から使われていたら、ここで止まり、何も消えない。
+-- 毎日の照合の予定を入れていたら、先に止める。
+do $$ begin if to_regclass('cron.job') is not null then delete from cron.job where jobname = 'cert-daily'; end if; end; $$;
 drop table if exists public.payment_customers;
 drop table if exists public.payment_accounts;
 drop table if exists public.customers;
@@ -33,5 +35,6 @@ drop function if exists public.cert_append_only();
 drop function if exists public.cert_keep_contract();
 drop function if exists public.cert_keep_free();
 drop function if exists public.cert_keep_apart_free();
-delete from vault.secrets where name = 'cert_hash_key' or name like 'cert\_webhook\_stand\_in%';
+drop function if exists public.cert_accounts_open_findings();
+delete from vault.secrets where name in ('cert_hash_key', 'cert_daily_key') or name like 'cert\_webhook\_stand\_in%';
 commit;

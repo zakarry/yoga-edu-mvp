@@ -2,9 +2,10 @@ import {
   CRITICAL_TOPICS, CertificationError, answerSupplement, issueCredential, readSupplement, supplementLeft, publicResult, readQuestion, regradeQuestion, saveAnswer, standingOf, startAttempt, submitAttempt, usableEntitlement, verifyCredential, voidAttempt,
   type Credential, type Env,
 } from './certification.ts';
-import { OrderError, cancelOrder, handlePaymentEvent, placeOrder, quote, refundDuplicate, requestRefund, type OrderEnv, type OrderStore, type PaymentEvent, type PaymentProvider } from './orders.ts';
+import { OrderError, cancelOrder, handlePaymentEvent, placeOrder, quote, refundDuplicate, requestRefund, type OrderEnv, type OrderStore, type PaymentEvent, type PaymentProvider, type Account } from './orders.ts';
 import { FREE_START, badgeOf, claimGuest, guestAnswer, guestQuestion, guestStart, guestSubmit, readyFree, type FreeEnv, type FreeStore } from './certificationFree.ts';
 import type { Decision, DeskStore, Holder, NewQuestion, Target } from './certificationSql.ts';
+import { reconcileAll, type Ledger, type LedgerQuery, type ReconcileStore } from './reconcile.ts';
 import { LEGAL, START, contractOf, examOf, finalCheck, gaps, legalDocs, legalHash, saleTitle, type Contract, type Sale } from './saleLegal.ts';
 
 /*
@@ -19,13 +20,15 @@ export interface Caller {
   /** ログインに使ったメールやLINEから作った、鍵つきの照合用の値。もとのメールなどは渡さない。 */
   keys?: string[];
 }
-export interface Scope { store: Env['store']; orders: OrderStore; desk: DeskStore; free: FreeStore; /** 未登録の人の受験。 */ guests: Env['store'] }
+export interface Scope { store: Env['store']; orders: OrderStore; desk: DeskStore; free: FreeStore; reconcile: ReconcileStore; /** 未登録の人の受験。 */ guests: Env['store'] }
 export interface Deps {
   /** 本番か。本番では、販売者や規約がそろうまで申込を受け付けない。 */
   live: boolean;
   /** 1人の操作を1つずつ順に行い、途中で失敗したら全部を元に戻す。 */
   locked<T>(who: string, work: (s: Scope) => Promise<T>): Promise<T>;
   pay: PaymentProvider;
+  /** 照合のために、決済会社の側の記録を取りに行く。 */
+  ledger: (a: Account, q: LedgerQuery) => Promise<Ledger>;
   now: () => number;
   random: () => number;
   newId: () => string;
@@ -245,6 +248,18 @@ const STAFF: Record<string, Handler> = {
     await logged(env, s, who, 'settle', reason, { order: o.id }, () => env.orders.saveOrder({ ...o, attention: null }));
     return { settled: true };
   },
+  /** 照合の結果。動かすのは staff.reconcile（下の handleRequest）。 */
+  'staff.findings': async (_env, _b, _who, s) => s.desk.findings(),
+  /** 食い違いを確かめて、対応を終えたとき。注文やお金は動かさない。 */
+  'staff.finding': async (env, b, who, s) => {
+    const [reason, kind] = [words(b.reason), name(b.kind)];
+    if (typeof b.ref !== 'string' || !/^[A-Za-z0-9_-]{1,80}$/.test(b.ref)) throw new Bad();
+    const done = await s.desk.settleFinding(id(b.account), kind, b.ref, who.id, env.now());
+    if (!done) throw new OrderError('not_found', '食い違いの記録が見つかりません。');
+    const what = { kind, ref: b.ref, ...done.detail };
+    await s.desk.log({ at: env.now(), by: who.id, action: 'finding', reason, order: done.order, before: { finding: { ...what, resolved: false } }, after: { finding: { ...what, resolved: true } } });
+    return { settled: true };
+  },
   'staff.members': async (env, _b, _who, s) => {
     const months = (await env.orders.settings('kentei')).memberMinPaidMonths;
     return { requests: await s.desk.memberRequests(), months: months > 24 ? null : months };
@@ -408,8 +423,10 @@ export async function handleRequest(d: Deps, who: Caller | null, body: unknown, 
       return { status: 200, body: await d.locked(`guest-${visitor}`, (s) => GUEST[action](freeEnv(d, s), b, visitor)) };
     }
     if (!who) return { status: 401, body: { error: 'ログインしてください。' } };
+    // 照合は、決済会社への問い合わせの間にDBを止めないよう、自分で区切りながら進める。
+    if (action === 'staff.reconcile' && who.admin && who.mfa) return { status: 200, body: { runs: await reconcileAll(d, who.id) } };
     const staff = Object.prototype.hasOwnProperty.call(STAFF, action) ? STAFF[action] : null;
-    if (staff && !(who.admin && who.mfa)) return { status: 403, body: { error: 'この操作はできません。' } };
+    if ((staff || action.startsWith('staff.')) && !(who.admin && who.mfa)) return { status: 403, body: { error: 'この操作はできません。' } };
     const run = staff ?? (Object.prototype.hasOwnProperty.call(MEMBER, action) ? MEMBER[action] : null);
     if (!run) throw new Bad();
     const owner = staff ? await d.locked(`staff-${who.id}`, (s) => ownerOf(s, b)) : null;

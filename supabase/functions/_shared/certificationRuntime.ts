@@ -1,9 +1,9 @@
 import postgres from 'npm:postgres@3.4.5';
 import type { Deps } from './certificationApi.ts';
-import { certificationStore, deskStore, freeStore, orderStore, type Query, type Row } from './certificationSql.ts';
+import { certificationStore, deskStore, freeStore, orderStore, reconcileStore, standInLedger, type Query, type Row } from './certificationSql.ts';
 import type { Account, PaymentProvider } from './orders.ts';
 import { readSetup, secretName, usable, type AccountKey, type Setup } from './certificationSetup.ts';
-import { stripeProvider, verifySignature } from './stripe.ts';
+import { stripeLedger, stripeProvider, verifySignature } from './stripe.ts';
 
 /*
   2026-12-26: 検定の関数を Supabase で動かすときの、つなぎ込み（試作。試験用の環境にだけ置く）。
@@ -60,12 +60,16 @@ export function runtime(s: Setup): Deps {
       await tx`select pg_advisory_xact_lock(hashtextextended(${who}, 0))`;
       const q: Query = async (text, params = []) => [...await tx.unsafe(text, params as never[])] as Row[];
       return work({
-        store: certificationStore(q), orders: orderStore(q), desk: deskStore(q), free: freeStore(q), guests: certificationStore(q, 'guest_id'),
+        store: certificationStore(q), orders: orderStore(q), desk: deskStore(q), free: freeStore(q), guests: certificationStore(q, 'guest_id'), reconcile: reconcileStore(q),
       });
     }) as never,
     pay: {
       checkout: async (o, p) => pay(o.account).checkout(o, p),
       refund: async (o) => pay(o.account).refund(o),
+    },
+    ledger: async (a, w) => {
+      if (!usable(s, a)) throw new Error('この口座は、今の設定では使えません。');
+      return a.provider === 'stand_in' ? standInLedger(async (text, params = []) => [...await db().unsafe(text, params as never[])] as Row[], a.id) : stripeLedger(Deno.env.get(secretName(a, 'KEY')) ?? '', s.live, a.ref, w);
     },
     now: () => Date.now(),
     random: () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32,
@@ -73,6 +77,8 @@ export function runtime(s: Setup): Deps {
     hash: keyed,
   };
 }
+/** 毎日の照合を動かす合い言葉か。鍵が無ければ、いつも違うと答える。 */
+export const dailyKey = async (sent: string): Promise<boolean> => { const want = await secret('cert_daily_key').catch(() => ''); return want !== '' && (await keyed('daily', sent)) === (await keyed('daily', want)); };
 /** 支払いの代わり。どこにもつながらず、お金も動かない。 */
 const standIn = (site: string): PaymentProvider => ({
   checkout: (o) => Promise.resolve({ url: `${site}/?exam=stand-in&order=${o.id}` }),

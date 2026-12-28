@@ -4,11 +4,12 @@ import { createHash, createHmac } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { handleRequest, handleWebhook, type Caller, type Deps } from '../supabase/functions/_shared/certificationApi';
-import { certificationStore, deskStore, freeStore, orderStore, type Query, type Row } from '../supabase/functions/_shared/certificationSql';
+import { certificationStore, deskStore, freeStore, orderStore, reconcileStore, standInLedger, type Query, type Row } from '../supabase/functions/_shared/certificationSql';
 import { FREE_START } from '../supabase/functions/_shared/certificationFree';
 import { LEGAL, START } from '../supabase/functions/_shared/saleLegal';
 import { readSetup, secretName, usable } from '../supabase/functions/_shared/certificationSetup';
-import { fits, stripeProvider, toPaymentEvent, verifySignature } from '../supabase/functions/_shared/stripe';
+import { fits, stripeLedger, stripeProvider, toPaymentEvent, verifySignature } from '../supabase/functions/_shared/stripe';
+import { reconcileAll, type Ledger } from '../supabase/functions/_shared/reconcile';
 import type { PaymentEvent } from '../supabase/functions/_shared/orders';
 
 /* 本物の PostgreSQL（手元で動く PGlite）に、下書きの表を作って試す。通信はしない。 */
@@ -26,7 +27,7 @@ async function setup() {
   const db = new PGlite();
   await db.exec(`create schema auth; create table auth.users (id uuid primary key); create role anon; create role authenticated; create role service_role bypassrls;
     grant usage on schema public to anon, authenticated, service_role; alter default privileges in schema public grant all on tables to anon, authenticated;`);
-  for (const f of ['certification.sql', 'certification-orders.sql', 'certification-practical.sql', 'certification-sale.sql', 'certification-review.sql', 'certification-parties.sql', 'certification-apart.sql', 'certification-contract.sql', 'certification-free.sql', 'certification-accounts.sql', 'certification-desk.sql']) await db.exec(readFileSync(`docs/drafts/${f}`, 'utf8'));
+  for (const f of ['certification.sql', 'certification-orders.sql', 'certification-practical.sql', 'certification-sale.sql', 'certification-review.sql', 'certification-parties.sql', 'certification-apart.sql', 'certification-contract.sql', 'certification-free.sql', 'certification-accounts.sql', 'certification-desk.sql', 'certification-reconcile.sql']) await db.exec(readFileSync(`docs/drafts/${f}`, 'utf8'));
   await db.exec(`
     insert into auth.users values ('${ME}'), ('${OTHER}'), ('${STAFF}');
     insert into cert_qualifications (track, name, prefix, certifier, examiner, requires, study) values
@@ -50,13 +51,16 @@ async function setup() {
   /** 知らせは、その注文の支払いを受けた口座から届く。 */
   const paidAt = new Map<string, string>();
   const checkouts: string[] = []; const refunds: string[] = []; const refs: (string | null)[] = []; const from: string[] = [];
+  /** 決済会社の側の記録。入れなければ、届いた知らせをそのまま使う。 */
+  const book: { down: boolean; of: Record<string, Ledger> } = { down: false, of: {} };
   const deps: Deps = {
     live: false,
     locked: (who, work) => db.transaction(async (tx) => {
       await tx.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [who]);
       const q: Query = async (text, params) => (await tx.query<Row>(text, params)).rows;
-      return work({ store: certificationStore(q), orders: orderStore(q), desk: deskStore(q), free: freeStore(q), guests: certificationStore(q, 'guest_id') });
+      return work({ store: certificationStore(q), orders: orderStore(q), desk: deskStore(q), free: freeStore(q), guests: certificationStore(q, 'guest_id'), reconcile: reconcileStore(q) });
     }) as never,
+    ledger: async (a) => { if (book.down) throw new Error('down'); return book.of[a.id] ?? standInLedger(async (text, params) => (await db.query<Row>(text, params)).rows, a.id); },
     pay: { checkout: async (o) => { checkouts.push(o.id); paidAt.set(o.id, o.account.id); return { url: `https://checkout.stripe.com/${o.id}` }; }, refund: async (o) => { refunds.push(o.id); refs.push(o.providerRef); from.push(o.account.ref); } },
     hash: async (kind, text) => createHash('sha256').update(`${kind} ${text}`).digest('hex'),
     now: () => clock.t, newId: () => uuid(9, ++n),
@@ -77,7 +81,7 @@ async function setup() {
     const items = (await db.query<{ items: { order: number[] }[] }>('select items from cert_attempts where id = $1', [attempt])).rows[0].items;
     for (const [i, x] of items.entries()) await ok('answer', { attempt, index: i, choice: x.order.indexOf(right ? 0 : 1) });
   };
-  return { db, deps, clock, call, ok, event, buy, count, answerAll, checkouts, refunds, refs, from };
+  return { db, deps, clock, call, ok, event, buy, count, answerAll, checkouts, refunds, refs, from, book };
 }
 
 test('申込から合格証まで、DBを通して一通り動く', async () => {
@@ -804,7 +808,7 @@ test('元に戻すSQLを当てると、検定の表も関数も残らず、ほ�
 
 test('元に戻すSQLは、cert_ で始まるものと、注文のために足した3つの表だけを消す', () => {
   const sql = readFileSync('docs/drafts/certification-rollback.sql', 'utf8').replace(/--.*$/gm, '');
-  for (const line of sql.split('\n').filter((l) => /\b(drop|delete)\b/.test(l))) assert.match(line, /cert_|r\.tablename|exists public\.(payment_customers|payment_accounts|customers|customers_keep\(\)|payment_accounts_keep\(\));/, line);
+  for (const line of sql.split('\n').filter((l) => /\b(drop|delete)\b/.test(l))) assert.match(line, /cert_|jobname = 'cert-daily'|r\.tablename|exists public\.(payment_customers|payment_accounts|customers|customers_keep\(\)|payment_accounts_keep\(\));/, line);
   assert.match(sql, /tablename like 'cert\\_%'/);
 });
 
@@ -1136,4 +1140,114 @@ test('会員の確認：割引の条件の月数に届かなければ一般価�
   assert.deepEqual(l.map((r) => [r.action, r.before.paidMonths, r.after.paidMonths]), [['member', 0, 2], ['member', 2, 3]] as never);
   assert.ok(!/ZY-777/.test(JSON.stringify(l)) && !JSON.stringify(l).includes(ME));
   await x.db.close();
+});
+
+/* ───────── 決済会社の記録との照合（2026-12-29） ───────── */
+type Item = { kind: string; ref: string; order: string | null; detail: Record<string, unknown>; account: string };
+const check = async (x: X) => { x.clock.t += 60_000; await x.ok('staff.reconcile', {}, staff); return (await x.ok('staff.findings', {}, staff)).findings as unknown as Item[]; };
+const paid = (order: string, over: object = {}) => ({ ref: `pi_${order}`, orderId: order, amount: 5500, refunded: 0, currency: 'jpy', at: T0, ...over });
+const HOUR2 = 2 * 3_600_000;
+
+test('照合：食い違いが無ければ何も出ない。届かなかった入金と返金の知らせを見つけ、届き直すと消える。注文もお金も動かさない', async () => {
+  const x = await setup();
+  const a = await x.buy();
+  const { order: lost } = await x.ok('order', { product: 'kentei', shownAmount: 5500 }, other);
+  x.clock.t += HOUR2;
+  x.book.of[ACC1] = { payments: [paid(a)], disputes: [] };
+  assert.deepEqual(await check(x), []);
+  // 支払われたのに、知らせが届いていない。
+  x.book.of[ACC1].payments.push(paid(lost));
+  const [f] = await check(x);
+  assert.deepEqual([f.kind, f.ref, f.order, f.detail], ['payment_not_recorded', `pi_${lost}`, lost, { theirs: 5500 }]);
+  assert.deepEqual([(await find(x, lost))[0].status, await x.count('cert_entitlements'), x.refunds.length], ['pending', 1, 0], '見つけるだけ');
+  assert.equal((await check(x)).length, 1, '毎日見つけても1行');
+  await handleWebhook(x.deps, x.event(lost));
+  assert.deepEqual(await check(x), []);
+  // 決済会社の画面で返金したのに、記録が無い。
+  x.book.of[ACC1].payments[0].refunded = 5500;
+  assert.deepEqual((await check(x)).map((y) => [y.kind, y.detail]), [['refund_not_recorded', { theirs: 5500, ours: 0 }]]);
+  await handleWebhook(x.deps, x.event(a, 'refunded'));
+  assert.deepEqual(await check(x), []);
+  await x.db.close();
+});
+
+test('照合：金額違い、二重の入金、別の口座の入金、分からない入金、消えた入金、進まない返金、受験権の付け忘れ、不審請求を見つける', async () => {
+  const x = await setup();
+  const [a, b] = [await x.buy(), await x.buy(other)];
+  const { order: c } = await x.ok('order', { product: 'kentei', shownAmount: 5500 }, { id: STAFF, admin: false, mfa: false });
+  await x.ok('staff.refund', { order: b, reason: '返金' }, staff);
+  x.clock.t += DAY + HOUR2;
+  const kinds = async (one: Ledger, two: Ledger = { payments: [], disputes: [] }) => { x.book.of = { [ACC1]: one, [ACC2]: two }; return (await check(x)).map((f) => `${f.kind} ${f.ref}`).sort(); };
+  assert.deepEqual(await kinds({ payments: [paid(a), paid(b)], disputes: [] }), [`refund_stuck pi_${b}`]);
+  await handleWebhook(x.deps, x.event(b, 'refunded'));
+  assert.deepEqual(await kinds({ payments: [paid(a, { amount: 3300 }), paid(b)], disputes: [] }), [`amount_differs pi_${a}`, `refund_missing pi_${b}`]);
+  const good = [paid(a), paid(b, { refunded: 5500 })];
+  assert.deepEqual(await kinds({ payments: [...good, paid(a, { ref: 'pi_two' }), paid(uuid(9, 999), { ref: 'pi_lost' }), { ...paid('x', { ref: 'pi_goods' }), orderId: null }], disputes: [] }, { payments: [paid(c, { ref: 'pi_wrong' })], disputes: [] }), ['second_payment pi_two', 'unknown_payment pi_lost', 'wrong_account pi_wrong']);
+  assert.deepEqual((await x.db.query('select others from cert_reconcile_runs order by id desc limit 2')).rows.map((r) => (r as { others: number }).others).sort(), [0, 1], '印の無い入金は、ほかの商品として数だけ残す');
+  assert.deepEqual(await kinds({ payments: good.slice(1), disputes: [] }), [`payment_missing pi_${a}`]);
+  await x.db.query('update cert_entitlements set order_id = null where order_id = $1', [a]);
+  assert.deepEqual(await kinds({ payments: good, disputes: [{ ref: `pi_${a}`, status: 'needs_response' }] }), [`disputed pi_${a}`, `no_right ${a}`]);
+  // 不審請求は、期間から外れても、人が確認を終えるまで残る。
+  assert.deepEqual(await kinds({ payments: good, disputes: [] }), [`disputed pi_${a}`, `no_right ${a}`]);
+  assert.equal((await x.call('staff.finding', { account: ACC1, kind: 'disputed', ref: `pi_${a}` }, staff)).status, 400, '理由が無い');
+  await x.ok('staff.finding', { account: ACC1, kind: 'disputed', ref: `pi_${a}`, reason: 'Stripeの画面で回答した' }, staff);
+  assert.deepEqual(await kinds({ payments: good, disputes: [{ ref: `pi_${a}`, status: 'needs_response' }] }), [`no_right ${a}`], '同じ中身なら、もう出さない');
+  assert.deepEqual(await kinds({ payments: good, disputes: [{ ref: `pi_${a}`, status: 'lost' }] }), [`disputed pi_${a}`, `no_right ${a}`], '状態が変わったら、もう一度出す');
+  const l = (await logs(x)).at(-1)!;
+  assert.deepEqual([l.action, l.reason, l.by_id, l.before.finding.resolved, l.after.finding.resolved], ['finding', 'Stripeの画面で回答した', STAFF, false, true]);
+  await x.db.query('update payment_accounts set stopped_at = now() where id = $1', [ACC1]);
+  await x.db.query("update cert_entitlements set revoked_at = now() where revoked_at is null");
+  await assert.rejects(x.db.query('update payment_accounts set ended_at = now() where id = $1', [ACC1]), /確認の終わっていない食い違い/);
+  await x.db.close();
+});
+
+test('照合：決済会社に届かない日は「失敗」と残し、前の指摘を消さない。期間より前の未解決も見続ける。登録を消した人を間違いと数えない', async () => {
+  const x = await setup();
+  const a = await x.buy();
+  x.clock.t += HOUR2;
+  x.book.of[ACC1] = { payments: [paid(a, { amount: 1 })], disputes: [] };
+  assert.equal((await check(x)).length, 1);
+  x.book.down = true;
+  assert.equal((await check(x)).length, 1);
+  const { runs } = await x.ok('staff.findings', {}, staff) as unknown as { runs: { account: string; ok: boolean; at: number; okAt: number }[] };
+  assert.deepEqual([runs[0].ok, runs[0].okAt], [false, T0 + HOUR2 + 60_000]);
+  x.book.down = false;
+  x.clock.t += 60 * DAY;
+  const asked: string[][] = [];
+  const deps: Deps = { ...x.deps, ledger: async (acc, q) => { asked.push(q.refs); return acc.id === ACC1 ? { payments: q.refs.includes(`pi_${a}`) ? [paid(a, { amount: 1 })] : [], disputes: [] } : { payments: [], disputes: [] }; } };
+  await reconcileAll(deps, null);
+  assert.deepEqual(asked[0], [`pi_${a}`]);
+  assert.equal(((await x.ok('staff.findings', {}, staff)).findings as unknown[]).length, 1);
+  assert.deepEqual((await x.db.query('select by_id from cert_reconcile_runs order by id desc limit 1')).rows, [{ by_id: null }]);
+  await x.db.query('delete from auth.users where id = $1', [ME]);
+  x.book.of[ACC1] = { payments: [paid(a)], disputes: [] };
+  assert.deepEqual(await check(x), []);
+  for (const who of [me, { ...staff, mfa: false }]) for (const action of ['staff.reconcile', 'staff.findings', 'staff.finding']) assert.equal((await x.call(action, {}, who)).status, 403);
+  await assert.rejects(x.db.query('delete from cert_reconcile_runs'), /書き換えも削除もできません/);
+  await x.db.close();
+});
+
+test('照合：Stripeの記録の読み方。続きのページまで読み、失敗した支払い・本番と試験の混ざり・別の口座の鍵を除く。読むだけで、何も送らない', async () => {
+  const id = uuid(9, 1);
+  const charge = (n: number, over: object = {}) => ({ id: `ch_${n}`, payment_intent: `pi_${n}`, amount: 5500, amount_refunded: 0, currency: 'jpy', status: 'succeeded', captured: true, created: 1000 + n, livemode: false, metadata: { order_id: id }, billing_details: { email: 'x@example.test' }, ...over });
+  const urls: URL[] = [];
+  const fake = (over: Record<string, unknown> = {}) => async (u: string, init: RequestInit) => {
+    assert.equal(init.method, 'GET');
+    const url = new URL(u); urls.push(url);
+    if (url.pathname.endsWith('/account')) return Response.json({ id: 'acct_1', ...over });
+    if (url.pathname.endsWith('/disputes')) return Response.json({ data: [{ id: 'dp_1', payment_intent: 'pi_9', status: 'needs_response' }], has_more: false });
+    const pi = url.searchParams.get('payment_intent');
+    if (pi) return Response.json({ data: [charge(Number(pi.slice(3)))], has_more: false });
+    return url.searchParams.get('starting_after') === 'ch_2' ? Response.json({ data: [charge(3, { status: 'failed' }), charge(4, { livemode: true }), charge(5, { metadata: {} })], has_more: false }) : Response.json({ data: [charge(1), charge(2, { amount_refunded: 5500 })], has_more: true });
+  };
+  const q = { from: 5_000_000, to: 9_000_000, refs: ['pi_8', 'pi_1'] };
+  const l = await stripeLedger('sk_test_abc', false, 'acct_1', q, fake());
+  assert.deepEqual(l.payments.map((p) => [p.ref, p.orderId, p.refunded]), [['pi_1', id, 0], ['pi_2', id, 5500], ['pi_5', null, 0], ['pi_8', id, 0], ['pi_9', id, 0]]);
+  assert.ok(!JSON.stringify(l).includes('example.test'), 'メールは持ち帰らない');
+  assert.deepEqual([urls[1].searchParams.get('created[gte]'), urls[1].searchParams.get('created[lt]')], ['5000', '9000']);
+  await assert.rejects(stripeLedger('sk_test_abc', false, 'acct_2', q, fake()), /組が違います/);
+  await assert.rejects(stripeLedger('sk_live_abc', false, 'acct_1', q, fake()));
+  await assert.rejects(stripeLedger('sk_test_abc', false, 'acct_1', q, async () => new Response('', { status: 500 })));
+  // 毎日の予定は、合い言葉を付けて呼ぶ。合い言葉そのものは、SQLにも記録にも書かない。
+  assert.match(readFileSync('docs/drafts/certification-daily.sql', 'utf8'), /decrypted_secret from vault\.decrypted_secrets where name = 'cert_daily_key'/);
 });

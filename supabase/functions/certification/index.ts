@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { handleRequest, type Caller } from '../_shared/certificationApi.ts';
-import { keyed, runtime, setup, tester } from '../_shared/certificationRuntime.ts';
+import { reconcileAll } from '../_shared/reconcile.ts';
+import { dailyKey, keyed, runtime, setup, tester } from '../_shared/certificationRuntime.ts';
 
 /* 検定の受付（試作。試験用の環境にだけ置く）。中身は _shared/certificationApi.ts。 */
 
@@ -46,6 +47,9 @@ Deno.serve(async (req) => {
       return json(r.status === 200 ? { ...(r.body as object), open: env !== null && (r.body as { open: boolean }).open } : r.body, r.status);
     }
     if (!env) return json({ error: '準備中です。' }, 503);
+    // 毎日の照合。DBの予定表（pg_cron）だけが、合い言葉を付けて呼ぶ。返すのは件数だけ。
+    const daily = req.headers.get('X-Cert-Daily');
+    if (daily !== null) return await dailyKey(daily) ? json({ runs: await reconcileAll(runtime(env), null) }) : json({ error: 'この操作はできません。' }, 403);
     const who = await caller(req);
     const action = String((body as { action?: unknown } | null)?.action ?? '');
     // 未登録の受験は、本番で動かしているときだけ。アドレスは残さず、照合用の値だけを使う。

@@ -1,11 +1,12 @@
 import { contentHash } from '../../supabase/functions/_shared/certificationReviews';
 import type { Scope } from '../../supabase/functions/_shared/certificationApi';
 import type { BankQuestion, Holder, StaffLog } from '../../supabase/functions/_shared/certificationSql';
-import type { DemoOrders } from './demoOrders';
+import type { ReconcileStore, Run } from '../../supabase/functions/_shared/reconcile';
+import { DEMO_ACCOUNT, type DemoOrders } from './demoOrders';
 import type { DemoStore } from './demoServer';
 
 /* 見本：氏名・再発行・会員の確認・問題の承認。記録は、画面を閉じると消える。 */
-export type DemoDesk = Scope['desk'] & { questions: BankQuestion[]; asked: Map<string, { memberNo: string; askedAt: number }> };
+export type DemoDesk = Scope['desk'] & { reconcile: ReconcileStore; questions: BankQuestion[]; asked: Map<string, { memberNo: string; askedAt: number }> };
 
 const content = (q: BankQuestion) => ({ ...q, reasons: (q.details.reasons as string[] | undefined) ?? [], evidence: (q as { evidence?: string[] }).evidence ?? [] });
 
@@ -24,8 +25,16 @@ export function demoDesk(certs: DemoStore, orders: DemoOrders): DemoDesk {
       id: a.id, startedAt: a.startedAt, submittedAt: a.submittedAt, voided: a.voided !== null, passed: a.result?.passed ?? false, heldAt: a.heldAt ?? null, canceledAt: a.canceledAt ?? null, credential: (await certs.credentialByAttempt(a.id))?.number ?? null,
     })));
   };
+  let last: Run | null = null;
   return {
     questions, asked,
+    reconcile: {
+      accounts: async () => [DEMO_ACCOUNT], watch: async () => [],
+      orders: async () => [...orders.all.values()].map((o) => ({ ...o, accountId: o.account.id, duplicateRef: o.duplicateRef ?? null, refundAskedAt: o.refundAskedAt ?? null, hasRight: true })),
+      save: async (r) => { last = r; },
+    },
+    findings: async () => ({ runs: [{ account: DEMO_ACCOUNT.id, label: DEMO_ACCOUNT.label, stopped: false, ended: false, at: last?.at ?? null, ok: last?.ok ?? null, payments: last?.payments ?? 0, others: 0, auto: false, okAt: last?.at ?? null }], findings: [] }),
+    settleFinding: async () => null,
     name: async (c) => names.get(c) ?? null,
     setName: async (c, n) => { names.set(c, n); },
     holder: async (n) => holders.get(n) ?? null,
