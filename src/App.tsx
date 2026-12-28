@@ -32,6 +32,7 @@ const ProDrillPage = lazy(() => import('./ProDrillPage').then((m) => ({ default:
 const DiagnosisV2Page = lazy(() => import('./DiagnosisV2Page'));
 const SacredSitesPage = lazy(() => import('./components/SacredSitesPage').then((m) => ({ default: m.SacredSitesPage })));
 const SacredArticlePage = lazy(() => import('./components/SacredArticlePage').then((m) => ({ default: m.SacredArticlePage })));
+const YogaKentei4Page = lazy(() => import('./components/YogaKentei4Page').then((m) => ({ default: m.YogaKentei4Page })));
 const LearnHubPage = lazy(() => import('./components/LearnHubPage').then((m) => ({ default: m.LearnHubPage })));
 const BreathworkDictionaryPage = lazy(() => import('./components/BreathworkDictionaryPage').then((m) => ({ default: m.BreathworkDictionaryPage })));
 const DictionaryGate = lazy(() => import('./components/DictionaryGate').then((m) => ({ default: m.DictionaryGate })));
@@ -109,7 +110,7 @@ const FEDERATION_CONTACT_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSc
 const FEDERATION_ABOUT_URL = 'https://yogaorg.jp/about.html';
 const FEDERATION_NEWS_URL = 'https://yogaorg.jp/mag.html';
 
-type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'listing-moderation' | 'listing-edit' | 'withdraw' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'sacred-nishinoomote' | 'sacred-skytree' | 'sacred-kudaka' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga' | 'today-practice' | 'practice-pick-asana' | 'practice-pick-breath' | 'single-asana' | 'mudra' | 'bandha' | 'toe-yoga';
+type PageKey = 'home' | 'diagnosis' | 'results' | 'search' | 'my-page' | 'teacher-diagnosis' | 'listing-select' | 'listing-moderation' | 'listing-edit' | 'withdraw' | 'teacher-register' | 'school-register' | 'event-register' | 'club-register' | 'pro-yoga' | 'pro-drill' | 'sacred-sites' | 'sacred-nishinoomote' | 'sacred-skytree' | 'sacred-kudaka' | 'terms' | 'privacy' | 'diagnosis-v2' | 'ai-teacher' | 'site-map' | 'box-breathing' | 'breathing-meditation' | 'breathwork-practice' | 'meditation' | 'learn' | 'surya-namaskar' | 'bm5-admin' | 'breathwork-dictionary' | 'dict-gate' | 'admin' | 'sports-yoga' | 'today-practice' | 'practice-pick-asana' | 'practice-pick-breath' | 'single-asana' | 'mudra' | 'bandha' | 'toe-yoga' | 'kentei-4';
 
 // 日本の聖地3か所。原稿のid ↔ 画面。URLは /sacred/<id>（pageMeta と ENTRY_PAGE_MAP が対応）。
 const SACRED_PLACE_PAGE: Record<string, PageKey> = {
@@ -1352,6 +1353,8 @@ const ENTRY_PAGE_MAP: Record<string, PageKey> = {
   asana: 'practice-pick-asana',
   breath: 'practice-pick-breath',
   meditation: 'meditation',
+  // 2026-12-28: ヨガ検定4級の案内。連盟サイトと検索から来た人の受け皿。
+  'kentei-4': 'kentei-4',
 };
 
 // 画面ごとのURL。ENTRY_PAGE_MAP の先に書いてあるキーを、その画面の代表のURLにする
@@ -2578,11 +2581,25 @@ export default function App() {
         {page === 'pro-yoga' && <ProYogaPage onStartDiagnosis={startDiagnosisRetake} onBackHome={() => moveTo('home')} onOpenDrill={() => moveTo('pro-drill')} />}
         {page === 'pro-drill' && <ProDrillPage onBackHome={() => moveTo('home')} />}
         {page === 'diagnosis-v2' && <DiagnosisV2Page onMoveToSearch={() => moveTo('search')} onSaved={() => moveTo('my-page')} onOpenBreathing={() => guardDictionary('https://yogaorg.jp/breathing/', '呼吸図鑑')} onOpenProYoga={() => moveTo('pro-yoga')} />}
+        {page === 'kentei-4' && (
+          <YogaKentei4Page
+            signedIn={!!auth.user}
+            onBackHome={() => moveTo('home')}
+            onSignUp={() => { setDictReturnTarget('kentei-4'); setAuthOpenSignal((v) => v + 1); }}
+            onOpenYogaZukan={() => guardDictionary('https://yogaorg.jp/yoga_zukan/', 'ヨガ図鑑')}
+            onOpenBreathingZukan={() => guardDictionary('https://yogaorg.jp/breathing/', '呼吸図鑑')}
+            onOpenAITeacher={moveToAITeacherChat}
+            onOpenAsana={() => moveTo('practice-pick-asana')}
+            onOpenBreath={() => moveTo('practice-pick-breath')}
+            onOpenMeditation={() => moveTo('meditation')}
+          />
+        )}
         {page === 'learn' && (
           <LearnHubPage
             onBackHome={() => moveTo('home')}
             onOpenProYoga={() => moveTo('pro-yoga')}
             onOpenDrill={() => moveTo('pro-drill')}
+            onOpenKentei4={() => moveTo('kentei-4')}
             onOpenBoxBreathing={() => moveTo('box-breathing')}
             onOpenBreathingMeditation={() => moveTo('breathing-meditation')}
             onOpenAITeacher={moveToAITeacherChat}

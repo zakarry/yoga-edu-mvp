@@ -67,6 +67,7 @@ export function SiteMapPage({ onNavigate, onOpenSearchWithType, onOpenKarte, onO
     {
       title: '学ぶ',
       items: [
+        { label: 'ヨガ検定4級（無料）', page: 'kentei-4' },
         { label: 'ヨガ検定3級', href: 'https://yogaorg.jp/exam/index.html' },
         { label: 'ヨガ検定2級', comingSoon: true },
         { label: '呼吸マネージャー検定', href: 'https://breathing-manager-ce-rktk.bolt.host' },

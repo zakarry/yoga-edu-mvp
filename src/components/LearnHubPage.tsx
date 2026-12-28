@@ -4,6 +4,7 @@ interface LearnHubPageProps {
   onBackHome: () => void;
   onOpenProYoga: () => void;
   onOpenDrill: () => void;
+  onOpenKentei4: () => void;
   onOpenBoxBreathing: () => void;
   onOpenBreathingMeditation: () => void;
   onOpenAITeacher: () => void;
@@ -25,6 +26,7 @@ const PRACTICE_KNOWLEDGE_LINKS: { id: string; label: string; knowledgeQuery: str
 export function LearnHubPage({
   onBackHome,
   onOpenDrill,
+  onOpenKentei4,
   onOpenBoxBreathing,
   onOpenBreathingMeditation,
   onOpenAITeacher,
@@ -86,6 +88,7 @@ export function LearnHubPage({
         <div className="top-learning-grid">
           <div className="top-learning-group">
             <h4>一般向け</h4>
+            <button className="top-learning-item" onClick={onOpenKentei4}>ヨガ検定4級（無料）</button>
             <a className="top-learning-item" href="https://yogaorg.jp/exam/index.html" target="_blank" rel="noopener noreferrer">ヨガ検定3級</a>
             <a className="top-learning-item" href="https://mem.yogaorg.jp/ent/e/Sw8T5uAYnpjxcEdm/" target="_blank" rel="noopener noreferrer">ヨガ検定3級 申込</a>
             <a className="top-learning-item" href="https://yogaorg.jp/breathing/" target="_blank" rel="noopener noreferrer">呼吸マネージャー検定 教科書</a>

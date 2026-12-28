@@ -225,6 +225,13 @@ export const PAGE_META: Record<string, PageMeta> = {
     description: '数息観、Yoga Nidra、慈悲の瞑想などを一覧から選んで、1分から音声の案内付きで実践できます。',
     indexable: true,
   },
+  'kentei-4': {
+    entry: 'kentei-4',
+    title: `ヨガ検定4級（無料）の案内と腕試し｜${SITE}`,
+    description:
+      '全日本ヨガ連盟のヨガ検定4級について、登録なしで受けられる受験画面と、合格証の条件を案内しています。考え方・アーサナ・呼吸・瞑想の腕試し8問は、登録なしで今すぐ無料で始められます。',
+    indexable: true,
+  },
   search: {
     entry: 'search',
     title: `ヨガを探す｜先生・スクール・イベント｜${SITE}`,
