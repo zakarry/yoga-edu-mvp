@@ -25,7 +25,7 @@ const base = (productId: string, general: number, member?: number): Price[] => [
 export const DEMO_PRICES: Price[] = [
   ...base('kentei', 5500, 3300), ...base('kentei-retake', 1100), ...base('manager', 33000, 27500), ...base('manager-retake', 3300), ...base('manager-practical', 5500),
 ];
-export const DEMO_SETTINGS: Settings = { memberMinPaidMonths: 3, memberOnce: true, pendingMinutes: 60, memberFee: 1100 };
+export const DEMO_SETTINGS: Settings = { memberMinPaidMonths: 3, memberOnce: false, pendingMinutes: 60, memberFee: 1100 };
 /** 割引に必要な会費の月数は、資格ごとに決める。3か月は、2026-12-29 の仮設定。正式な決定ではない。 */
 export const DEMO_RULES: Record<string, Settings> = { kentei: DEMO_SETTINGS, manager: { ...DEMO_SETTINGS, memberMinPaidMonths: 3 } };
 const FED = '一般社団法人全日本ヨガ連盟';
@@ -78,6 +78,7 @@ export function demoOrders(certs: DemoStore, settings?: Settings): DemoOrders {
     addEntitlement: async (e) => { if (byOrder(e.orderId!)) return false; certs.rights.set(e.id, { ...e }); return true; },
     entitlementByOrder: async (id) => structuredClone(byOrder(id) ?? null),
     revokeEntitlement: async (id, at) => { certs.rights.get(id)!.revokedAt = at; },
+    restoreEntitlement: async (id, until) => { const r = certs.rights.get(id)!; r.revokedAt = null; r.expiresAt = Math.max(r.expiresAt, until); },
     discountUsed: async (track, key) => uses.has(`${track} ${key}`),
     useDiscount: async (track, key, orderId) => { const k = `${track} ${key}`; if (uses.has(k) && uses.get(k) !== orderId) return false; uses.set(k, orderId); return true; },
     releaseDiscount: async (orderId) => { for (const [k, v] of uses) if (v === orderId) uses.delete(k); },

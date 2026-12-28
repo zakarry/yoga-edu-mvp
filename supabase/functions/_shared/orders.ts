@@ -1,5 +1,5 @@
 import { hasPassed, refuseChecking, usableEntitlement, type Entitlement, type Env as CertEnv, type Track } from './certification.ts';
-import { expiryOf, type Contract, type LegalDoc } from './saleLegal.ts';
+import { expiryOf, extended, type Contract, type LegalDoc } from './saleLegal.ts';
 
 /*
   2026-12-26: 申込・価格・決済の共通のしくみ（試作）。まだどこからも呼んでいない（配備していない）。
@@ -81,6 +81,8 @@ export interface Order {
   duplicateRef?: string | null; duplicateAmount?: number | null;
   /** 返金を決済会社に頼んだ時刻。 */
   refundAskedAt?: number | null;
+  /** 返金をやり直した回数と、最後に失敗した時刻・決済の番号。 */
+  refundTries?: number; refundFailedAt?: number | null; refundFailedRef?: string | null;
   termsVersion?: string | null;
   /** 申し込んだときの割引の条件（会費の月数）。あとで条件ごとに比べる。 */
   memberRule?: number | null;
@@ -121,6 +123,8 @@ export interface OrderStore {
   addEntitlement(e: Entitlement): Promise<boolean>;
   entitlementByOrder(orderId: string): Promise<Entitlement | null>;
   revokeEntitlement(id: string, at: number): Promise<void>;
+  /** 止めた受験権を、期限を決めて戻す。 */
+  restoreEntitlement(id: string, until: number): Promise<void>;
   /** その資格の割引を、この会員番号でもう使ったか。 */
   discountUsed(track: Track, key: string): Promise<boolean>;
   /** 割引を使った記録を残す。別の注文がすでに使っていたら false。 */
@@ -135,7 +139,7 @@ export interface PaymentProvider {
 export interface OrderEnv extends CertEnv { orders: OrderStore; pay: PaymentProvider }
 
 export class OrderError extends Error {
-  constructor(readonly code: 'no_product' | 'no_price' | 'already_passed' | 'has_attempts' | 'retake_not_needed' | 'needs_prerequisite' | 'not_found' | 'not_refundable' | 'already_started' | 'no_account' | 'account_ended', message: string) { super(message); }
+  constructor(readonly code: 'no_product' | 'no_price' | 'already_passed' | 'has_attempts' | 'retake_not_needed' | 'needs_prerequisite' | 'not_found' | 'not_refundable' | 'already_started' | 'past_deadline' | 'no_account' | 'account_ended', message: string) { super(message); }
 }
 const fail = (code: OrderError['code'], message: string): never => { throw new OrderError(code, message); };
 
@@ -217,8 +221,18 @@ async function apply(env: OrderEnv, order: Order, event: PaymentEvent): Promise<
     return 'updated';
   }
   // 返金は、受け付けられたあとで失敗することがある。お金は戻っていないので、別の方法で返すために人へ知らせる。
-  if (event.type === 'refund_failed') { await save({ attention: 'refund_failed' }); return 'attention'; }
+  if (event.type === 'refund_failed') {
+    // やり直した返金が済んだあとに、前の失敗の知らせが遅れて届いた。
+    if (order.refundedAt && event.at < order.refundedAt) return 'ignored';
+    const failed = { attention: 'refund_failed' as const, refundFailedAt: event.at, refundFailedRef: event.ref };
+    // もとの支払いの返金なら、「返金済み」を取り消して「支払い済み」に戻す。受験権は止めたままにし、どうするかを人が決める。
+    const main = order.providerRef === null || order.providerRef === event.ref;
+    await save(main && order.status === 'refunded' ? { ...failed, status: 'paid', refundedAmount: Math.max(0, order.refundedAmount - event.amount), refundedAt: null, refundAskedAt: null } : { ...failed, ...(order.status === 'paid' ? { refundAskedAt: null } : {}) });
+    return 'attention';
+  }
   if (event.type === 'refunded') {
+    // 知らせの順番が入れ替わり、失敗のあとに、その前の「返金した」が届いた。
+    if (order.refundFailedAt && order.refundFailedRef === event.ref && event.at <= order.refundFailedAt) return 'ignored';
     // 二重に払われた分だけを返したとき。もとの支払いと受験権はそのまま残す。
     if (order.providerRef !== null && order.providerRef !== event.ref) { await save({ attention: null, ...(order.status === 'paid' ? { refundAskedAt: null } : {}) }); return 'updated'; }
     const refundedAmount = Math.max(order.refundedAmount, event.amount);
@@ -254,7 +268,8 @@ async function apply(env: OrderEnv, order: Order, event: PaymentEvent): Promise<
     return 'attention';
   }
   await env.orders.addEntitlement({ id: env.newId(), candidateId: order.candidateId, track: order.track, maxAttempts: sold.attempts, expiresAt: expiryOf(event.at, sold.windowDays, sold.expiryRule), revokedAt: null, orderId: order.id });
-  if (order.audience === 'member') {
+  // 1人1回に限る設定のときだけ、使った記録を残す。限らないときは、申込みのたびに会員資格を見る。
+  if (order.audience === 'member' && (await env.orders.settings(order.track)).memberOnce !== false) {
     const { key } = await env.orders.membership(order.candidateId);
     // 同じ会員番号で、ほかの注文がもう割引を使っていた。受験は止めず、人に知らせる。
     if (key && !(await env.orders.useDiscount(order.track, key, order.id))) { await save({ ...paid, attention: 'discount_reused' }); return 'attention'; }
@@ -274,10 +289,36 @@ export async function requestRefund(env: OrderEnv, orderId: string, force = fals
   const right = await env.orders.entitlementByOrder(orderId);
   const used = right !== null && (await env.store.attempts(order.candidateId, order.track)).some((a) => a.entitlementId === right.id && a.voided === null);
   if (used && !force) fail('not_refundable', '受験を始めたあとの注文です。返金してよいか、確かめてください。');
+  if (right && right.revokedAt === null && env.now() >= right.expiresAt && !force) fail('not_refundable', '受験期限が過ぎた注文です。返金してよいか、確かめてください。');
   // 返金の手続きの間に始められないよう、受験権を先に止める。
   if (right && right.revokedAt === null) await env.orders.revokeEntitlement(right.id, env.now());
-  await env.pay.refund(order);
-  await env.orders.saveOrder({ ...order, refundAskedAt: env.now() });
+  // 失敗したあとのやり直しは、決済会社へ別の依頼として送る。同じ依頼のままだと、前の失敗がそのまま返ってくる。
+  const next = again(order);
+  await env.pay.refund(next);
+  await env.orders.saveOrder({ ...next, refundAskedAt: env.now() });
+}
+const again = (o: Order): Order => (o.attention === 'refund_failed' ? { ...o, attention: null, refundTries: (o.refundTries ?? 0) + 1 } : o);
+
+/** 失敗した返金を、もう一度頼む。二重に払われた分の返金だったときは、その分だけを頼む。 */
+export async function retryRefund(env: OrderEnv, orderId: string): Promise<void> {
+  const order = (await env.orders.order(orderId)) ?? fail('not_found', '注文が見つかりません。');
+  if (order.attention !== 'refund_failed') return fail('not_refundable', '返金が失敗した注文ではありません。');
+  if (!order.duplicateRef || order.refundFailedRef !== order.duplicateRef) return requestRefund(env, orderId, true);
+  refundable(order);
+  const next = again(order);
+  await env.pay.refund({ ...next, providerRef: order.duplicateRef, amount: order.duplicateAmount ?? order.amount });
+  await env.orders.saveOrder({ ...next, refundAskedAt: env.now() });
+}
+
+/** 返金が失敗した人を、受験できる状態に戻す。止まっていた間の分を延ばし、少なくとも14日を確保する。 */
+export async function restoreRight(env: OrderEnv, orderId: string): Promise<{ until: number }> {
+  const order = (await env.orders.order(orderId)) ?? fail('not_found', '注文が見つかりません。');
+  const right = (await env.orders.entitlementByOrder(orderId)) ?? fail('not_found', '受験権がありません。');
+  if (order.status !== 'paid' || order.refundAskedAt || right.revokedAt === null) return fail('not_refundable', '受験を止めてあり、返金の手続き中でない注文だけ、戻せます。');
+  const until = extended(right.expiresAt, right.revokedAt, env.now());
+  await env.orders.restoreEntitlement(right.id, until);
+  await env.orders.saveOrder({ ...order, canceledAt: null, attention: order.attention === 'refund_failed' && order.refundFailedRef !== order.duplicateRef ? null : order.attention });
+  return { until };
 }
 
 /** 二重に払われた分だけを返す。もとの支払いと受験権は、そのまま残す。 */
@@ -298,11 +339,14 @@ export async function refundDuplicate(env: OrderEnv, orderId: string): Promise<v
 export async function cancelOrder(env: OrderEnv, candidateId: string, orderId: string): Promise<{ amount: number }> {
   const order = await env.orders.order(orderId);
   if (!order || order.candidateId !== candidateId) return fail('not_found', '注文が見つかりません。');
+  // 返金が失敗した注文は、人が対応している。本人がもう一度押しても、二重には頼まない。
+  if (order.attention === 'refund_failed') return fail('not_refundable', '返金の手続きを、連盟が確認しています。連盟へ連絡してください。');
   if (order.refundAskedAt) return { amount: order.amount };
   if (order.status !== 'paid') return fail('not_refundable', '支払いの済んだ注文だけ、取り消せます。');
   refundable(order);
   const right = await env.orders.entitlementByOrder(orderId);
   if (right && (await env.store.attempts(candidateId, order.track)).some((a) => a.entitlementId === right.id && a.voided === null)) return fail('already_started', '試験を始めたあとは、取り消せません。困ったことがあるときは、連盟へ連絡してください。');
+  if (right && right.revokedAt === null && env.now() >= right.expiresAt) return fail('past_deadline', '受験期限が過ぎたため、画面からは取り消せません。障害などで受けられなかったときは、連盟へ連絡してください。');
   if (right && right.revokedAt === null) await env.orders.revokeEntitlement(right.id, env.now());
   await env.pay.refund(order);
   await env.orders.saveOrder({ ...order, refundAskedAt: env.now(), canceledAt: env.now() });

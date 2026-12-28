@@ -11,7 +11,7 @@ export const WHY: Record<string, string> = {
 };
 const STATUS: Record<string, string> = { pending: '支払い待ち', paid: '支払い済み', failed: '支払い失敗', expired: '期限切れ', refunded: '返金済み' };
 const ACTION: Record<string, string> = {
-  refund: '返金を頼んだ', 'refund.force': '受験のあとの返金を頼んだ', refundDuplicate: '二重の分の返金を頼んだ', settle: '確認を終えた', extend: '期限を延ばした', void: '受験を無効にした',
+  refund: '返金を頼んだ', refundAgain: 'もう一度、返金を頼んだ', restoreRight: '受験できる状態に戻した', 'refund.force': '受験のあとの返金を頼んだ', refundDuplicate: '二重の分の返金を頼んだ', settle: '確認を終えた', extend: '期限を延ばした', void: '受験を無効にした',
   hold: '結果を保留にした', release: '保留をやめた', cancelPass: '合格を取り消した', restorePass: '取消しを戻した', finding: '照合の確認を終えた',
 };
 const DIFF: Record<string, [string, string]> = {
@@ -63,15 +63,18 @@ function Act({ label, sure, disabled, onDo }: { label: string; sure?: string; di
 }
 
 function OrderDetail({ order: o, ask, run, busy, onDone }: { order: Found; ask: <T>(a: string, b?: Record<string, unknown>) => Promise<T>; run: (w: () => Promise<unknown>) => Promise<void>; busy: boolean; onDone: () => Promise<void> }) {
-  const [info, setInfo] = useState<{ attempts: Try[]; logs: Log[] } | null>(null);
+  const [info, setInfo] = useState<{ attempts: Try[]; logs: Log[]; right: { until: number; stoppedAt: number | null } | null } | null>(null);
   const [reason, setReason] = useState('');
   const [days, setDays] = useState('14');
   const [force, setForce] = useState(false);
+  const [blameless, setBlameless] = useState(true);
   const load = useCallback(async () => setInfo(await ask('staff.attempts', { order: o.id })), [ask, o.id]);
   useEffect(() => { void run(load); }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
   const act = (action: string, body: Record<string, unknown>) => void run(async () => { await ask(action, { reason, ...body }); setReason(''); await onDone(); await load(); });
   const no = busy || !reason.trim();
   const started = !!info?.attempts.some((t) => !t.voided);
+  const late = !!info?.right && !info.right.stoppedAt && Date.now() >= info.right.until;
+  const failed = o.attention === 'refund_failed';
   return (
     <section className="ct-card">
       <h2>注文の内容</h2>
@@ -81,17 +84,26 @@ function OrderDetail({ order: o, ask, run, busy, onDone }: { order: Found; ask: 
         <div><dt>金額</dt><dd>{yen(o.amount)}</dd></div>
         <div><dt>販売者</dt><dd>{o.seller ?? '未設定'}</dd></div>
         <div><dt>決済口座</dt><dd>{o.account.label}（{o.account.holder}、{o.account.ref}）<br />{accountState(o.account)}</dd></div>
+        {info?.right && <div><dt>受験期限</dt><dd>{at(info.right.until - 60_000)}{info.right.stoppedAt && <><br />受験は {at(info.right.stoppedAt)} に止めています</>}</dd></div>}
         <div><dt>決済の番号</dt><dd>{o.paymentRef ?? 'なし'}</dd></div>
         <div><dt>日時</dt><dd>申込 {at(o.createdAt)}{o.paidAt && <><br />入金 {at(o.paidAt)}</>}{o.refundedAt && <><br />返金 {at(o.refundedAt)}</>}</dd></div>
       </dl>
       <label className="ct-improve">操作の理由（記録に残ります。氏名やメールは書かないでください）<textarea rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
-      {o.status === 'paid' && !o.refundAskedAt && (
+      {failed && (
+        <>
+          <h3>返金が失敗しました</h3>
+          <p>お金は戻っていません。決済会社の画面で理由を確かめ、次のどれかを選んでください。別の方法で返したときは、一覧の「確認を終える」に、返した日と方法を書いてください。</p>
+          {!o.account.ended && <Act label="もう一度、返金する" sure="決済会社へ、もう一度返金を頼みます。" disabled={no} onDo={() => act('staff.refundAgain', { order: o.id })} />}
+        </>
+      )}
+      {o.status === 'paid' && !o.refundAskedAt && info?.right?.stoppedAt && <Act label="受験できる状態に戻す" sure="受験を戻します。止まっていた分の期限を延ばし、少なくとも14日を確保します。返金はしません。" disabled={no} onDo={() => act('staff.restoreRight', { order: o.id })} />}
+      {o.status === 'paid' && !o.refundAskedAt && !failed && (
         <>
           <h3>返金</h3>
           {o.account.ended ? <p className="ct-error">この口座は解約ずみのため、決済会社からは返金できません。</p> : (
             <>
-              {started && <label className="ct-agree"><input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} />受験を始めたあとですが、返金します</label>}
-              <Act label={`${yen(o.amount)}を返金する`} sure={`${yen(o.amount)}を全額返金します。受験できなくなり、元には戻せません。`} disabled={no || (started && !force)} onDo={() => act('staff.refund', { order: o.id, force })} />
+              {(started || late) && <label className="ct-agree"><input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} />{started ? '受験を始めたあとですが、返金します' : '受験期限が過ぎたあとですが、返金します'}</label>}
+              <Act label={`${yen(o.amount)}を返金する`} sure={`${yen(o.amount)}を全額返金します。受験できなくなり、元には戻せません。`} disabled={no || ((started || late) && !force)} onDo={() => act('staff.refund', { order: o.id, force })} />
             </>
           )}
           <h3>受験期限を延ばす</h3>
@@ -104,10 +116,12 @@ function OrderDetail({ order: o, ask, run, busy, onDone }: { order: Found; ask: 
         <div key={t.id} className="ct-task">
           <b>{t.canceledAt ? '合格を取り消しました' : t.heldAt ? '結果を保留にしています' : t.voided ? '無効にしました' : t.passed ? '合格' : t.submittedAt ? '提出ずみ' : '途中'}</b>
           <p>{at(t.startedAt)} に開始{t.credential && <><br />合格番号 {t.credential}</>}</p>
+          {t.heldAt && !t.canceledAt && <p className="ct-note">{at(t.heldAt)} に保留。原則として、理由を本人へ知らせ、14日間の説明・異議申立ての機会を設けたうえで、連盟の認定責任者が決めます。知らせた日と決めた人は、理由の欄に残してください。</p>}
+          {t.heldAt && !t.canceledAt && !t.passed && <label className="ct-agree"><input type="checkbox" checked={blameless} onChange={(e) => setBlameless(e.target.checked)} />本人に責任がなかったので、保留していた分の期限を延ばす（解除のあと少なくとも14日）</label>}
           <div className="ct-row">
             {!t.voided && !t.passed && !t.heldAt && <Act label="無効にして、回数を戻す" sure="障害で受けられなかったときの操作です。元には戻せません。" disabled={no} onDo={() => act('staff.void', { attempt: t.id })} />}
-            {t.submittedAt && !t.voided && !t.canceledAt && <button type="button" disabled={no} onClick={() => act('staff.hold', { attempt: t.id, on: !t.heldAt })}>{t.heldAt ? '保留をやめる' : '結果を保留にする'}</button>}
-            {t.heldAt && t.passed && <Act label="合格を取り消す" sure="本人に理由を伝え、説明を聞いたあとの操作です。合格番号の照会は「取り消されています」になります。" disabled={no} onDo={() => act('staff.cancelPass', { attempt: t.id, on: true })} />}
+            {t.submittedAt && !t.voided && !t.canceledAt && <button type="button" disabled={no} onClick={() => act('staff.hold', { attempt: t.id, on: !t.heldAt, ...(t.heldAt ? { blameless } : {}) })}>{t.heldAt ? '保留をやめる' : '結果を保留にする'}</button>}
+            {t.heldAt && !t.canceledAt && t.passed && <Act label="合格を取り消す" sure="本人に理由を伝え、説明を聞いたあとの操作です。合格番号の照会は「取り消されています」になります。" disabled={no} onDo={() => act('staff.cancelPass', { attempt: t.id, on: true })} />}
             {t.canceledAt && <button type="button" disabled={no} onClick={() => act('staff.cancelPass', { attempt: t.id, on: false })}>取消しを戻す（保留に戻ります）</button>}
           </div>
         </div>
@@ -242,7 +256,7 @@ export function StaffDesk({ call, extra = [] }: { call: Call; extra?: Extra[] })
               <div key={o.id} className="ct-task">
                 <b>{WHY[o.attention] ?? o.attention}</b>
                 <p>注文 {o.id.slice(0, 8)}　{yen(o.amount)}　{at(o.createdAt)}</p>
-                {o.attention === 'refund_failed' && <p>決済会社の画面で理由を確かめ、別の方法で返してください。</p>}
+                {o.attention === 'refund_failed' && <p>お金は戻っていません。注文の内容を開き、もう一度返金するか、受験できる状態に戻してください。別の方法で返したときだけ、確認を終えます。</p>}
                 {o.attention === 'duplicate_payment' && !o.refundAskedAt && <Act label={`重なった${yen(o.duplicateAmount ?? o.amount)}を返金する`} sure="重なった分だけを返します。もとの受験はそのまま残ります。" disabled={busy} onDo={() => void run(async () => { await ask('staff.refundDuplicate', { order: o.id }); await load(); })} />}
                 {o.refundAskedAt && o.attention === 'duplicate_payment' && <p>返金を頼みました。決済会社からの知らせを待っています。</p>}
                 {o.attention !== 'duplicate_payment' && <Settle busy={busy} onDo={(reason) => void run(async () => { await ask('staff.settle', { order: o.id, reason }); await load(); })} />}

@@ -56,7 +56,8 @@ export function demoDesk(certs: DemoStore, orders: DemoOrders): DemoDesk {
     logs: async (orderId) => { const mine = await tries(orderId); return logs.filter((l) => l.order === orderId || mine.some((a) => a.id === l.attempt)).map(({ at, by, action, reason, before, after }) => ({ at, by, action, reason, before, after })); },
     snapshot: async (t) => {
       const [o, a] = [t.order ? orders.all.get(t.order) : undefined, t.attempt ? await certs.attempt(t.attempt) : null];
-      return structuredClone({ ...(o ? { order: { status: o.status, attention: o.attention, refundAskedAt: o.refundAskedAt ?? null, refundedAmount: o.refundedAmount } } : {}), ...(a ? { attempt: { passed: a.result?.passed ?? false, voided: a.voided !== null, heldAt: a.heldAt ?? null, canceledAt: a.canceledAt ?? null } } : {}) });
+      const r = o ? [...certs.rights.values()].find((x) => x.orderId === o.id) : a ? certs.rights.get(a.entitlementId) : undefined;
+      return structuredClone({ ...(r ? { right: { until: r.expiresAt, stoppedAt: r.revokedAt } } : {}), ...(o ? { order: { status: o.status, attention: o.attention, refundAskedAt: o.refundAskedAt ?? null, refundedAmount: o.refundedAmount } } : {}), ...(a ? { attempt: { passed: a.result?.passed ?? false, voided: a.voided !== null, heldAt: a.heldAt ?? null, canceledAt: a.canceledAt ?? null } } : {}) });
     },
     setStanding: async (t, heldAt, canceledAt) => {
       const a = t.attempt ? await certs.attempt(t.attempt) : null;

@@ -2,11 +2,11 @@ import {
   CRITICAL_TOPICS, CertificationError, answerSupplement, issueCredential, readSupplement, supplementLeft, publicResult, readQuestion, regradeQuestion, saveAnswer, standingOf, startAttempt, submitAttempt, usableEntitlement, verifyCredential, voidAttempt,
   type Credential, type Env,
 } from './certification.ts';
-import { OrderError, cancelOrder, handlePaymentEvent, placeOrder, quote, refundDuplicate, requestRefund, type OrderEnv, type OrderStore, type PaymentEvent, type PaymentProvider, type Account } from './orders.ts';
+import { OrderError, cancelOrder, handlePaymentEvent, placeOrder, quote, refundDuplicate, requestRefund, restoreRight, retryRefund, type OrderEnv, type OrderStore, type PaymentEvent, type PaymentProvider, type Account } from './orders.ts';
 import { FREE_START, badgeOf, claimGuest, guestAnswer, guestQuestion, guestStart, guestSubmit, readyFree, type FreeEnv, type FreeStore } from './certificationFree.ts';
 import type { Decision, DeskStore, Holder, NewQuestion, Target } from './certificationSql.ts';
 import { reconcileAll, type Ledger, type LedgerQuery, type ReconcileStore } from './reconcile.ts';
-import { LEGAL, START, contractOf, examOf, finalCheck, gaps, legalDocs, legalHash, saleTitle, type Contract, type Sale } from './saleLegal.ts';
+import { LEGAL, START, contractOf, endOfDay, examOf, expiryOf, extended, finalCheck, gaps, legalDocs, legalHash, saleTitle, type Contract, type Sale } from './saleLegal.ts';
 
 /*
   2026-12-26: 検定の受付の窓口（試作）。画面は、ここにだけ頼む。DBには触れない。
@@ -86,7 +86,7 @@ async function saleOf(env: Pick<OrderEnv, 'store' | 'orders' | 'now'>, productId
   const cheapest = (a: 'general' | 'member') => prices.filter((p) => p.audience === a && p.status === 'approved' && p.startsAt <= now && (p.endsAt === null || now < p.endsAt)).map((p) => p.amount).sort((x, y) => x - y)[0] ?? null;
   // 割引の条件が決まっていない資格では、割引の説明も出さない。
   const ruled = settings.memberMinPaidMonths <= 24;
-  return { approved: product.approved === true, sale: { product, title: saleTitle(qualification), exam: examOf(policy), parties, general: cheapest('general'), member: ruled ? cheapest('member') : null, memberMonths: ruled ? settings.memberMinPaidMonths : null, memberFee: settings.memberFee ?? null, account: account !== null && !account.stopped && account.mode === (live ? 'live' : 'test') } };
+  return { approved: product.approved === true, sale: { product, title: saleTitle(qualification), exam: examOf(policy), parties, general: cheapest('general'), member: ruled ? cheapest('member') : null, memberMonths: ruled ? settings.memberMinPaidMonths : null, memberOnce: settings.memberOnce !== false, memberFee: settings.memberFee ?? null, account: account !== null && !account.stopped && account.mode === (live ? 'live' : 'test') } };
 }
 /** 申込のときの内容。本人が、あとから見られる。 */
 const receipt = (c: Contract | null | undefined) => (c ? { seller: c.parties.seller, version: c.version, final: c.final } : null);
@@ -118,7 +118,11 @@ const MEMBER: Record<string, Handler> = {
     const track = name(b.track);
     const r = await usableEntitlement(env, who.id, track);
     const attempts = await env.store.attempts(who.id, track);
+    const last = Math.max(0, ...attempts.filter((a) => a.voided === null).map((a) => a.startedAt));
+    const next = last + ((await env.store.policy(track))?.retakeAfterHours ?? 0) * 3_600_000;
     return {
+      /** 次に受けられる時刻。もう過ぎていれば null。 */
+      again: last && r.left > 0 && env.now() < next ? next : null,
       left: r.left, until: r.right?.expiresAt ?? null, reason: r.reason,
       open: attempts.some((a) => a.submittedAt === null && env.now() < a.endsAt),
       passed: standingOf(attempts) ? null : attempts.find((a) => a.voided === null && a.result?.passed)?.id ?? null,
@@ -195,7 +199,7 @@ const MEMBER: Record<string, Handler> = {
     orders: await Promise.all((await env.orders.orders(who.id)).filter((o) => o.status === 'paid' || o.status === 'refunded').map(async (o) => {
       const right = await env.orders.entitlementByOrder(o.id);
       const started = right !== null && (await env.store.attempts(who.id, o.track)).some((a) => a.entitlementId === right.id && a.voided === null);
-      return { id: o.id, name: (await env.orders.product(o.productId))?.name, amount: o.amount, status: o.status, paidAt: o.paidAt, until: right?.expiresAt ?? null, receipt: receipt(o.contract), refunding: !!o.refundAskedAt && o.status !== 'refunded', canCancel: o.status === 'paid' && !started && !o.refundAskedAt };
+      return { id: o.id, name: (await env.orders.product(o.productId))?.name, amount: o.amount, status: o.status, paidAt: o.paidAt, until: right?.expiresAt ?? null, receipt: receipt(o.contract), refunding: !!o.refundAskedAt && o.status !== 'refunded', refundFailed: o.attention === 'refund_failed', canCancel: o.status === 'paid' && !started && !o.refundAskedAt && o.attention !== 'refund_failed' && (right === null || env.now() < right.expiresAt) };
     })),
   }),
   cancel: (env, b, who) => cancelOrder(env, who.id, id(b.order)),
@@ -228,7 +232,7 @@ async function standingTarget(env: OrderEnv, b: Record<string, unknown>) {
   const credential = c ?? (a ? await env.store.credentialByAttempt(a.id) : null);
   if (!a && !credential) throw new CertificationError('not_found', '受験の記録が見つかりません。');
   if (a && (a.submittedAt === null || a.voided)) throw new CertificationError('closed', '終わった受験だけ、保留にできます。');
-  return { target: { attempt: a?.id ?? null, credential: credential?.number ?? null }, passed: a ? !!a.result?.passed : true, held: !!(a?.heldAt ?? credential?.heldAt), canceled: !!(a?.canceledAt ?? credential?.revokedAt) };
+  return { target: { attempt: a?.id ?? null, credential: credential?.number ?? null }, passed: a ? !!a.result?.passed : true, heldAt: a?.heldAt ?? credential?.heldAt ?? null, held: !!(a?.heldAt ?? credential?.heldAt), canceled: !!(a?.canceledAt ?? credential?.revokedAt) };
 }
 
 /** 運営の操作。管理者で、追加の認証も済んだ人だけ。 */
@@ -237,7 +241,7 @@ const STAFF: Record<string, Handler> = {
   /** 注文番号か、決済会社の決済の番号で探す。空なら、新しい注文から並べる。 */
   'staff.find': async (_env, b, _who, s) => { if (b.text === '') return { orders: await s.desk.findOrder('') }; if (typeof b.text !== 'string' || !/^[A-Za-z0-9_-]{6,80}$/.test(b.text.trim())) throw new Bad(); return { orders: await s.desk.findOrder(b.text.trim()) }; },
   /** 1つの注文の、受験の記録と、これまでの運営の操作。答えや点数は出さない。 */
-  'staff.attempts': async (_env, b, _who, s) => ({ attempts: await s.desk.attempts(id(b.order)), logs: await s.desk.logs(id(b.order)) }),
+  'staff.attempts': async (_env, b, _who, s) => ({ attempts: await s.desk.attempts(id(b.order)), logs: await s.desk.logs(id(b.order)), /** 受験期限と、止めた時刻。 */ right: (await s.desk.snapshot({ order: id(b.order) })).right ?? null }),
   'staff.refundDuplicate': async (env, b, who, s) => { await logged(env, s, who, 'refundDuplicate', '二重の支払い', { order: id(b.order) }, () => refundDuplicate(env, id(b.order))); return { asked: true }; },
   /** 確かめて、返金などがいらないと決めた注文を、一覧から外す。 */
   'staff.settle': async (env, b, who, s) => {
@@ -312,13 +316,17 @@ const STAFF: Record<string, Handler> = {
     await logged(env, s, who, b.force === true ? 'refund.force' : 'refund', reason, { order: id(b.order) }, () => requestRefund(env, id(b.order), b.force === true));
     return { asked: true };
   },
+  /** 失敗した返金を、もう一度頼む。 */
+  'staff.refundAgain': async (env, b, who, s) => { await logged(env, s, who, 'refundAgain', words(b.reason), { order: id(b.order) }, () => retryRefund(env, id(b.order))); return { asked: true }; },
+  /** 返金が失敗した人を、受験できる状態に戻す。 */
+  'staff.restoreRight': (env, b, who, s) => logged(env, s, who, 'restoreRight', words(b.reason), { order: id(b.order) }, () => restoreRight(env, id(b.order))),
   /** 受験権が付くのが遅れた、長い障害があったなど。使えなかった分だけ、期限を延ばす。 */
   'staff.extend': async (env, b, who, s) => {
     const [reason, days] = [words(b.reason), int(b.days)];
     if (days < 1 || days > 90) throw new Bad();
     const right = await env.orders.entitlementByOrder(id(b.order));
     if (!right || right.revokedAt !== null) throw new OrderError('not_found', '延ばせる受験権がありません。');
-    const until = Math.max(right.expiresAt, env.now()) + days * DAY;
+    const until = endOfDay(Math.max(right.expiresAt - 1, env.now()) + days * DAY);
     await logged(env, s, who, 'extend', `${days}日：${reason}`, { order: id(b.order) }, () => s.desk.extendRight(right.id, until));
     return { until };
   },
@@ -327,7 +335,7 @@ const STAFF: Record<string, Handler> = {
     const [attempt, reason] = [id(b.attempt), words(b.reason)];
     await logged(env, s, who, 'void', reason, { attempt }, async () => {
       await voidAttempt(env, attempt, who.id, reason);
-      await s.desk.extendRight((await env.store.attempt(attempt))!.entitlementId, env.now() + 14 * DAY);
+      await s.desk.extendRight((await env.store.attempt(attempt))!.entitlementId, expiryOf(env.now(), 14, 'day_end'));
     });
     return { voided: true };
   },
@@ -336,7 +344,13 @@ const STAFF: Record<string, Handler> = {
     const [reason, on, x] = [words(b.reason), b.on === true, await standingTarget(env, b)];
     if (x.canceled) throw new CertificationError('closed', '合格を取り消したあとです。先に、取消しを戻してください。');
     if (x.held === on) return { held: on };
-    await logged(env, s, who, on ? 'hold' : 'release', reason, x.target, () => s.desk.setStanding(x.target, on ? env.now() : null, null));
+    await logged(env, s, who, on ? 'hold' : 'release', reason, x.target, async () => {
+      await s.desk.setStanding(x.target, on ? env.now() : null, null);
+      // 本人に責任がなかったときは、保留していた分の期限を延ばし、解除のあと少なくとも14日を確保する。合格した人は、もう受けないので要らない。
+      const a = !on && b.blameless === true && x.target.attempt ? await env.store.attempt(x.target.attempt) : null;
+      const right = a && !x.passed ? (await env.store.entitlements(a.candidateId, a.track)).find((e) => e.id === a.entitlementId && e.revokedAt === null) : null;
+      if (right) await s.desk.extendRight(right.id, extended(right.expiresAt, x.heldAt ?? env.now(), env.now()));
+    });
     return { held: on };
   },
   /** 合格を取り消す、取消しを戻す。いきなりは取り消せない。先に保留にして、本人の説明を受けてから決める。戻したときは、保留に戻る。 */
@@ -345,7 +359,7 @@ const STAFF: Record<string, Handler> = {
     if (x.canceled === on) return { canceled: on };
     if (on && !x.held) throw new CertificationError('closed', '先に、結果を保留にしてください。');
     if (on && !x.passed) throw new CertificationError('not_passed', '合格の記録がありません。');
-    await logged(env, s, who, on ? 'cancelPass' : 'restorePass', reason, x.target, () => s.desk.setStanding(x.target, on ? null : env.now(), on ? env.now() : null));
+    await logged(env, s, who, on ? 'cancelPass' : 'restorePass', reason, x.target, () => s.desk.setStanding(x.target, x.heldAt ?? env.now(), on ? env.now() : null));
     return { canceled: on };
   },
   'staff.regrade': async (env, b, who, s) => {
@@ -410,8 +424,8 @@ export async function handleRequest(d: Deps, who: Caller | null, body: unknown, 
       const product = name(b.product);
       const found = await d.locked(`legal-${d.newId()}`, async (s) => {
         const { sale, approved } = await saleOf({ store: s.store, orders: s.orders, now: d.now }, product, d.live);
-        const { product: p, exam, general, member, memberMonths, memberFee, title } = sale;
-        return { docs: legalDocs(sale), open: sale.account === true && !(d.live && gaps(sale, approved).length), facts: { title, certifier: sale.parties.certifier, exam, attempts: p.attempts, days: p.windowDays, general, member, memberMonths, memberFee } };
+        const { product: p, exam, general, member, memberMonths, memberOnce, memberFee, title } = sale;
+        return { docs: legalDocs(sale), open: sale.account === true && !(d.live && gaps(sale, approved).length), facts: { title, certifier: sale.parties.certifier, exam, attempts: p.attempts, days: p.windowDays, general, member, memberMonths, memberOnce, memberFee, dayEnd: p.expiryRule === 'day_end' } };
       });
       return { status: 200, body: found };
     }

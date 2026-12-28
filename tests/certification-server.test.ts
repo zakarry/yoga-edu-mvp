@@ -6,7 +6,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { handleRequest, handleWebhook, type Caller, type Deps } from '../supabase/functions/_shared/certificationApi';
 import { certificationStore, deskStore, freeStore, orderStore, reconcileStore, standInLedger, type Query, type Row } from '../supabase/functions/_shared/certificationSql';
 import { FREE_START } from '../supabase/functions/_shared/certificationFree';
-import { LEGAL, START } from '../supabase/functions/_shared/saleLegal';
+import { LEGAL, START, expiryOf } from '../supabase/functions/_shared/saleLegal';
 import { readSetup, secretName, usable } from '../supabase/functions/_shared/certificationSetup';
 import { fits, stripeLedger, stripeProvider, toPaymentEvent, verifySignature } from '../supabase/functions/_shared/stripe';
 import { reconcileAll, type Ledger } from '../supabase/functions/_shared/reconcile';
@@ -27,7 +27,7 @@ async function setup() {
   const db = new PGlite();
   await db.exec(`create schema auth; create table auth.users (id uuid primary key); create role anon; create role authenticated; create role service_role bypassrls;
     grant usage on schema public to anon, authenticated, service_role; alter default privileges in schema public grant all on tables to anon, authenticated;`);
-  for (const f of ['certification.sql', 'certification-orders.sql', 'certification-practical.sql', 'certification-sale.sql', 'certification-review.sql', 'certification-parties.sql', 'certification-apart.sql', 'certification-contract.sql', 'certification-free.sql', 'certification-accounts.sql', 'certification-desk.sql', 'certification-reconcile.sql']) await db.exec(readFileSync(`docs/drafts/${f}`, 'utf8'));
+  for (const f of ['certification.sql', 'certification-orders.sql', 'certification-practical.sql', 'certification-sale.sql', 'certification-review.sql', 'certification-parties.sql', 'certification-apart.sql', 'certification-contract.sql', 'certification-free.sql', 'certification-accounts.sql', 'certification-desk.sql', 'certification-reconcile.sql', 'certification-terms.sql']) await db.exec(readFileSync(`docs/drafts/${f}`, 'utf8'));
   await db.exec(`
     insert into auth.users values ('${ME}'), ('${OTHER}'), ('${STAFF}');
     insert into cert_qualifications (track, name, prefix, certifier, examiner, requires, study) values
@@ -91,7 +91,7 @@ test('申込から合格証まで、DBを通して一通り動く', async () => 
   assert.deepEqual([final.slice(0, 2), final[4], terms.length, start], [[['販売者', '販売'], ['認定主体', '認定']], ['お支払い総額', '5,500円（税込）'], 64, { version: START.version, text: START.text(45) }]);
   assert.equal((await x.call('start', { track: 'kentei' })).status, 400, '支払いの前');
   await x.buy();
-  assert.deepEqual(await x.ok('status', { track: 'kentei' }), { left: 3, until: T0 + 90 * DAY, reason: null, open: false, passed: null, checking: null, supplement: 0, name: null });
+  assert.deepEqual(await x.ok('status', { track: 'kentei' }), { left: 3, until: expiryOf(T0, 90, 'day_end'), reason: null, open: false, passed: null, again: null, checking: null, supplement: 0, name: null });
   const a = await x.ok('start', { track: 'kentei' });
   assert.deepEqual([a.total, a.endsAt, a.answered], [8, T0 + 45 * 60_000, []]);
   await x.answerAll(a.attempt);
@@ -246,8 +246,9 @@ test('試験を始める前は、本人が取り消せて全額が戻る。始�
   await x.db.close();
 });
 
-test('正会員の割引：連盟が会員番号を確かめ、同じ検定では1人1回。登録し直しても使えない', async () => {
+test('正会員の割引を「1人1回」に設定したとき：同じ検定では1回。登録し直しても使えない', async () => {
   const x = await setup();
+  await x.db.exec("insert into cert_member_rules (track, starts_at, min_paid_months, once_per_person) values ('kentei', '2021-01-01', 1, true)");
   await x.ok('member.ask', { memberNo: 'zy-001' });
   const { requests } = await x.ok('staff.members', {}, staff) as unknown as { requests: { candidate: string; memberNo: string }[] };
   assert.deepEqual([requests[0].candidate, requests[0].memberNo], [ME, 'ZY-001']);
@@ -307,7 +308,7 @@ test('障害の取り消しで回数が戻り、期限が近くても14日は受
   assert.deepEqual([attempts.length, attempts[0].id, Object.keys(attempts[0]).includes('items')], [1, a.attempt, false]);
   await x.ok('staff.void', { attempt: a.attempt, reason: 'サーバーの障害' }, staff);
   const s = await x.ok('status', { track: 'kentei' });
-  assert.deepEqual([s.left, s.until], [3, x.clock.t + 14 * DAY]);
+  assert.deepEqual([s.left, s.until], [3, expiryOf(x.clock.t, 14, 'day_end')]);
   assert.equal((await x.ok('orders')).orders[0].canCancel, true, '障害で無効にした受験は、開始に数えない');
   await x.db.close();
 });
@@ -582,7 +583,7 @@ test('申込の途中で販売者や規約が替わったら、見直しても�
   // 支払いまでの間に、回数や日数の設定が変わっても、申し込んだときの約束で受けられる。
   await x.db.exec("update cert_products set attempts = 1, window_days = 10 where id = 'kentei'");
   await handleWebhook(x.deps, x.event(second.order));
-  assert.deepEqual([(await x.ok('status', { track: 'kentei' })).left, (await x.ok('status', { track: 'kentei' })).until], [3, T0 + 90 * DAY]);
+  assert.deepEqual([(await x.ok('status', { track: 'kentei' })).left, (await x.ok('status', { track: 'kentei' })).until], [3, expiryOf(T0, 90, 'day_end')]);
   await x.db.close();
 });
 
@@ -608,7 +609,7 @@ test('運営の対応：期限を延ばす。返金を頼んだ時点で受験�
   const order = await x.buy();
   for (const b of [{ days: 5 }, { days: 0, reason: 'x' }, { days: 91, reason: 'x' }]) assert.equal((await x.call('staff.extend', { order, ...b }, staff)).status, 400);
   assert.equal((await x.call('staff.extend', { order, days: 5, reason: 'x' }, me)).status, 403);
-  assert.equal((await x.ok('staff.extend', { order, days: 5, reason: '受験権が付くのが遅れた' }, staff)).until, T0 + 95 * DAY);
+  assert.equal((await x.ok('staff.extend', { order, days: 5, reason: '受験権が付くのが遅れた' }, staff)).until, expiryOf(T0, 95, 'day_end'));
   assert.equal((await x.call('staff.refund', { order }, staff)).status, 400, '理由が無い');
   await x.ok('staff.refund', { order, reason: 'メールでの取消し' }, staff);
   assert.equal((await x.call('start', { track: 'kentei' })).status, 400, '返金の知らせが届く前でも、もう始められない');
@@ -1081,7 +1082,7 @@ test('不合格の受験は保留にできるが、合格の取消しはでき�
   await x.ok('staff.void', { attempt: a.attempt, reason: '障害' }, staff);
   assert.equal((await x.call('staff.hold', { attempt: a.attempt, on: true, reason: 'x' }, staff)).status, 400);
   const v = (await logs(x)).at(-1)!;
-  assert.deepEqual([v.before.attempt.voided, v.after.attempt.voided, v.after.right.until], [false, true, T0 + 90 * DAY]);
+  assert.deepEqual([v.before.attempt.voided, v.after.attempt.voided, v.after.right.until], [false, true, expiryOf(T0, 90, 'day_end')]);
   await x.db.close();
 });
 
@@ -1250,4 +1251,166 @@ test('照合：Stripeの記録の読み方。続きのページまで読み、�
   await assert.rejects(stripeLedger('sk_test_abc', false, 'acct_1', q, async () => new Response('', { status: 500 })));
   // 毎日の予定は、合い言葉を付けて呼ぶ。合い言葉そのものは、SQLにも記録にも書かない。
   assert.match(readFileSync('docs/drafts/certification-daily.sql', 'utf8'), /decrypted_secret from vault\.decrypted_secrets where name = 'cert_daily_key'/);
+});
+
+/* ───────── 料金・期限・割引・返金の、試験用の仮設定（2026-12-29） ───────── */
+const right = async (x: X, order: string) => (await x.db.query<{ until: number; stopped: boolean }>('select (extract(epoch from expires_at) * 1000)::float8 as until, revoked_at is not null as stopped from cert_entitlements where order_id = $1', [order])).rows[0];
+const code = async (x: X, action: string, b: Record<string, unknown> = {}, who: Caller | null = me) => { const r = await x.call(action, b, who); return [r.status, (r.body as { code?: string }).code]; };
+const fail3 = async (x: X, who = me, times = 3) => { for (let i = 0; i < times; i += 1) { const { attempt } = await x.ok('start', { track: 'kentei' }, who); await x.answerAll(attempt, false); await x.ok('submit', { attempt }, who); x.clock.t += DAY; } };
+const JST = (s: string) => Date.parse(`${s}+09:00`);
+
+test('期限：支払った日の翌日を1日目として、90日目の23時59分まで。支払った日の時刻によらない。画面・確認画面・規約・サーバーが同じ', async () => {
+  for (const paid of ['2027-01-26T00:00:00', '2027-01-26T12:00:00', '2027-01-26T23:59:59']) assert.equal(expiryOf(JST(paid), 90, 'day_end'), JST('2027-04-27T00:00:00'), paid);
+  const x = await setup();
+  x.clock.t = JST('2027-01-26T23:30:00');
+  const q = await x.ok('quote', { product: 'kentei' }) as unknown as { final: [string, string][] };
+  const order = await x.buy();
+  assert.equal((await right(x, order)).until, JST('2027-04-27T00:00:00'));
+  assert.match(q.final.find(([k]) => k === '受験期限')![1], /翌日を1日目として90日目の23時59分.*2027年4月26日 23時59分.*最大3回を使い切れないことがあります/);
+  const { docs, facts } = await x.ok('legal', { product: 'kentei' }, null) as unknown as { docs: { id: string }[]; facts: { days: number; dayEnd: boolean; memberOnce: boolean } };
+  assert.deepEqual([facts.days, facts.dayEnd, facts.memberOnce], [90, true, false]);
+  const text = JSON.stringify(docs);
+  assert.equal(text.split('決済が完了した日の翌日を1日目として90日目の23時59分（日本時間）まで').length - 1, 2, '規約と特商法表示');
+  assert.match(text, /前回の試験の開始から24時間が過ぎ、不合格が確定した後/);
+  for (const old of ['受験権付与の', '不合格確定から24時間', '1人1回に限り', 'いつでも手続き']) assert.ok(!text.includes(old) && !JSON.stringify(q.final).includes(old), old);
+  // 期限の1分前に始めた試験は、期限を過ぎても制限時間まで受けられる。
+  x.clock.t = JST('2027-04-26T23:59:00');
+  const { attempt } = await x.ok('start', { track: 'kentei' });
+  x.clock.t += 30 * 60_000;
+  await x.ok('answer', { attempt, index: 0, choice: 0 });
+  assert.equal((await x.ok('submit', { attempt })).passed, false);
+  assert.deepEqual(await code(x, 'start', { track: 'kentei' }), [400, 'no_entitlement']);
+  await x.db.close();
+});
+
+test('再受験：前の試験の開始から24時間。早く提出しても、開始から数える。次に受けられる時刻を画面へ返す', async () => {
+  const x = await setup(); await x.buy();
+  const { attempt } = await x.ok('start', { track: 'kentei' });
+  x.clock.t += 600_000; await x.answerAll(attempt, false); await x.ok('submit', { attempt });
+  assert.equal((await x.ok('status', { track: 'kentei' })).again, T0 + DAY);
+  x.clock.t = T0 + DAY - 1; assert.deepEqual(await code(x, 'start', { track: 'kentei' }), [409, 'too_soon']);
+  x.clock.t = T0 + DAY; assert.equal((await x.ok('status', { track: 'kentei' })).again, null);
+  await x.ok('start', { track: 'kentei' });
+  await x.db.close();
+});
+
+test('正会員価格：3回落ちて買い直すときも使える。別の検定の優待を減らさない。別の人は同じ番号を使えない。資格が切れたら一般価格', async () => {
+  const x = await setup(); await openManager(x);
+  await x.db.exec("insert into cert_member_rules (track, starts_at, min_paid_months) values ('kentei', '2021-01-01', 3), ('manager', '2021-01-01', 3); insert into cert_prices (id, product_id, audience, kind, amount, starts_at, status, approved_by, approved_at) values ('" + uuid(3, 9) + "', 'manager', 'member', 'base', 27500, '2020-01-01', 'approved', '" + STAFF + "', now())");
+  const confirm = async (who: Caller, no = 'ZY-9') => { await x.ok('member.ask', { memberNo: no }, who); return x.call('staff.member', { candidate: who.id, ok: true, paidMonths: 6, days: 31 }, staff); };
+  await confirm(me);
+  const first = await x.buy(me, 3300);
+  assert.deepEqual(await code(x, 'order', { product: 'kentei', shownAmount: 3300 }), [400, 'has_attempts'], '受けられる回数が残る間は、重ねて買えない');
+  await fail3(x);
+  assert.equal((await x.ok('quote', { product: 'kentei' })).amount, 3300, '買い直しでも正会員価格');
+  const second = await x.buy(me, 3300);
+  assert.notEqual(first, second);
+  assert.deepEqual((await x.db.query('select amount, audience, attention from cert_orders order by created_at')).rows, [{ amount: 3300, audience: 'member', attention: null }, { amount: 3300, audience: 'member', attention: null }]);
+  assert.equal((await x.ok('quote', { product: 'manager' })).amount, 27500, '別の検定の優待は別');
+  assert.equal((await confirm(other)).status, 400, 'ほかの人は、同じ会員番号を使えない');
+  assert.equal((await x.ok('quote', { product: 'kentei' }, other)).amount, 5500);
+  x.clock.t += 40 * DAY;
+  assert.deepEqual([(await x.ok('quote', { product: 'kentei' })).amount, (await x.ok('quote', { product: 'kentei' })).memberReason], [5500, 'expired'], '確認の期限が切れたら、もう一度確かめる');
+  await x.db.close();
+});
+
+test('期限が過ぎたあとは、本人が画面から取り消せない。運営は、理由を付けて確かめたときだけ返せる', async () => {
+  const x = await setup();
+  const order = await x.buy();
+  x.clock.t = expiryOf(T0, 90, 'day_end') - 1;
+  assert.equal(((await x.ok('orders')).orders as unknown as { canCancel: boolean }[])[0].canCancel, true);
+  x.clock.t += 1;
+  assert.equal(((await x.ok('orders')).orders as unknown as { canCancel: boolean }[])[0].canCancel, false);
+  assert.deepEqual(await code(x, 'cancel', { order }), [400, 'past_deadline']);
+  assert.deepEqual(await code(x, 'staff.refund', { order, reason: '確認' }, staff), [400, 'not_refundable']);
+  assert.equal(x.refunds.length, 0);
+  await x.ok('staff.refund', { order, reason: '運営側の障害で受けられなかった', force: true }, staff);
+  assert.equal(x.refunds.length, 1);
+  await x.db.close();
+});
+
+test('返金の失敗：お金も受験も無いまま放置しない。本人に知らせ、もう一度返すか、受験できる状態に戻せる', async () => {
+  const x = await setup();
+  const order = await x.buy();
+  await x.ok('cancel', { order });
+  const t1 = x.clock.t; const done = x.event(order, 'refunded', { at: t1 });
+  await handleWebhook(x.deps, done);
+  x.clock.t += 10 * DAY;
+  await handleWebhook(x.deps, x.event(order, 'refund_failed', { at: x.clock.t }));
+  const list = async () => (await x.ok('staff.attention', {}, staff)).orders as unknown as { id: string; attention: string }[];
+  assert.deepEqual((await list()).map((o) => [o.id, o.attention]), [[order, 'refund_failed']]);
+  const [mine] = (await x.ok('orders')).orders as unknown as { status: string; refundFailed: boolean; canCancel: boolean; refunding: boolean }[];
+  assert.deepEqual([mine.status, mine.refundFailed, mine.canCancel, mine.refunding], ['paid', true, false, false], '「返金済み」と見せない');
+  assert.deepEqual(await code(x, 'cancel', { order }), [400, 'not_refundable']);
+  // もう一度返す。決済会社へは、別の依頼として送る。
+  await x.ok('staff.refundAgain', { order, reason: '残高を確かめた' }, staff);
+  assert.deepEqual([(await list()).length, (await x.db.query('select refund_tries from cert_orders')).rows], [0, [{ refund_tries: 1 }]]);
+  assert.deepEqual(await code(x, 'staff.restoreRight', { order, reason: '返金中' }, staff), [400, 'not_refundable'], '返金の途中では、受験を戻さない');
+  await handleWebhook(x.deps, x.event(order, 'refund_failed', { at: x.clock.t + 1000 }));
+  // 受験できる状態に戻す。止まっていた10日分を足す。
+  const { until } = await x.ok('staff.restoreRight', { order, reason: '本人が受験を希望した' }, staff);
+  assert.equal(until, expiryOf(T0, 100, 'day_end'));
+  assert.deepEqual([(await list()).length, (await x.ok('status', { track: 'kentei' })).left, (await right(x, order)).stopped], [0, 3, false]);
+  await x.ok('start', { track: 'kentei' });
+  assert.deepEqual((await logs(x)).map((l) => l.action), ['refundAgain', 'restoreRight']);
+  await x.db.close();
+});
+
+test('返金の失敗：期限が過ぎていても14日を確保して戻す。やり直しが成功すれば終わり。知らせの順番が入れ替わっても、返金済みと間違えない', async () => {
+  const x = await setup();
+  const [a, b] = [await x.buy(), await x.buy(other)];
+  for (const [o, who] of [[a, me], [b, other]] as const) await x.ok('cancel', { order: o }, who);
+  // 失敗の知らせが先に、その前の「返金した」があとに届く。
+  await handleWebhook(x.deps, x.event(a, 'refund_failed', { at: T0 + 2000 }));
+  await handleWebhook(x.deps, x.event(a, 'refunded', { at: T0 + 1000 }));
+  assert.equal((await find(x, a))[0].status, 'paid');
+  x.clock.t = T0 + 95 * DAY;
+  assert.equal((await x.ok('staff.restoreRight', { order: a, reason: '戻す' }, staff)).until, expiryOf(T0, 185, 'day_end'));
+  await handleWebhook(x.deps, x.event(b, 'refund_failed', { at: T0 + 2000 }));
+  await x.ok('staff.refundAgain', { order: b, reason: 'もう一度' }, staff);
+  await handleWebhook(x.deps, x.event(b, 'refunded', { at: x.clock.t }));
+  await handleWebhook(x.deps, x.event(b, 'refund_failed', { at: T0 + 2000 }));
+  assert.deepEqual([(await find(x, b))[0].status, ((await x.ok('staff.attention', {}, staff)).orders as unknown[]).length], ['refunded', 0], '前の失敗が遅れて届いても、戻らない');
+  await x.db.close();
+});
+
+test('決済会社に返金を頼めなかったときは、受験も止めない', async () => {
+  const x = await setup();
+  const order = await x.buy();
+  const deps: Deps = { ...x.deps, pay: { ...x.deps.pay, refund: async () => { throw new Error('down'); } } };
+  await assert.rejects(async () => { const r = await handleRequest(deps, me, { action: 'cancel', order }); if (r.status !== 200) throw new Error(String(r.status)); });
+  assert.deepEqual([(await right(x, order)).stopped, (await x.ok('status', { track: 'kentei' })).left], [false, 3]);
+  await x.db.close();
+});
+
+test('二重払いの返金：受験の途中でも合格のあとでも、正しい受験権・合格・合格番号は残る。その返金が失敗しても、やり直せる', async () => {
+  const x = await setup();
+  const { order, cert } = await passOnce(x);
+  await handleWebhook(x.deps, x.event(order, 'paid', { ref: 'pi_twice' }));
+  await x.ok('staff.refundDuplicate', { order }, staff);
+  await handleWebhook(x.deps, x.event(order, 'refunded', { ref: 'pi_twice' }));
+  await handleWebhook(x.deps, x.event(order, 'refund_failed', { ref: 'pi_twice', at: T0 + 5000 }));
+  assert.equal((await find(x, order))[0].attention, 'refund_failed');
+  await x.ok('staff.refundAgain', { order, reason: '重なった分をもう一度' }, staff);
+  assert.deepEqual(x.refs, ['pi_twice', 'pi_twice'], '正しい支払いは返さない');
+  await handleWebhook(x.deps, x.event(order, 'refunded', { ref: 'pi_twice', at: T0 + 9000 }));
+  const [o] = await find(x, order);
+  assert.deepEqual([o.status, o.attention, (await right(x, order)).stopped, (await x.ok('verify', { number: cert.number }, null)).status], ['paid', null, false, 'valid']);
+  await x.db.close();
+});
+
+test('保留の解除：本人に責任がなければ、保留していた分を延ばし、解除のあと14日を確保する。選ばなければ延ばさない', async () => {
+  const x = await setup();
+  const order = await x.buy();
+  await fail3(x, me, 1);
+  const { attempts } = await x.ok('staff.attempts', { order }, staff) as unknown as { attempts: { id: string }[] };
+  const hold = (on: boolean, more = {}) => x.ok('staff.hold', { attempt: attempts[0].id, on, reason: '確認', ...more }, staff);
+  await hold(true); x.clock.t += 20 * DAY; await hold(false);
+  assert.equal((await right(x, order)).until, expiryOf(T0, 90, 'day_end'));
+  await hold(true); x.clock.t += 20 * DAY; await hold(false, { blameless: true });
+  assert.equal((await right(x, order)).until, expiryOf(T0, 110, 'day_end'));
+  await hold(true); x.clock.t += 100 * DAY; await hold(false, { blameless: true });
+  assert.equal((await right(x, order)).until, expiryOf(T0, 210, 'day_end'), '期限が過ぎていても、延びる');
+  assert.equal((await x.ok('status', { track: 'kentei' })).left, 2);
+  await x.db.close();
 });
