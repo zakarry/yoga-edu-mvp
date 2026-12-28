@@ -55,15 +55,24 @@ export interface Membership {
 /** 割引の条件は資格ごと。once は、同じ資格の割引を1人1回にするか。 */
 export interface Settings { memberMinPaidMonths: number; memberOnce?: boolean; pendingMinutes: number; /** 正会員の会費（月額・税込）。 */ memberFee?: number | null }
 
+/** 代金を受け取る決済口座。ref は決済会社が付けた口座の番号で、秘密鍵ではない。slot は、鍵の置き場所を見分ける印。 */
+export interface Account { id: string; provider: 'stripe' | 'stand_in'; mode: 'test' | 'live'; ref: string; slot: string; holder: string; label: string; closed: boolean }
+/** その商品の、今の販売者の行と、新しい注文を受ける口座。口座が決まっていなければ null。 */
+export interface Terms { partiesId: string; account: Account | null }
+
 export interface Order {
-  /** 登録を消した人の注文では、DBから null が返る。 */
-  id: string; candidateId: string; productId: string; track: Track;
+  /** candidateId はログインの番号。登録を消した人の注文では、DBから null が返る。customerId は、消したあとも残る YOGA AI の顧客番号。 */
+  id: string; customerId: string; candidateId: string; productId: string; track: Track;
   priceId: string; audience: Audience; amount: number;
   status: 'pending' | 'paid' | 'failed' | 'expired' | 'refunded';
   createdAt: number; paidAt: number | null;
   /** 決済会社の取引番号と手数料。手数料は知らせに入っていたときだけ。推測で入れない。 */
   providerRef: string | null; fee: number | null; refundedAmount: number;
   parties: Parties;
+  /** 申し込んだときの販売者の行と、代金を受け取る口座。返金も知らせも、この口座で扱う。あとで変わらない。 */
+  partiesId: string; account: Account; currency: string;
+  /** 支払いの失敗か期限切れ、本人の取消し、全額の返金の日時。 */
+  closedAt?: number | null; canceledAt?: number | null; refundedAt?: number | null;
   /** 人が見て決める必要があるもの。 */
   attention: 'amount_mismatch' | 'duplicate_payment' | 'partial_refund' | 'refund_after_use' | 'discount_reused' | 'no_account' | null;
   /** 二重に払われたときの、2つ目の取引。返金はこちらに対して行う。 */
@@ -76,12 +85,25 @@ export interface Order {
   /** 申込のときの、販売者・価格・回数・期限・返金の条件・確認画面の内容。あとで販売者や規約が替わっても、変わらない。 */
   contract?: Contract | null;
 }
-export interface PaymentEvent { id: string; type: 'paid' | 'failed' | 'expired' | 'refunded'; orderId: string; ref: string; amount: number; fee?: number; at: number }
+export interface PaymentEvent {
+  id: string;
+  /** 知らせを出した口座。署名を確かめた鍵から決める。知らせの中身の自己申告は使わない。 */
+  accountId: string;
+  /** その口座での、決済会社の顧客の番号。知らせに入っていたときだけ。 */
+  customerRef?: string | null;
+  type: 'paid' | 'failed' | 'expired' | 'refunded'; orderId: string; ref: string; amount: number; fee?: number; at: number;
+}
 
 export interface OrderStore {
   product(id: string): Promise<Product | null>;
   prices(productId: string): Promise<Price[]>;
   parties(productId: string): Promise<Parties>;
+  /** 今の販売者の行と口座。申込が終わるまで、差し替えを待たせる。 */
+  terms(productId: string): Promise<Terms>;
+  /** YOGA AI の顧客番号。まだ無ければ作る。ログインの番号だけで決め、メールでは探さない。 */
+  customer(candidateId: string): Promise<string>;
+  /** 決済会社の顧客の番号を、口座と組で残す。 */
+  linkCustomer(customerId: string, accountId: string, ref: string): Promise<void>;
   /** 申込のときに見せた規約の全文を残す。同じ中身なら1つだけ。 */
   saveLegal(hash: string, version: string, docs: LegalDoc[]): Promise<void>;
   legal(hash: string): Promise<LegalDoc[] | null>;
@@ -90,8 +112,9 @@ export interface OrderStore {
   orders(candidateId: string): Promise<Order[]>;
   order(id: string): Promise<Order | null>;
   saveOrder(o: Order): Promise<void>;
-  eventDone(id: string): Promise<boolean>;
-  markEvent(id: string): Promise<void>;
+  eventDone(e: PaymentEvent): Promise<boolean>;
+  /** 知らせと、どう扱ったかを残す。orderId が無い注文のときは null。 */
+  markEvent(e: PaymentEvent, outcome: EventOutcome | 'unknown_order', orderId: string | null): Promise<void>;
   /** 同じ注文の受験権がすでにあれば、作らずに false。 */
   addEntitlement(e: Entitlement): Promise<boolean>;
   entitlementByOrder(orderId: string): Promise<Entitlement | null>;
@@ -102,7 +125,7 @@ export interface OrderStore {
   useDiscount(track: Track, key: string, orderId: string): Promise<boolean>;
   releaseDiscount(orderId: string): Promise<void>;
 }
-/** 決済会社とのつなぎ目。Stripe でも、見本でも、同じ形で扱う。 */
+/** 決済会社とのつなぎ目。Stripe でも、見本でも、同じ形で扱う。どの口座を使うかは、いつも order.account で決める。 */
 export interface PaymentProvider {
   checkout(order: Order, product: Product): Promise<{ url: string }>;
   refund(order: Order): Promise<void>;
@@ -110,7 +133,7 @@ export interface PaymentProvider {
 export interface OrderEnv extends CertEnv { orders: OrderStore; pay: PaymentProvider }
 
 export class OrderError extends Error {
-  constructor(readonly code: 'no_product' | 'no_price' | 'already_passed' | 'has_attempts' | 'retake_not_needed' | 'needs_prerequisite' | 'not_found' | 'not_refundable' | 'already_started', message: string) { super(message); }
+  constructor(readonly code: 'no_product' | 'no_price' | 'already_passed' | 'has_attempts' | 'retake_not_needed' | 'needs_prerequisite' | 'not_found' | 'not_refundable' | 'already_started' | 'no_account', message: string) { super(message); }
 }
 const fail = (code: OrderError['code'], message: string): never => { throw new OrderError(code, message); };
 
@@ -156,34 +179,38 @@ export async function placeOrder(env: OrderEnv, candidateId: string, productId: 
     if (product.kind === 'retake' && now.reason !== 'used') fail('retake_not_needed', '再受験の申込は、受けられる回数を使い切ったあとにできます。');
   }
   const settings = await env.orders.settings(product.track);
+  const { partiesId, account } = await env.orders.terms(productId);
+  if (!account || account.closed) return fail('no_account', '申込は、まだ受け付けていません。');
   const open = (await env.orders.orders(candidateId)).find((o) => o.productId === productId && (o.status === 'pending' || o.status === 'failed') && env.now() < o.createdAt + settings.pendingMinutes * 60_000 && o.priceId === q.price.id
-    // 販売者や規約が替わったあとは、前の内容の注文を使い回さない。
+    // 販売者・口座・規約が替わったあとは、前の内容の注文を使い回さない。
+    && o.partiesId === partiesId && o.account.id === account.id
     && (o.contract?.legal ?? null) === (contract?.legal ?? null) && (o.termsVersion ?? null) === termsVersion);
-  const order: Order = open ? { ...open, status: 'pending' } : {
-    id: env.newId(), candidateId, productId, track: product.track, priceId: q.price.id, audience: q.price.audience, amount: q.price.amount,
-    status: 'pending', createdAt: env.now(), paidAt: null, providerRef: null, fee: null, refundedAmount: 0, parties: await env.orders.parties(productId), attention: null, termsVersion, memberRule: q.price.audience === 'member' ? q.rule : null, contract,
+  const order: Order = open ? { ...open, status: 'pending', closedAt: null } : {
+    id: env.newId(), customerId: await env.orders.customer(candidateId), candidateId, productId, track: product.track, priceId: q.price.id, audience: q.price.audience, amount: q.price.amount,
+    status: 'pending', createdAt: env.now(), paidAt: null, providerRef: null, fee: null, refundedAmount: 0, parties: await env.orders.parties(productId), partiesId, account, currency: 'jpy', attention: null, termsVersion, memberRule: q.price.audience === 'member' ? q.rule : null, contract,
   };
   await env.orders.saveOrder(order);
   return { order, url: (await env.pay.checkout(order, product)).url };
 }
 
-export type EventOutcome = 'granted' | 'ignored' | 'updated' | 'attention';
+export type EventOutcome = 'granted' | 'ignored' | 'updated' | 'attention' | 'wrong_account';
 /** 決済会社からの知らせを1つ処理する。署名の確認は、呼び出す側で先に済ませておく。 */
 export async function handlePaymentEvent(env: OrderEnv, event: PaymentEvent): Promise<EventOutcome> {
-  if (await env.orders.eventDone(event.id)) return 'ignored';
-  const outcome = await apply(env, event);
+  if (await env.orders.eventDone(event)) return 'ignored';
+  const order = (await env.orders.order(event.orderId)) ?? fail('not_found', '注文が見つかりません。');
+  // 別の口座からの知らせでは、注文も受験権も動かさない。記録だけを残し、運営の一覧に出す。
+  const outcome = event.accountId === order.account.id ? await apply(env, order, event) : 'wrong_account';
   // 途中で落ちても、もう一度届けば最後まで進む。処理の印は最後に付ける。
-  await env.orders.markEvent(event.id);
+  await env.orders.markEvent(event, outcome, order.id);
   return outcome;
 }
 
-async function apply(env: OrderEnv, event: PaymentEvent): Promise<EventOutcome> {
-  const order = (await env.orders.order(event.orderId)) ?? fail('not_found', '注文が見つかりません。');
+async function apply(env: OrderEnv, order: Order, event: PaymentEvent): Promise<EventOutcome> {
   const save = (over: Partial<Order>) => env.orders.saveOrder({ ...order, ...over });
   if (event.type === 'failed' || event.type === 'expired') {
     // 支払い済みのあとから届いた「失敗」では戻さない。
     if (order.status !== 'pending') return 'ignored';
-    await save({ status: event.type });
+    await save({ status: event.type, closedAt: event.at });
     return 'updated';
   }
   if (event.type === 'refunded') {
@@ -196,9 +223,10 @@ async function apply(env: OrderEnv, event: PaymentEvent): Promise<EventOutcome> 
     if (right && right.revokedAt === null) await env.orders.revokeEntitlement(right.id, env.now());
     // 受験していなければ、割引をもう一度使えるようにする。
     if (!used) await env.orders.releaseDiscount(order.id);
-    await save({ status: 'refunded', refundedAmount, attention: used ? 'refund_after_use' : null });
+    await save({ status: 'refunded', refundedAmount, refundedAt: order.refundedAt ?? event.at, attention: used ? 'refund_after_use' : null });
     return used ? 'attention' : 'updated';
   }
+  if (event.customerRef) await env.orders.linkCustomer(order.customerId, event.accountId, event.customerRef);
   // 返金のあとから「支払い済み」が届いても、受験権は作らない。別の取引なら、返金したあとの新しい入金なので、返金の対象として人に知らせる。
   if (order.status === 'refunded') {
     if (order.providerRef === null || order.providerRef === event.ref) return 'ignored';
@@ -207,7 +235,7 @@ async function apply(env: OrderEnv, event: PaymentEvent): Promise<EventOutcome> 
   }
   // 1つの注文に、別の取引で2回支払われた。受験権は増やさず、返金の対象として人に知らせる。
   if (order.status === 'paid' && order.providerRef !== null && order.providerRef !== event.ref) { await save({ attention: 'duplicate_payment', duplicateRef: event.ref, duplicateAmount: event.amount }); return 'attention'; }
-  const paid: Partial<Order> = { status: 'paid', paidAt: order.paidAt ?? event.at, providerRef: event.ref, fee: event.fee ?? order.fee };
+  const paid: Partial<Order> = { status: 'paid', closedAt: null, paidAt: order.paidAt ?? event.at, providerRef: event.ref, fee: event.fee ?? order.fee };
   if (event.amount !== order.amount) { await save({ ...paid, attention: 'amount_mismatch' }); return 'attention'; }
   // 支払いの途中で登録を消していた。受験権を渡す相手がいないので、返金の対象として人に知らせる。
   if (!order.candidateId) { await save({ ...paid, attention: 'no_account' }); return 'attention'; }
@@ -266,6 +294,6 @@ export async function cancelOrder(env: OrderEnv, candidateId: string, orderId: s
   if (right && (await env.store.attempts(candidateId, order.track)).some((a) => a.entitlementId === right.id && a.voided === null)) return fail('already_started', '試験を始めたあとは、取り消せません。困ったことがあるときは、連盟へ連絡してください。');
   if (right && right.revokedAt === null) await env.orders.revokeEntitlement(right.id, env.now());
   await env.pay.refund(order);
-  await env.orders.saveOrder({ ...order, refundAskedAt: env.now() });
+  await env.orders.saveOrder({ ...order, refundAskedAt: env.now(), canceledAt: env.now() });
   return { amount: order.amount };
 }

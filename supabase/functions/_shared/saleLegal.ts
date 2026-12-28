@@ -38,6 +38,8 @@ export interface Sale {
   member: number | null;
   memberMonths: number | null;
   memberFee: number | null;
+  /** 新しい注文を受ける決済口座が、決まっていて使えるか。 */
+  account?: boolean;
 }
 export type Row = [string, string];
 export interface Contract {
@@ -200,6 +202,7 @@ export function gaps(s: Sale, approved: boolean): string[] {
   const { seller, paymentContractor, payee } = s.parties;
   if (!paymentContractor?.trim()) found.push('Stripeの契約者');
   if (!payee?.trim()) found.push('代金の受領者');
+  if (s.account !== true) found.push('代金を受け取る決済口座');
   // 契約の相手と、決済の契約者・入金先が違うまま売らない。
   if (seller?.trim() && [paymentContractor, payee].some((v) => v?.trim() && v.trim() !== seller.trim())) found.push('販売者とStripeの契約者・受領者の一致');
   if (LEGAL.version.startsWith('draft')) found.push('規約の正式な版');

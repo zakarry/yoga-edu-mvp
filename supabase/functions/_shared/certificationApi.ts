@@ -72,16 +72,18 @@ async function certificateOf(s: Pick<Scope, 'store'>, c: Credential, holder: Hol
 }
 
 /** 売る内容を1か所に集める。規約・表示・確認画面・注文の写しは、全部ここから作る。 */
-async function saleOf(env: Pick<OrderEnv, 'store' | 'orders' | 'now'>, productId: string): Promise<{ sale: Sale; approved: boolean }> {
+async function saleOf(env: Pick<OrderEnv, 'store' | 'orders' | 'now'>, productId: string, live: boolean): Promise<{ sale: Sale; approved: boolean }> {
   const product = await env.orders.product(productId);
   const [policy, qualification] = product ? [await env.store.policy(product.track), await env.store.qualification(product.track)] : [null, null];
   if (!product || !policy || !qualification) throw new OrderError('no_product', 'この商品は、まだ販売していません。');
+  // 販売者と口座の組を先に押さえる。申込が終わるまで差し替えを待たせ、契約の写しと注文の口座を食い違わせない。
+  const { account } = await env.orders.terms(productId);
   const [settings, prices, parties] = [await env.orders.settings(product.track), await env.orders.prices(productId), await env.orders.parties(productId)];
   const now = env.now();
   const cheapest = (a: 'general' | 'member') => prices.filter((p) => p.audience === a && p.status === 'approved' && p.startsAt <= now && (p.endsAt === null || now < p.endsAt)).map((p) => p.amount).sort((x, y) => x - y)[0] ?? null;
   // 割引の条件が決まっていない資格では、割引の説明も出さない。
   const ruled = settings.memberMinPaidMonths <= 24;
-  return { approved: product.approved === true, sale: { product, title: saleTitle(qualification), exam: examOf(policy), parties, general: cheapest('general'), member: ruled ? cheapest('member') : null, memberMonths: ruled ? settings.memberMinPaidMonths : null, memberFee: settings.memberFee ?? null } };
+  return { approved: product.approved === true, sale: { product, title: saleTitle(qualification), exam: examOf(policy), parties, general: cheapest('general'), member: ruled ? cheapest('member') : null, memberMonths: ruled ? settings.memberMinPaidMonths : null, memberFee: settings.memberFee ?? null, account: account !== null && !account.closed && account.mode === (live ? 'live' : 'test') } };
 }
 /** 申込のときの内容。本人が、あとから見られる。 */
 const receipt = (c: Contract | null | undefined) => (c ? { seller: c.parties.seller, version: c.version, final: c.final } : null);
@@ -89,17 +91,17 @@ const receipt = (c: Contract | null | undefined) => (c ? { seller: c.parties.sel
 const MEMBER: Record<string, Handler> = {
   quote: async (env, b, who, _s, d) => {
     const q = await quote(env, who.id, name(b.product));
-    const { sale, approved } = await saleOf(env, q.product.id);
+    const { sale, approved } = await saleOf(env, q.product.id, d.live);
     const docs = legalDocs(sale);
-    return { final: finalCheck(sale, q.price.audience, q.price.amount, env.now()), terms: await legalHash(docs), start: { version: START.version, text: START.text(sale.exam.minutes) }, closed: d.live && gaps(sale, approved).length > 0, product: q.product.id, name: q.product.name, amount: q.price.amount, general: q.general, member: q.memberAllowed, memberAmount: q.memberAmount, memberReason: q.memberReason, memberMonths: q.rule > 24 ? null : q.rule, attempts: q.product.attempts, days: q.product.windowDays };
+    return { final: finalCheck(sale, q.price.audience, q.price.amount, env.now()), terms: await legalHash(docs), start: { version: START.version, text: START.text(sale.exam.minutes) }, closed: !sale.account || (d.live && gaps(sale, approved).length > 0), product: q.product.id, name: q.product.name, amount: q.price.amount, general: q.general, member: q.memberAllowed, memberAmount: q.memberAmount, memberReason: q.memberReason, memberMonths: q.rule > 24 ? null : q.rule, attempts: q.product.attempts, days: q.product.windowDays };
   },
   order: async (env, b, who, _s, d) => {
     // 最後の確認画面を見て「申し込む」を押した人だけ。見せた金額と違えば、申し込まずに知らせる。
     const product = name(b.product);
     const q = await quote(env, who.id, product);
-    const { sale, approved } = await saleOf(env, product);
+    const { sale, approved } = await saleOf(env, product, d.live);
     // 販売者が未定、必要な表示が空、規約が案のまま。どれか1つでもあれば、本番では支払いを始めない。
-    if (d.live && gaps(sale, approved).length) throw new CertificationError('not_open', '申込は、まだ受け付けていません。');
+    if (!sale.account || (d.live && gaps(sale, approved).length)) throw new CertificationError('not_open', '申込は、まだ受け付けていません。');
     const docs = legalDocs(sale);
     const legal = await legalHash(docs);
     // 今の規約と返金規定を見た人だけ。販売者・価格・条件のどれかが変わっていたら、見直してもらう。
@@ -211,7 +213,9 @@ const note = (env: OrderEnv, s: Scope, who: Caller, action: string, reason: stri
 
 /** 運営の操作。管理者で、追加の認証も済んだ人だけ。 */
 const STAFF: Record<string, Handler> = {
-  'staff.attention': async (_env, _b, _who, s) => ({ orders: await s.desk.attention() }),
+  'staff.attention': async (_env, _b, _who, s) => ({ orders: await s.desk.attention(), events: await s.desk.strayEvents() }),
+  /** 注文番号か、決済会社の決済の番号で探す。 */
+  'staff.find': async (_env, b, _who, s) => { if (typeof b.text !== 'string' || !/^[A-Za-z0-9_-]{6,80}$/.test(b.text.trim())) throw new Bad(); return { orders: await s.desk.findOrder(b.text.trim()) }; },
   'staff.attempts': async (_env, b, _who, s) => ({ attempts: await s.desk.attempts(id(b.order)) }),
   'staff.refundDuplicate': async (env, b, who, s) => { await refundDuplicate(env, id(b.order)); await note(env, s, who, 'refundDuplicate', '二重の支払い', b.order); return { asked: true }; },
   /** 確かめて、返金などがいらないと決めた注文を、一覧から外す。 */
@@ -336,9 +340,9 @@ export async function handleRequest(d: Deps, who: Caller | null, body: unknown, 
     if (action === 'legal') {
       const product = name(b.product);
       const found = await d.locked(`legal-${d.newId()}`, async (s) => {
-        const { sale, approved } = await saleOf({ store: s.store, orders: s.orders, now: d.now }, product);
+        const { sale, approved } = await saleOf({ store: s.store, orders: s.orders, now: d.now }, product, d.live);
         const { product: p, exam, general, member, memberMonths, memberFee, title } = sale;
-        return { docs: legalDocs(sale), open: !(d.live && gaps(sale, approved).length), facts: { title, certifier: sale.parties.certifier, exam, attempts: p.attempts, days: p.windowDays, general, member, memberMonths, memberFee } };
+        return { docs: legalDocs(sale), open: sale.account === true && !(d.live && gaps(sale, approved).length), facts: { title, certifier: sale.parties.certifier, exam, attempts: p.attempts, days: p.windowDays, general, member, memberMonths, memberFee } };
       });
       return { status: 200, body: found };
     }
@@ -387,7 +391,11 @@ async function recover(d: Deps, b: Record<string, unknown>) {
 export async function handleWebhook(d: Deps, event: PaymentEvent): Promise<Reply> {
   // だれの注文かを先に調べ、その人の操作と順番に行う。
   const order = await d.locked(`order-${event.orderId}`, (s) => s.orders.order(event.orderId));
-  if (!order) return { status: 200, body: { outcome: 'unknown_order' } };
+  if (!order) {
+    // この口座に、注文の分からない入金や返金があった。運営の一覧に出す。
+    await d.locked(`order-${event.orderId}`, (s) => s.orders.markEvent(event, 'unknown_order', null));
+    return { status: 200, body: { outcome: 'unknown_order' } };
+  }
   // 登録を消した人の注文は、人の番号が無い。注文の番号で順番を守り、返金の記録は最後まで残す。
   return { status: 200, body: { outcome: await d.locked(order.candidateId ?? `order-${order.id}`, (s) => handlePaymentEvent(envOf(d, s), event)) } };
 }

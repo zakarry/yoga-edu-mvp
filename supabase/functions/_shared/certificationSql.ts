@@ -2,7 +2,7 @@ import { contentHash, contentOf, type Content, type Decision } from './certifica
 import type { Attempt, Credential, Entitlement, Policy, Qualification, Question, Review, Store } from './certification.ts';
 import type { FreeProduct, FreeStore, Guest } from './certificationFree.ts';
 import type { LegalDoc } from './saleLegal.ts';
-import type { Membership, Order, OrderStore, Parties, Price, Product, Settings } from './orders.ts';
+import type { Membership, Order, OrderStore, Parties, Price, Product, Settings, Terms } from './orders.ts';
 
 /*
   2026-12-26: 検定の記録をDBに読み書きする部分（試作）。表は docs/drafts/certification*.sql。
@@ -94,16 +94,24 @@ export function freeStore(q: Query): FreeStore {
 /** 主体の行。x は cert_parties。 */
 const PARTIES = `json_build_object('operator', x.operator, 'seller', x.seller, 'paymentContractor', x.payment_contractor, 'payee', x.payee, 'certifier', x.certifier, 'examiner', x.examiner, 'contentOwner', x.content_owner, 'dataController', x.data_controller,
   'contact', json_build_object('rep', x.seller_rep, 'postal', x.seller_postal, 'address', x.seller_address, 'phone', x.seller_phone, 'hours', x.seller_hours, 'email', x.seller_email))`;
-const ORDER = `o.id, o.candidate_id as "candidateId", o.product_id as "productId", p.track, o.price_id as "priceId", o.audience, o.amount, o.status, ${ms('o.created_at', 'createdAt')}, ${ms('o.paid_at', 'paidAt')},
+/** 口座の行。k は payment_accounts。秘密鍵は、この表にも注文にも無い。 */
+const ACCOUNT = `json_build_object('id', k.id, 'provider', k.provider, 'mode', k.mode, 'ref', k.ref, 'slot', k.key_slot, 'holder', k.holder, 'label', k.label, 'closed', k.closed_at is not null)`;
+const ORDER = `o.id, o.customer_id as "customerId", o.candidate_id as "candidateId", o.product_id as "productId", p.track, o.price_id as "priceId", o.audience, o.amount, o.status, ${ms('o.created_at', 'createdAt')}, ${ms('o.paid_at', 'paidAt')},
   o.provider_ref as "providerRef", o.fee, o.refunded_amount as "refundedAmount", o.attention, o.duplicate_ref as "duplicateRef", o.duplicate_amount as "duplicateAmount", ${ms('o.refund_asked_at', 'refundAskedAt')}, o.terms_version as "termsVersion", o.member_rule as "memberRule", o.contract,
-  ${PARTIES} as parties
-  from cert_orders o join cert_products p on p.id = o.product_id join cert_parties x on x.id = o.parties_id`;
+  o.currency, ${ms('o.closed_at', 'closedAt')}, ${ms('o.canceled_at', 'canceledAt')}, ${ms('o.refunded_at', 'refundedAt')}, o.parties_id as "partiesId", ${ACCOUNT} as account, ${PARTIES} as parties
+  from cert_orders o join cert_products p on p.id = o.product_id join cert_parties x on x.id = o.parties_id join payment_accounts k on k.id = o.account_id`;
 
 export function orderStore(q: Query): OrderStore {
   return {
     product: async (id) => one<Product>(await q('select id, kind, track, name, attempts, window_days as "windowDays", expiry_rule as "expiryRule", sale_approved_at is not null as approved from cert_products where id = $1', [id])),
     prices: async (id) => (await q(`select id, product_id as "productId", audience, kind, amount, ${ms('starts_at', 'startsAt')}, ${ms('ends_at', 'endsAt')}, status from cert_prices where product_id = $1`, [id])) as unknown as Price[],
     parties: async (id) => (await q(`select ${PARTIES} as p from cert_parties x join cert_products c on c.parties_id = x.id where c.id = $1`, [id]))[0].p as unknown as Parties,
+    terms: async (id) => (await q(`select x.id as "partiesId", case when k.id is not null then ${ACCOUNT} end as account from cert_products c join cert_parties x on x.id = c.parties_id left join payment_accounts k on k.id = x.account_id where c.id = $1 for share of c`, [id]))[0] as unknown as Terms,
+    customer: async (c) => {
+      await q('insert into customers (user_id) values ($1) on conflict (user_id) do nothing', [c]);
+      return (await q('select id from customers where user_id = $1', [c]))[0].id as string;
+    },
+    linkCustomer: async (customer, account, ref) => { await q('insert into payment_customers (account_id, ref, customer_id) values ($1, $2, $3) on conflict do nothing', [account, ref, customer]); },
     saveLegal: async (hash, version, docs) => { await q('insert into cert_legal_texts (hash, version, body) values ($1, $2, $3::text::jsonb) on conflict (hash) do nothing', [hash, version, JSON.stringify(docs)]); },
     legal: async (hash) => one<{ body: LegalDoc[] }>(await q('select body from cert_legal_texts where hash = $1', [hash]))?.body ?? null,
     settings: async (track) => {
@@ -119,15 +127,18 @@ export function orderStore(q: Query): OrderStore {
     orders: async (c) => (await q(`select ${ORDER} where o.candidate_id = $1 order by o.created_at`, [c])) as unknown as Order[],
     order: async (id) => one<Order>(await q(`select ${ORDER} where o.id = $1`, [id])),
     saveOrder: async (o) => {
-      await q(`insert into cert_orders (id, candidate_id, product_id, price_id, parties_id, audience, amount, status, created_at, paid_at, provider_ref, fee, refunded_amount, attention, duplicate_ref, duplicate_amount, refund_asked_at, terms_version, member_rule, contract, legal_hash)
-        values ($1, $2, $3, $4, (select parties_id from cert_products where id = $3), $5, $6, $7, ${at(8)}, ${at(9)}, $10, $11, $12, $13, $14, $15, ${at(16)}, $17, $18, $19::text::jsonb, $19::text::jsonb->>'legal')
-        on conflict (id) do update set status = excluded.status, paid_at = excluded.paid_at, provider_ref = excluded.provider_ref, fee = excluded.fee, refunded_amount = excluded.refunded_amount, attention = excluded.attention,
-          duplicate_ref = excluded.duplicate_ref, duplicate_amount = excluded.duplicate_amount, refund_asked_at = excluded.refund_asked_at`,
-      [o.id, o.candidateId, o.productId, o.priceId, o.audience, o.amount, o.status, o.createdAt, o.paidAt, o.providerRef, o.fee, o.refundedAmount, o.attention,
-        o.duplicateRef ?? null, o.duplicateAmount ?? null, o.refundAskedAt ?? null, o.termsVersion ?? null, o.memberRule ?? null, o.contract ? JSON.stringify(o.contract) : null]);
+      const state = [o.id, o.status, o.paidAt, o.providerRef, o.fee, o.refundedAmount, o.attention, o.duplicateRef ?? null, o.duplicateAmount ?? null, o.refundAskedAt ?? null, o.closedAt ?? null, o.canceledAt ?? null, o.refundedAt ?? null];
+      // 状態だけを直す。顧客・販売者・口座・価格は、申し込んだときのまま。
+      const found = await q(`update cert_orders set status = $2, paid_at = ${at(3)}, provider_ref = $4, fee = $5, refunded_amount = $6, attention = $7, duplicate_ref = $8, duplicate_amount = $9,
+        refund_asked_at = ${at(10)}, closed_at = ${at(11)}, canceled_at = ${at(12)}, refunded_at = ${at(13)} where id = $1 returning id`, state);
+      if (found.length) return;
+      await q(`insert into cert_orders (id, status, paid_at, provider_ref, fee, refunded_amount, attention, duplicate_ref, duplicate_amount, refund_asked_at, closed_at, canceled_at, refunded_at,
+          candidate_id, product_id, price_id, parties_id, audience, amount, created_at, terms_version, member_rule, contract, legal_hash, customer_id, account_id, provider, currency)
+        values ($1, $2, ${at(3)}, $4, $5, $6, $7, $8, $9, ${at(10)}, ${at(11)}, ${at(12)}, ${at(13)}, $14, $15, $16, $17, $18, $19, ${at(20)}, $21, $22, $23::text::jsonb, $23::text::jsonb->>'legal', $24, $25, $26, $27)`,
+      [...state, o.candidateId, o.productId, o.priceId, o.partiesId, o.audience, o.amount, o.createdAt, o.termsVersion ?? null, o.memberRule ?? null, o.contract ? JSON.stringify(o.contract) : null, o.customerId, o.account.id, o.account.provider, o.currency]);
     },
-    eventDone: async (id) => (await q('select 1 from cert_payment_events where id = $1', [id])).length > 0,
-    markEvent: async (id) => { await q("insert into cert_payment_events (id, type) values ($1, 'done') on conflict do nothing", [id]); },
+    eventDone: async (e) => (await q('select 1 from cert_payment_events where account_id = $1 and id = $2', [e.accountId, e.id])).length > 0,
+    markEvent: async (e, outcome, orderId) => { await q(`insert into cert_payment_events (account_id, id, type, order_id, ref, amount, occurred_at, outcome) values ($1, $2, $3, $4, $5, $6, ${at(7)}, $8) on conflict do nothing`, [e.accountId, e.id, e.type, orderId, e.ref, e.amount, e.at, outcome]); },
     addEntitlement: async (e) => (await q(`insert into cert_entitlements (id, candidate_id, track, max_attempts, expires_at, order_id) values ($1, $2, $3, $4, ${at(5)}, $6) on conflict do nothing returning id`, [e.id, e.candidateId, e.track, e.maxAttempts, e.expiresAt, e.orderId])).length === 1,
     entitlementByOrder: async (id) => one<Entitlement>(await q(`select ${RIGHT} from cert_entitlements where order_id = $1`, [id])),
     revokeEntitlement: async (id, t) => { await q(`update cert_entitlements set revoked_at = ${at(2)} where id = $1`, [id, t]); },
@@ -161,6 +172,10 @@ export interface DeskStore {
   /** 運営の操作の記録。足すだけで、直せない。 */
   log(l: { at: number; by: string; action: string; order: string | null; attempt: string | null; reason: string }): Promise<void>;
   attention(): Promise<Row[]>;
+  /** 口座と注文が合わなかった知らせ、注文が見つからなかった知らせ。 */
+  strayEvents(): Promise<Row[]>;
+  /** 問い合わせと返金のとき、注文番号か決済の番号から、元の注文と口座を特定する。氏名やメールは返さない。 */
+  findOrder(text: string): Promise<Row[]>;
   attempts(orderId: string): Promise<Row[]>;
   bank(track: string): Promise<BankQuestion[]>;
   addQuestion(n: NewQuestion): Promise<number>;
@@ -197,6 +212,12 @@ export function deskStore(q: Query): DeskStore {
     extendRight: async (id, until) => { await q(`update cert_entitlements set expires_at = greatest(expires_at, ${at(2)}) where id = $1`, [id, until]); },
     log: async (l) => { await q(`insert into cert_staff_log (at, by_id, action, order_id, attempt_id, reason) values (${at(1)}, $2, $3, $4, $5, $6)`, [l.at, l.by, l.action, l.order, l.attempt, l.reason]); },
     attention: () => q(`select id, product_id as product, amount, status, attention, duplicate_amount as "duplicateAmount", ${ms('refund_asked_at', 'refundAskedAt')}, ${ms('created_at', 'createdAt')} from cert_orders where attention is not null order by created_at limit 200`),
+    strayEvents: () => q(`select e.id, k.label as account, e.type, e.ref, e.amount, e.outcome, e.order_id as "order", ${ms('e.occurred_at', 'at')} from cert_payment_events e join payment_accounts k on k.id = e.account_id where e.outcome in ('wrong_account', 'unknown_order') order by e.occurred_at desc limit 200`),
+    findOrder: (text) => q(`select o.id, o.customer_id as customer, o.product_id as product, o.status, o.amount, (o.contract->>'general')::int as "listPrice", o.audience, o.currency, o.refunded_amount as "refundedAmount",
+        x.seller, x.payee, x.certifier, json_build_object('label', k.label, 'holder', k.holder, 'provider', k.provider, 'mode', k.mode, 'ref', k.ref) as account, o.provider_ref as "paymentRef", o.duplicate_ref as "duplicateRef", o.attention,
+        ${ms('o.created_at', 'createdAt')}, ${ms('o.paid_at', 'paidAt')}, ${ms('o.closed_at', 'closedAt')}, ${ms('o.canceled_at', 'canceledAt')}, ${ms('o.refund_asked_at', 'refundAskedAt')}, ${ms('o.refunded_at', 'refundedAt')},
+        coalesce((select json_agg(json_build_object('type', e.type, 'ref', e.ref, 'amount', e.amount, 'outcome', e.outcome, 'at', round(extract(epoch from e.occurred_at) * 1000)::float8) order by e.occurred_at, e.processed_at) from cert_payment_events e where e.order_id = o.id), '[]') as events
+      from cert_orders o join cert_parties x on x.id = o.parties_id join payment_accounts k on k.id = o.account_id where o.id::text = $1 or o.provider_ref = $1 or o.duplicate_ref = $1 order by o.created_at limit 20`, [text]),
     // 運営が障害の対応をするときに見る。答えや点数は出さない。
     attempts: (order) => q(`select a.id, ${ms('a.started_at', 'startedAt')}, ${ms('a.submitted_at', 'submittedAt')}, a.voided is not null as voided, coalesce((a.result->>'passed')::boolean, false) as passed from cert_attempts a join cert_entitlements e on e.id = a.entitlement_id where e.order_id = $1 order by a.started_at`, [order]),
     bank: async (track) => Promise.all(((await q(`select ${QUESTION}, evidence, track, retired_at is not null as retired, materials_ready as "materialsReady", details,
