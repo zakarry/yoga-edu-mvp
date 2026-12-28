@@ -1,5 +1,6 @@
 import data from './pages.json';
 import more from './pages-additional.json';
+import rev from './revision-2.json';
 
 /*
   2026-12-26: 1枚の画像に文字・絵・問題を焼き込んでいた教科書を、部品に分ける試作。
@@ -18,7 +19,11 @@ export type Text = { ja: string; en?: string };
 
 export type FlowStep = { kind: 'asana' | 'breath' | 'meditation'; text: Text };
 export type PracticeStep = { dir: 'ready' | 'in' | 'out' | 'hold' | 'watch'; open?: 'L' | 'R'; text: Text };
-type Base = { id: string; levels: Level[]; sources: string[] };
+/** 枠の色分け。try=実践、science=体のしくみ、find=発見、yoga=ヨガの伝統、care=注意、plain=色を付けない（連盟の教育方針など）。 */
+export type Tone = 'try' | 'science' | 'find' | 'yoga' | 'care' | 'plain';
+/** 安全の案内の出し分け。know=知識、practice=一般の実践、special=その呼吸法だけの注意がある、measure=測定・体調。 */
+export type PageKind = 'know' | 'practice' | 'special' | 'measure';
+type Base = { id: string; levels: Level[]; sources: string[]; tone?: Tone; label?: Text; to?: string };
 export type Block = Base & (
   | { type: 'route'; heading: Text; hint: Text; media: string; alt: Text; wide?: boolean; stops: { x: number; y: number; to?: [number, number]; name: Text; text: Text; media?: string }[] }
   | { type: 'emergency'; heading: Text; text: Text }
@@ -40,9 +45,30 @@ export const BOOK = data.book as Text;
 /** 2026-12-26 に承認された11ページ。内容を変えたら、テストが止める。 */
 export const APPROVED_PAGE_IDS: ReadonlySet<string> = new Set([...data.pages, ...(more.status === 'approved' ? more.pages : [])].map((p) => p.id));
 const order = (id: string) => { const [a, b] = id.split('-').map(Number); return a * 100 + b; };
-/** 先に承認された11ページと、追加の14ページ（2026-12-26 に承認）を、章の順に並べる。 */
-export const PAGES = ([...data.pages, ...more.pages] as unknown as TextbookPage[]).sort((a, b) => order(a.id) - order(b.id));
-export const SOURCES: Record<string, { title: string; url: string | null }> = { ...data.sources, ...more.sources };
+/**
+  2026-12-28: 改訂2の案（承認前）。足す文章・色分け・安全の案内だけを revision-2.json に分けて置く。
+  承認ずみの本文（pages.json と pages-additional.json）は1文字も変えない。
+*/
+type Insert = { page: string; after?: string; before?: string; blocks: Block[] };
+export const REVISION = rev as unknown as {
+  version: string; status: 'draft' | 'approved';
+  kinds: Record<string, PageKind>; hooks: Record<string, { label: Text; text: Text }>;
+  note: Record<'title' | 'easy' | 'stop' | 'call' | 'ask' | 'line' | 'link' | 'linkMore', Text>;
+  guide: Record<'title' | 'lead' | 'before' | 'own' | 'stop' | 'stopLead' | 'emergency' | 'number' | 'doctor' | 'doctorPages', Text>;
+  doctorRefs: { page: string; text: Text }[]; tones: Record<string, Record<string, Tone>>; inserts: Insert[];
+};
+function revised(p: TextbookPage): TextbookPage {
+  const blocks = [...p.blocks];
+  for (const i of REVISION.inserts) if (i.page === p.id) {
+    const at = blocks.findIndex((b) => b.id === (i.before ?? i.after));
+    if (at < 0) throw new Error(`${p.id}: ${i.before ?? i.after}`);
+    blocks.splice(i.before ? at : at + 1, 0, ...i.blocks);
+  }
+  return { ...p, blocks };
+}
+/** 先に承認された11ページと、追加の14ページ（2026-12-26 に承認）を、章の順に並べ、改訂2の案を重ねる。 */
+export const PAGES = ([...data.pages, ...more.pages] as unknown as TextbookPage[]).map(revised).sort((a, b) => order(a.id) - order(b.id));
+export const SOURCES: Record<string, { title: string; url: string | null }> = { ...data.sources, ...more.sources, ...rev.sources };
 export const SAFETY = data.safety as unknown as {
   stop: { ja: string[]; en: string[] }; emergency: { ja: string[]; en: string[] };
   /** 1 やめる ／ 2 119番 ／ 3 それ以外。どのページでも、この順で出す。 */
@@ -59,6 +85,30 @@ export function blocksFor(page: TextbookPage, level: Level): Block[] {
 
 export function sourcesOf(page: TextbookPage, level: Level): string[] {
   return [...new Set([...blocksFor(page, level).flatMap((b) => b.sources), ...SAFETY.sources])];
+}
+
+export type NoteSize = 'full' | 'mid' | 'brief' | 'line';
+export function toneOf(page: TextbookPage, b: Block): Tone {
+  const set = b.tone ?? REVISION.tones[page.id]?.[b.id];
+  if (set) return set;
+  if (moves(b)) return 'try';
+  // 呼吸マネージャーの「説明できるようになろう」は、破線の枠と印で分けてあるので、色を付けない。
+  if (b.type === 'check' || !b.levels.includes(1) || b.sources.every((s) => s === 'TX')) return 'plain';
+  return 'science';
+}
+
+/**
+  手順の前に出す注意の長さ。
+  full=全文、mid=やめる目安と119番の案内、brief=やめる目安だけ、line=知識のページの小さな体験に添える1行。
+  同じページの2回目からは短くする。その呼吸法だけの注意があるページでは、2回目からも119番の案内を残す（mid）。
+*/
+export function noteFor(page: TextbookPage, b: Block, earlier: Block[]): NoteSize | null {
+  if (!moves(b)) return null;
+  const kind = REVISION.kinds[page.id];
+  // 119番の目安の一覧が本文にあるページ（4-9）は、一覧と重ねない。
+  if (kind === 'know' || page.blocks.some((x) => x.type === 'emergency')) return 'line';
+  if (!earlier.some(moves)) return 'full';
+  return kind === 'special' ? 'mid' : 'brief';
 }
 
 /** 体を動かして呼吸を扱うページか。注意（やめる目安）を必ず付ける。 */

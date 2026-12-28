@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
-import { APPROVED_PAGE_IDS, PAGES, SAFETY, SOURCES, blocksFor, needsSafety, teacherChunks } from '../src/textbook/textbook';
+import { APPROVED_PAGE_IDS, PAGES, REVISION, SAFETY, SOURCES, blocksFor, moves, needsSafety, noteFor, teacherChunks } from '../src/textbook/textbook';
 import { CHECK_REFS, textbookDrill } from '../src/textbook/drill';
 import { showTextbook, showTextbookPreview } from '../src/textbook/preview';
 
 const approved = readFileSync('src/textbook/pages.json', 'utf8');
 const added = readFileSync('src/textbook/pages-additional.json', 'utf8');
-const raw = approved + added;
+const revision = readFileSync('src/textbook/revision-2.json', 'utf8');
+const raw = approved + added + revision;
 const every = new Set(PAGES.flatMap((p) => p.blocks.map((b) => `${p.id}/${b.id}`)));
 
 test('本番のホストでは出さない。確認用の画面でも、指定したときだけ', () => {
@@ -35,6 +36,7 @@ test('どの部品にも、出典と日本語・英語がある', () => {
     for (const [k, x] of Object.entries(v)) walk(x, `${at}.${k}`);
   };
   walk(PAGES, 'pages');
+  walk(REVISION, 'revision');
 });
 
 test('専門の説明は一般向けに出さず、専門には一般の内容も出す', () => {
@@ -117,15 +119,61 @@ test('ドリルには承認した問題だけを、教科書と同じ正解と�
   }
 });
 
-test('119番の目安は、どのページでも1か所から出し、意識の異常に条件を付けない', () => {
+test('119番の目安の一覧は、安全ガイドと4-9に、同じ1か所から出す。意識の異常に条件を付けない', () => {
   for (const w of ['息切れ', '胸の痛み', '圧迫される', '急にふらつく', '唇が青い', '返事がない', '返事がおかしい']) assert.ok(SAFETY.emergency.ja.some((s) => s.includes(w)), w);
   assert.doesNotMatch(approved.replace(/"safety"[\s\S]*?"pages"/, ''), /強いときは119番|痛みは119番/);
   const view = readFileSync('src/textbook/TextbookPreview.tsx', 'utf8');
-  // 練習・1回の流れ・数える練習の3つとも、手順の前に出す。
-  assert.ok(view.indexOf('<StopNote') < view.indexOf('className="tb-steps"'));
-  assert.match(view, /<StopNote lang=\{lang\} brief=\{brief\} \/><Flow /);
-  assert.match(view, /<StopNote lang=\{lang\} brief=\{brief\} \/><p>\{say\(block\.text, lang\)\}<\/p><Observe /);
+  // 練習・1回の流れ・数える練習の3つとも、注意を手順の前に出す。行わないときの条件も、注意の中（手順の前）に出す。
+  assert.ok(view.indexOf('<SafetyNote lang={lang} size={note} avoid={block.avoid} />') > 0);
+  assert.ok(view.indexOf('<SafetyNote lang={lang} size={note} avoid={block.avoid} />') < view.indexOf('className="tb-steps"'));
+  assert.match(view, /<SafetyNote lang=\{lang\} size=\{note!\} \/><Flow /);
+  assert.match(view, /<SafetyNote lang=\{lang\} size=\{note!\} \/><p>\{say\(block\.text, lang\)\}<\/p><Observe /);
+  // 安全ガイドには、承認ずみの一覧・やめる目安・医師への相談・#7119 を、全部出す。
+  const guide = view.slice(view.indexOf('export function SafetyGuide'), view.indexOf('function BlockView('));
+  for (const w of ['SAFETY.ask', 'SAFETY.stop[lang]', 'SAFETY.then', '<Emergency', '{first}', 'text={call}', '{rest}']) assert.ok(guide.includes(w), w);
+  assert.match(view.slice(view.indexOf('function Emergency'), view.indexOf('function PageRef')), /SAFETY\.call[\s\S]*SAFETY\.emergency\[lang\][\s\S]*SAFETY\.unsure/);
   assert.doesNotMatch(raw, /ページの下|bottom of this page/);
+});
+
+test('改訂2：どの練習にも、手順の前の注意がある。種類によって長さを変えても、大事な目安は抜けない', () => {
+  assert.deepEqual(Object.keys(REVISION.kinds).sort(), PAGES.map((p) => p.id).sort());
+  assert.deepEqual(Object.keys(REVISION.hooks).sort(), PAGES.map((p) => p.id).sort());
+  for (const p of PAGES) for (const level of [1, 2] as const) {
+    const all = blocksFor(p, level);
+    const sizes = all.flatMap((b, i) => (moves(b) ? [noteFor(p, b, all.slice(0, i))] : []));
+    assert.ok(sizes.length && sizes.every(Boolean), p.id);
+    const kind = REVISION.kinds[p.id];
+    if (kind === 'know' || p.id === '4-9') assert.ok(sizes.every((s) => s === 'line'), p.id);
+    else assert.deepEqual(sizes, sizes.map((_, i) => (i === 0 ? 'full' : kind === 'special' ? 'mid' : 'brief')), p.id);
+    // 練習の手順があるページを、知識のページにしない。
+    if (all.some((b) => b.type === 'practice')) assert.ok(kind === 'practice' || kind === 'special', p.id);
+  }
+  assert.deepEqual([REVISION.kinds['6-13'], REVISION.kinds['17-3']], ['special', 'special']);
+  const n = REVISION.note;
+  for (const w of ['苦しさ', 'めまい', '手足や口のしびれ', '胸の痛み', '強い動悸', '不安', 'すぐに練習をやめて']) assert.ok(n.stop.ja.includes(w), w);
+  for (const t of [n.call.ja, n.line.ja]) assert.match(t, /急な呼吸困難[\s\S]*激しい胸の痛み[\s\S]*待たず[\s\S]*119番/);
+  for (const w of ['妊娠中', '持病', '痛み', '心臓']) assert.ok(n.ask.ja.includes(w) && n.linkMore.ja.includes(w), w);
+  assert.match(REVISION.guide.number.ja, /数字がよくても/);
+});
+
+test('改訂2：注意を折りたたまず、安全ガイドへはどのページからも1回で行ける', () => {
+  const view = readFileSync('src/textbook/TextbookPreview.tsx', 'utf8');
+  const note = view.slice(view.indexOf('function SafetyNote'), view.indexOf('function BlockView('));
+  assert.doesNotMatch(note, /<details|hidden|aria-expanded/);
+  assert.match(readFileSync('src/textbook/TextbookReader.tsx', 'utf8'), /\{!guide && <a href="#safety">安全ガイド<\/a>\}/);
+  assert.doesNotMatch(readFileSync('src/textbook/textbook.css', 'utf8'), /#8f2415/);
+});
+
+test('改訂2：ATPの説明で、間違えやすい言い方をしていない', () => {
+  const own = JSON.stringify(REVISION.inserts) + JSON.stringify(REVISION.hooks);
+  assert.match(own, /アデノシン三リン酸/);
+  assert.match(own, /エネルギーそのものの名前ではなく/);
+  assert.match(own, /酸素は、エネルギー源そのものではありません/);
+  assert.match(own, /酸素を直接使わずに、少しのATPをつくる道もあります/);
+  assert.doesNotMatch(own, /深呼吸|深い呼吸|\d+分子|\d+倍|\d+%|酸素がなければ/);
+  const at = (id: string) => PAGES.find((p) => p.id === id)!.blocks.map((b) => b.id);
+  assert.ok(at('5-7').indexOf('atp') < at('5-7').indexOf('cell'));
+  assert.equal(at('4-1')[at('4-1').indexOf('route') + 1], 'atp');
 });
 
 test('確認問題の正解の位置が、1か所に偏らない', () => {
@@ -167,7 +215,7 @@ test('以前の図版との食い違い：21件すべてに、直した説明と
   }
 });
 
-test('すぐやめる欄は、承認された文のとおり、やめる→119番→それ以外の順に出す', () => {
+test('安全ガイドのやめる目安は、承認された文のとおり、やめる→119番→それ以外の順に出す', () => {
   assert.deepEqual(SAFETY.then.map((t) => t.ja), [
     'まず、練習をやめます。',
     '119番の目安に当てはまるときは、回復を待たず、すぐに119番に連絡します。',
@@ -179,9 +227,6 @@ test('すぐやめる欄は、承認された文のとおり、やめる→119�
 
 test('印刷：本文の枠は、ふつうに上から並べる（並べ方の指定があると、改ページの位置で枠が消えた）', () => {
   assert.match(readFileSync('src/textbook/textbook.css', 'utf8'), /@media print \{[\s\S]*?\.tb-body \{ display:block; \}/);
-  // 印刷では並べ替えが効かないので、119番の目安は、文書の中でも本文より先に置く。
-  const view = readFileSync('src/textbook/TextbookPreview.tsx', 'utf8');
-  assert.ok(view.indexOf('className="tb-safety"') > 0 && view.indexOf('className="tb-safety"') < view.indexOf('{blocksFor(page, level).map('));
 });
 
 test('紙袋で吐いた息を吸い直す方法は、使わないと書く', () => {
