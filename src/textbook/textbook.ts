@@ -10,7 +10,7 @@ import rev from './revision-2.json';
 
   - ここに置く確認問題は、公開してよい練習用だけ。正式試験の問題と正答は、
     公開リポジトリにも配信ファイルにも置かない。
-  - 25ページの日本語の本文は承認ずみ。公開はまだで、本番のホストでは出さない（preview.ts）。
+  - 25教材の日本語の本文は承認ずみ。公開はまだで、本番のホストでは出さない（preview.ts）。
 */
 
 export type Lang = 'ja' | 'en';
@@ -46,7 +46,7 @@ export const BOOK = data.book as Text;
 export const APPROVED_PAGE_IDS: ReadonlySet<string> = new Set([...data.pages, ...(more.status === 'approved' ? more.pages : [])].map((p) => p.id));
 const order = (id: string) => { const [a, b] = id.split('-').map(Number); return a * 100 + b; };
 /**
-  2026-12-28: 改訂2の案（承認前）。足す文章・色分け・安全の案内だけを revision-2.json に分けて置く。
+  2026-12-28 18:51 に承認された改訂2。足す文章・色分け・安全の案内だけを revision-2.json に分けて置く。
   承認ずみの本文（pages.json と pages-additional.json）は1文字も変えない。
 */
 type Insert = { page: string; after?: string; before?: string; blocks: Block[] };
@@ -54,6 +54,8 @@ export const REVISION = rev as unknown as {
   version: string; status: 'draft' | 'approved';
   kinds: Record<string, PageKind>; hooks: Record<string, { label: Text; text: Text }>;
   note: Record<'title' | 'easy' | 'stop' | 'call' | 'ask' | 'watch' | 'move' | 'guide' | 'common' | 'commonLink' | 'holdLink', Text>;
+  /** もくじの紹介文。本文の書き出しが問いかけの答えになる教材だけ、別の文にする。 */
+  teasers: Record<string, Text>;
   moveNote: string[]; avoid: Record<string, Text>; leadAfter: Record<string, string>;
   guide: Record<'title' | 'lead' | 'before' | 'own' | 'stop' | 'stopLead' | 'emergency' | 'number' | 'doctor' | 'doctorPages', Text>;
   doctorRefs: { page: string; text: Text }[]; tones: Record<string, Record<string, Tone>>; inserts: Insert[];
@@ -67,7 +69,7 @@ function revised(p: TextbookPage): TextbookPage {
   }
   return { ...p, blocks: blocks.map((b) => (b.type === 'practice' && REVISION.avoid[`${p.id}/${b.id}`] ? { ...b, avoid: REVISION.avoid[`${p.id}/${b.id}`] } : b)) };
 }
-/** 先に承認された11ページと、追加の14ページ（2026-12-26 に承認）を、章の順に並べ、改訂2の案を重ねる。 */
+/** 先に承認された11ページと、追加の14ページ（2026-12-26 に承認）を、章の順に並べ、改訂2を重ねる。 */
 export const PAGES = ([...data.pages, ...more.pages] as unknown as TextbookPage[]).map(revised).sort((a, b) => order(a.id) - order(b.id));
 export const SOURCES: Record<string, { title: string; url: string | null }> = { ...data.sources, ...more.sources, ...rev.sources };
 export const SAFETY = data.safety as unknown as {

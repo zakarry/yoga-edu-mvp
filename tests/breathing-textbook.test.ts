@@ -228,6 +228,16 @@ test('追加の14ページも承認ずみ。変えていない', () => {
   assert.ok(PAGES.every((p) => APPROVED_PAGE_IDS.has(p.id)));
 });
 
+test('改訂2は承認ずみ。変えていない。公開版に、確認用の言葉が残っていない', () => {
+  // 2026-12-28 18:51 に承認（本文・ATPの説明・安全情報・色分け・問いかけ）。もくじの紹介文は、同じ日の指示で加えた。
+  assert.equal(REVISION.status, 'approved');
+  assert.equal(createHash('sha256').update(revision).digest('hex'), 'f1d72db5878fae8cec72376c2dba93110cfaa13a7865f0d7fb9c15de43e885b0');
+  const reader = readFileSync('src/textbook/TextbookReader.tsx', 'utf8');
+  for (const w of ['承認前', '未公開', '確認用の見本', '試作', '25ページ']) assert.ok(!reader.includes(w) && !revision.includes(w), w);
+  assert.match(reader, /この25の教材から出題します/);
+  assert.match(reader, /REVISION\.teasers\[p\.id\] \?\? p\.lead/);
+});
+
 test('薬・病名・息止めについて、危ない言い方をしていない', () => {
   for (const w of ['薬をやめてよい', '必ず治', '治ります', '血圧が下が', '長く止めるほど上達', '袋を口に当てます']) assert.ok(!added.includes(w), w);
 });

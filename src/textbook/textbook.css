@@ -268,5 +268,11 @@
 .tb-contents li b, .tb-contents li span { display:block; } .tb-contents li span { color:var(--quiet); }
 .tb-foot { margin-top:32px; font-size:.9rem; color:var(--quiet); }
 @media print { .tb-pager { display:none; } }
-.tb-draftnote { padding:6px 16px; text-align:center; font-size:.85rem; color:var(--quiet); }
-@media print { .tb-draftnote { display:none; } }
+/* サイト全体の設定（横のはみ出しを隠す）があると、上の帯が画面に残らない。受験者の画面だけ、もとに戻す。 */
+html:has(.tb-reader), body:has(.tb-reader), #root:has(.tb-reader) { overflow-x:visible !important; }
+@media (max-width:520px) {
+  .tb-reader .tb-bar { gap:2px; padding:4px 10px; font-size:.86rem; }
+  .tb-reader .tb-bar a { padding:0 5px; white-space:nowrap; }
+  .tb-reader .tb-where { white-space:nowrap; }
+  .tb.tb-reader .tb-print { padding:4px 8px; white-space:nowrap; }
+}

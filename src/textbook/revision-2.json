@@ -1,6 +1,52 @@
 {
+ "teasers": {
+  "1-4": {
+   "ja": "走ったあと、息が速くなるのは、なぜでしょう？ 体の中の「知らせ」をたどります。",
+   "en": "Why does breathing speed up after a run? Follow the signals inside the body."
+  },
+  "2-8": {
+   "ja": "肺には、だれが空気を入れているのでしょう？ 胸とお腹の動きから考えます。",
+   "en": "Who puts the air into your lungs? Look for the answer in the chest and belly."
+  },
+  "4-1": {
+   "ja": "いま吸った酸素が、足の先に届くまでの旅をたどります。",
+   "en": "Follow the oxygen you just breathed in on its way to your toes."
+  },
+  "5-7": {
+   "ja": "朝ごはんと、今吸った空気には、どんな関係があるのでしょう？",
+   "en": "What connects your breakfast and the air you just breathed in?"
+  },
+  "6-13": {
+   "ja": "呼吸に、四角い箱の名前がついているのは、なぜでしょう？",
+   "en": "Why would a breathing practice be named after a box?"
+  },
+  "7-1": {
+   "ja": "呼吸は、なぜ意識しても、意識しなくてもできるのでしょう？",
+   "en": "Why can you breathe both with and without thinking about it?"
+  },
+  "8-2": {
+   "ja": "ぐっすり眠っているとき、脳と体では、何が起きているのでしょう？",
+   "en": "What happens in your brain and body while you are fast asleep?"
+  },
+  "9-2": {
+   "ja": "「疲れるのは、呼吸が浅いせい」。本当に、そうでしょうか？",
+   "en": "\"You are tired because you breathe shallowly.\" Is that really so?"
+  },
+  "12-5": {
+   "ja": "走ると息が弾むのは、なぜでしょう？ 運動の前、途中、あとの呼吸を考えます。",
+   "en": "Why do you breathe harder when you run? Think about breathing before, during and after exercise."
+  },
+  "13-2": {
+   "ja": "「あー」と声を出すと、のどがふるえます。そのとき、何が起きているのでしょう？",
+   "en": "Say \"ah\" and your throat trembles. What is happening?"
+  },
+  "15-5": {
+   "ja": "体が硬くても、ヨガはできるのでしょうか？ 長く、安全に続けるための知恵を学びます。",
+   "en": "Can you do yoga if you are stiff? Learn how to keep going safely."
+  }
+ },
  "version": "改訂2",
- "status": "draft",
+ "status": "approved",
  "sources": {
   "ATPS": {
    "title": "StatPearls Physiology, Adenosine Triphosphate（Dunn・Grider、2023年2月13日更新）",

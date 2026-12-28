@@ -76,7 +76,7 @@ const UI = {
   right: { ja: '正解です。', en: 'Correct.' },
   wrong: { ja: 'もう一度考えてみましょう。', en: 'Not quite. Try another.' },
   draft: { ja: '確認用の見本です。このページの文章は承認前で、公開していません。', en: 'Preview only. The text on this page is an unapproved draft. The English is also a draft.' },
-  approved: { ja: '確認用の見本です。承認ずみの本文に、改訂2の案（承認前）を重ねています。公開していません。', en: 'Preview only. Approved Japanese text with the draft of revision 2 on top. Not public. The English is a draft.' },
+  approved: { ja: '確認用の見本です。日本語の文章は、改訂2として承認ずみです。公開していません。', en: 'Preview only. The Japanese text is approved as revision 2. Not public. The English is a draft.' },
   asana: { ja: 'アーサナ', en: 'Asana' },
   breath: { ja: '呼吸', en: 'Breath' },
   meditation: { ja: '瞑想', en: 'Meditation' },
@@ -492,7 +492,7 @@ export function PageArticle({ page, level, lang, notes }: { page: TextbookPage; 
             <details className="tb-legacy" lang="ja">
               <summary>以前の図版で学んだ方へ：変わったところ</summary>
               <ul>{legacy.filter((x) => x.page === page.id).map((x) => <li key={x.old}><b>以前の図版 {x.old}</b><span>{x.was}</span><span>→ {x.now}</span></li>)}</ul>
-              <p>呼吸検定は、このページの内容から出題します。</p>
+              <p>呼吸検定は、この教材の内容から出題します。</p>
             </details>
           )}
           <footer className="tb-sources">
