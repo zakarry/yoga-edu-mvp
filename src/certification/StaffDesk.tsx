@@ -12,7 +12,20 @@ export const WHY: Record<string, string> = {
 const STATUS: Record<string, string> = { pending: '支払い待ち', paid: '支払い済み', failed: '支払い失敗', expired: '期限切れ', refunded: '返金済み' };
 const ACTION: Record<string, string> = {
   refund: '返金を頼んだ', 'refund.force': '受験のあとの返金を頼んだ', refundDuplicate: '二重の分の返金を頼んだ', settle: '確認を終えた', extend: '期限を延ばした', void: '受験を無効にした',
-  hold: '結果を保留にした', release: '保留をやめた', cancelPass: '合格を取り消した', restorePass: '取消しを戻した',
+  hold: '結果を保留にした', release: '保留をやめた', cancelPass: '合格を取り消した', restorePass: '取消しを戻した', finding: '照合の確認を終えた',
+};
+const DIFF: Record<string, [string, string]> = {
+  payment_not_recorded: ['支払われているのに、注文は支払い待ちです', '決済会社の画面で、この支払いの知らせ（checkout.session.completed）を送り直してください。届くと、受験できるようになります。'],
+  unknown_payment: ['注文が見つからない入金です', '決済会社の画面で内容を確かめてください。'],
+  wrong_account: ['別の口座の注文への入金です', '入金した口座の画面で内容を確かめ、返金するかを決めてください。'],
+  amount_differs: ['入金の額が、注文と違います', '差が出た理由を確かめてください。'],
+  second_payment: ['同じ注文に、もう1つ入金があります', '決済会社の画面で確かめ、重なっていれば、その分を返してください。'],
+  refund_not_recorded: ['決済会社では返金済みですが、注文に記録がありません', '決済会社の画面で、返金の知らせ（charge.refunded）を送り直してください。'],
+  refund_missing: ['注文は返金済みですが、決済会社の返金額が足りません', '返金が失敗していないか、決済会社の画面で確かめてください。'],
+  refund_stuck: ['返金を頼んで1日たちましたが、返金されていません', '決済会社の画面で、残高と返金の状態を確かめてください。'],
+  payment_missing: ['注文は支払い済みですが、決済会社に入金がありません', '決済の番号を、決済会社の画面で探してください。'],
+  no_right: ['支払い済みなのに、受験できるようになっていません', '開発の担当へ知らせてください。'],
+  disputed: ['不審請求（カード会社への異議申立て）です', '回答の期限があります。決済会社の画面で、すぐに確かめてください。'],
 };
 const EVENT: Record<string, string> = { wrong_account: '注文とは別の口座からの知らせ', unknown_order: '注文が見つからない知らせ' };
 type Alert = { id: string; amount: number; attention: string; duplicateAmount: number | null; refundAskedAt: number | null; createdAt: number };
@@ -23,6 +36,8 @@ type Found = {
 };
 type Try = { id: string; startedAt: number; submittedAt: number | null; voided: boolean; passed: boolean; heldAt: number | null; canceledAt: number | null; credential: string | null };
 type Log = { at: number; by: string; action: string; reason: string; before: Record<string, unknown>; after: Record<string, unknown> };
+type Finding = { account: string; label: string; kind: string; ref: string; order: string | null; detail: { theirs?: number | null; ours?: number | null; status?: string }; firstSeen: number };
+type RunRow = { account: string; label: string; ended: boolean; at: number | null; ok: boolean | null; payments: number; others: number; auto: boolean; okAt: number | null };
 type Ask = { candidate: string; memberNo: string; askedAt: number };
 
 const yen = (n: number) => `${n.toLocaleString('ja-JP')}円`;
@@ -146,6 +161,42 @@ function MemberAsk({ ask: a, need, busy, onSend }: { ask: Ask; need: number | nu
   );
 }
 
+function Reconcile({ ask, run, busy }: { ask: <T>(a: string, b?: Record<string, unknown>) => Promise<T>; run: (w: () => Promise<unknown>) => Promise<void>; busy: boolean }) {
+  const [data, setData] = useState<{ runs: RunRow[]; findings: Finding[] } | null>(null);
+  const load = useCallback(async () => setData(await ask('staff.findings')), [ask]);
+  useEffect(() => { void run(load); }, [run, load]);
+  if (!data) return <p role="status">読み込んでいます。</p>;
+  const late = (r: RunRow) => !r.ended && (r.okAt === null || Date.now() - r.okAt > 36 * 3_600_000);
+  return (
+    <>
+      <section className="ct-card">
+        <h2>決済会社の記録との照合</h2>
+        <p>毎日1回、入金・返金・不審請求を、注文と見比べます。見つけるだけで、注文もお金も動かしません。</p>
+        {data.runs.map((r) => (
+          <div key={r.account} className="ct-task"><b>{r.label}</b>
+            <p>{r.ended ? '解約ずみの口座なので、照合しません。' : r.at === null ? 'まだ一度も照合していません。' : `${at(r.at)}　${r.ok ? `入金${r.payments}件を確かめました` : '決済会社の記録を取れませんでした'}${r.auto ? '（自動）' : '（手動）'}${r.others ? `。ほかの商品の入金 ${r.others}件` : ''}`}</p>
+            {r.at !== null && late(r) && <p className="ct-error">1日半以上、照合が済んでいません。{r.okAt ? `最後に済んだのは ${at(r.okAt)} です。` : ''}</p>}
+          </div>
+        ))}
+        <button type="button" disabled={busy} onClick={() => void run(async () => { await ask('staff.reconcile'); await load(); })}>今すぐ照合する</button>
+      </section>
+      <section className="ct-card">
+        <h2>食い違い</h2>
+        {!data.findings.length && <p>いまはありません。</p>}
+        {data.findings.map((f) => (
+          <div key={`${f.account}${f.kind}${f.ref}`} className="ct-task">
+            <b>{DIFF[f.kind]?.[0] ?? f.kind}</b>
+            <p>{DIFF[f.kind]?.[1]}</p>
+            <p>{f.label}　{f.kind === 'no_right' ? '' : `決済の番号 ${f.ref}`}{f.order && <><br />注文 {f.order}</>}
+              {typeof f.detail.theirs === 'number' && <><br />決済会社 {yen(f.detail.theirs)}</>}{typeof f.detail.ours === 'number' && <><br />注文の記録 {yen(f.detail.ours)}</>}{f.detail.status && <><br />状態 {f.detail.status}</>}<br />{at(f.firstSeen)} に見つかりました</p>
+            <Settle busy={busy} onDo={(reason) => void run(async () => { await ask('staff.finding', { account: f.account, kind: f.kind, ref: f.ref, reason }); await load(); })} />
+          </div>
+        ))}
+      </section>
+    </>
+  );
+}
+
 export type Extra = { id: string; label: string; body: ReactNode };
 export function StaffDesk({ call, extra = [] }: { call: Call; extra?: Extra[] }) {
   const [tab, setTab] = useState('orders');
@@ -175,11 +226,11 @@ export function StaffDesk({ call, extra = [] }: { call: Call; extra?: Extra[] })
   const show = (id: string) => run(async () => { setOpen((await ask<{ orders: Found[] }>('staff.find', { text: id })).orders[0] ?? null); });
   // 返金の知らせは、少しあとに届く。
   const again = async (id?: string) => { await load(); if (id) setOpen((await ask<{ orders: Found[] }>('staff.find', { text: id })).orders[0] ?? null); };
-  const tabs = [{ id: 'orders', label: `注文${data?.orders.length ? `（${data.orders.length}）` : ''}` }, { id: 'members', label: `会員の確認${data?.requests.length ? `（${data.requests.length}）` : ''}` }, ...extra];
+  const tabs = [{ id: 'orders', label: `注文${data?.orders.length ? `（${data.orders.length}）` : ''}` }, { id: 'members', label: `会員の確認${data?.requests.length ? `（${data.requests.length}）` : ''}` }, { id: 'reconcile', label: '照合' }, ...extra];
   return (
     <>
       <h1>運営の画面</h1>
-      <div className={`ct-tabs${tabs.length > 2 ? ' ct-tabs3' : ''}`} role="group" aria-label="運営の仕事">{tabs.map((t) => <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>{t.label}</button>)}</div>
+      <div className={`ct-tabs${tabs.length === 3 ? ' ct-tabs3' : ''}`} role="group" aria-label="運営の仕事">{tabs.map((t) => <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>{t.label}</button>)}</div>
       {error && <p className="ct-error" role="alert">{error}</p>}
       {note && <p className="ct-ok" role="status">{note}</p>}
       {tab === 'orders' && data && (
@@ -223,6 +274,7 @@ export function StaffDesk({ call, extra = [] }: { call: Call; extra?: Extra[] })
           {data.requests.map((a) => <MemberAsk key={a.candidate} ask={a} need={data.months} busy={busy} onSend={(body) => void run(async () => { await ask('staff.member', body); await load(); })} />)}
         </section>
       )}
+      {tab === 'reconcile' && <Reconcile ask={ask} run={run} busy={busy} />}
       {extra.find((t) => t.id === tab)?.body}
     </>
   );

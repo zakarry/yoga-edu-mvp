@@ -1,8 +1,9 @@
 import { contentHash, contentOf, type Content, type Decision } from './certificationReviews.ts';
 import type { Attempt, Credential, Entitlement, Policy, Qualification, Question, Review, Store } from './certification.ts';
 import type { FreeProduct, FreeStore, Guest } from './certificationFree.ts';
+import type { Checked, Finding, Ledger, ReconcileStore } from './reconcile.ts';
 import type { LegalDoc } from './saleLegal.ts';
-import type { Membership, Order, OrderStore, Parties, Price, Product, Settings, Terms } from './orders.ts';
+import type { Account, Membership, Order, OrderStore, Parties, Price, Product, Settings, Terms } from './orders.ts';
 
 /*
   2026-12-26: 検定の記録をDBに読み書きする部分（試作）。表は docs/drafts/certification*.sql。
@@ -148,6 +149,36 @@ export function orderStore(q: Query): OrderStore {
   };
 }
 
+/** 照合。決済会社の記録と比べるための読み出しと、見つけたことの記録。 */
+export function reconcileStore(q: Query): ReconcileStore {
+  return {
+    accounts: async () => (await q(`select ${ACCOUNT} as a from payment_accounts k order by k.opened_at, k.id`)).map((r) => r.a as Account),
+    watch: async (account, from) => (await q(`select o.provider_ref as ref from cert_orders o where o.account_id = $1 and o.provider_ref is not null and o.paid_at < ${at(2)} and o.status = 'paid' and o.refund_asked_at is not null
+      union select f.ref from cert_findings f where f.account_id = $1 and f.resolved_at is null and f.kind <> 'no_right'
+      union select o.provider_ref from cert_findings f join cert_orders o on o.id = f.order_id where f.account_id = $1 and f.resolved_at is null and o.account_id = $1 and o.provider_ref is not null`, [account, from])).map((r) => r.ref as string),
+    orders: async (account, from, ids, refs) => (await q(`select o.id, o.account_id as "accountId", o.status, o.amount, o.currency, o.provider_ref as "providerRef", o.duplicate_ref as "duplicateRef", o.refunded_amount as "refundedAmount", ${ms('o.paid_at', 'paidAt')}, ${ms('o.refund_asked_at', 'refundAskedAt')}, o.attention,
+        -- 登録を消した人の受験権は、記録ごと消えている。受験権の要らない商品もある。
+        (o.candidate_id is null or p.kind = 'practical_retake' or exists (select 1 from cert_entitlements e where e.order_id = o.id)) as "hasRight"
+      from cert_orders o join cert_products p on p.id = o.product_id where (o.account_id = $1 and (o.paid_at >= ${at(2)} or o.provider_ref = any($4::text[]) or o.duplicate_ref = any($4::text[]))) or o.id = any($3::uuid[])`, [account, from, ids, refs])) as unknown as Checked[],
+    save: async (r, found: Finding[]) => {
+      await q(`insert into cert_reconcile_runs (account_id, ran_at, from_at, to_at, ok, payments, orders, others, found, by_id) values ($1, ${at(2)}, ${at(3)}, ${at(4)}, $5, $6, $7, $8, $9, $10)`, [r.accountId, r.at, r.from, r.to, r.ok, r.payments, r.orders, r.others, r.found, r.by]);
+      if (!r.ok) return;
+      // 同じ食い違いは1行のまま、見た日だけを新しくする。確認を終えたあとで中身が変わったら、もう一度一覧に出す。
+      for (const f of found) await q(`insert into cert_findings (account_id, kind, ref, order_id, detail, first_seen, last_seen) values ($1, $2, $3, $4, $5::text::jsonb, ${at(6)}, ${at(6)})
+        on conflict (account_id, kind, ref) do update set last_seen = excluded.last_seen, order_id = excluded.order_id, detail = excluded.detail,
+          resolved_at = case when cert_findings.resolved_by is not null and cert_findings.detail = excluded.detail then cert_findings.resolved_at end,
+          resolved_by = case when cert_findings.detail = excluded.detail then cert_findings.resolved_by end`, [r.accountId, f.kind, f.ref, f.orderId, JSON.stringify(f.detail), r.at]);
+      // 食い違いが消えたものは、終わりにする。不審請求だけは、対応の期限があるので、人が確認を終えるまで残す。
+      await q(`update cert_findings set resolved_at = ${at(2)} where account_id = $1 and resolved_at is null and last_seen < ${at(2)} and kind <> 'disputed'`, [r.accountId, r.at]);
+    },
+  };
+}
+/** 支払いの「代わり」の口座の記録。本物の決済会社が無いので、届いた知らせを、決済会社の記録とみなす。試験だけで使う。 */
+export async function standInLedger(q: Query, account: string): Promise<Ledger> {
+  const rows = await q(`select ref, max(order_id::text) as "orderId", coalesce(max(amount) filter (where type = 'paid'), 0) as amount, coalesce(max(amount) filter (where type = 'refunded'), 0) as refunded, min(extract(epoch from occurred_at) * 1000)::float8 as at from cert_payment_events where account_id = $1 and ref <> '' group by ref`, [account]);
+  return { payments: rows.map((r) => ({ ...r, currency: 'jpy' })) as unknown as Ledger['payments'], disputes: [] };
+}
+
 export interface Holder { number: string; name: string | null; recoveryHash: string; failed: number; failedAt: number | null; hidden: boolean }
 export interface BankQuestion { id: string; version: number; track: string; field: string; text: string; choices: string[]; answer: number; critical: string | null; group: string | null; approved: boolean; retired: boolean; materialsReady: boolean; details: Row; /** 今の版の中身の印。承認の送信に付けてもらい、見ていた中身と同じかを確かめる。 */ hash: string; reviews: { version: number; decision: Decision; comment: string; at: number; by: string; hash: string }[] }
 export type { Decision };
@@ -181,6 +212,10 @@ export interface DeskStore {
   /** 返金を頼んで、決済会社からの知らせを待っている注文。 */
   refunding(): Promise<Row[]>;
   attention(): Promise<Row[]>;
+  /** 照合：口座ごとの最後の回と、終わっていない食い違い。 */
+  findings(): Promise<{ runs: Row[]; findings: Row[] }>;
+  /** 食い違いの確認を終える。無ければ null。 */
+  settleFinding(account: string, kind: string, ref: string, by: string, at: number): Promise<{ order: string | null; detail: Row } | null>;
   /** 口座と注文が合わなかった知らせ、注文が見つからなかった知らせ。 */
   strayEvents(): Promise<Row[]>;
   /** 問い合わせと返金のとき、注文番号か決済の番号から、元の注文と口座を特定する。氏名やメールは返さない。 */
@@ -237,6 +272,13 @@ export function deskStore(q: Query): DeskStore {
     },
     refunding: () => q(`select id, product_id as product, amount, ${ms('refund_asked_at', 'refundAskedAt')} from cert_orders where status = 'paid' and refund_asked_at is not null and attention is null order by refund_asked_at limit 200`),
     attention: () => q(`select id, product_id as product, amount, status, attention, duplicate_amount as "duplicateAmount", ${ms('refund_asked_at', 'refundAskedAt')}, ${ms('created_at', 'createdAt')} from cert_orders where attention is not null order by created_at limit 200`),
+    findings: async () => ({
+      runs: await q(`select k.id as account, k.label, k.stopped_at is not null as stopped, k.ended_at is not null as ended, ${ms('r.ran_at', 'at')}, r.ok, r.payments, r.others, r.by_id is null as auto,
+        (select extract(epoch from max(g.ran_at)) * 1000 from cert_reconcile_runs g where g.account_id = k.id and g.ok)::float8 as "okAt"
+        from payment_accounts k left join lateral (select * from cert_reconcile_runs x where x.account_id = k.id order by x.id desc limit 1) r on true order by k.opened_at, k.id`),
+      findings: await q(`select f.account_id as account, k.label, f.kind, f.ref, f.order_id as "order", f.detail, ${ms('f.first_seen', 'firstSeen')} from cert_findings f join payment_accounts k on k.id = f.account_id where f.resolved_at is null order by f.first_seen limit 200`),
+    }),
+    settleFinding: async (account, kind, ref, by, t) => one(await q(`update cert_findings set resolved_at = ${at(5)}, resolved_by = $4 where account_id = $1 and kind = $2 and ref = $3 and resolved_at is null returning order_id as "order", detail`, [account, kind, ref, by, t])),
     strayEvents: () => q(`select e.id, k.label as account, e.type, e.ref, e.amount, e.outcome, e.order_id as "order", ${ms('e.occurred_at', 'at')} from cert_payment_events e join payment_accounts k on k.id = e.account_id where e.outcome in ('wrong_account', 'unknown_order') order by e.occurred_at desc limit 200`),
     findOrder: (text) => q(`select o.id, o.customer_id as customer, o.product_id as product, o.status, o.amount, (o.contract->>'general')::int as "listPrice", o.audience, o.currency, o.refunded_amount as "refundedAmount",
         x.seller, x.payee, x.certifier, json_build_object('stopped', k.stopped_at is not null, 'ended', k.ended_at is not null, 'label', k.label, 'holder', k.holder, 'provider', k.provider, 'mode', k.mode, 'ref', k.ref) as account, o.provider_ref as "paymentRef", o.duplicate_ref as "duplicateRef", o.attention,

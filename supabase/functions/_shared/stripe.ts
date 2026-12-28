@@ -1,4 +1,5 @@
 import type { Order, PaymentEvent, PaymentProvider } from './orders.ts';
+import type { Ledger, LedgerQuery, Payment } from './reconcile.ts';
 import { checkoutText } from './saleLegal.ts';
 
 /*
@@ -55,6 +56,43 @@ export function stripeProvider(key: string, site: string, pendingMinutes: number
       await post('refunds', { payment_intent: order.providerRef, 'metadata[order_id]': order.id }, `refund-${order.providerRef}`);
     },
   };
+}
+
+type Charge = { id?: unknown; payment_intent?: unknown; amount?: unknown; amount_refunded?: unknown; currency?: unknown; status?: unknown; captured?: unknown; created?: unknown; livemode?: unknown; metadata?: { order_id?: unknown } };
+/**
+ * 照合のために、口座の入金と不審請求を読む。読むだけで、何も変えない。
+ * 途中で1つでも取れなければ、全体を失敗にする（足りない記録で「食い違いなし」と言わないため）。
+ */
+export async function stripeLedger(key: string, live: boolean, ref: string, q: LedgerQuery, call: Fetch = fetch): Promise<Ledger> {
+  if (!fits(key, live)) throw new Error('この設定で使える鍵ではありません。');
+  const get = async (path: string, form: Record<string, string> = {}): Promise<Record<string, unknown>> => {
+    const res = await call(`https://api.stripe.com/v1/${path}?${new URLSearchParams(form)}`, { method: 'GET', headers: { Authorization: `Bearer ${key}` } });
+    if (!res.ok) throw new Error(`決済会社の応答が正しくありません（${res.status}）。`);
+    return await res.json();
+  };
+  if ((await get('account')).id !== ref) throw new Error('鍵と決済口座の組が違います。');
+  const all = async (path: string, form: Record<string, string>): Promise<Record<string, unknown>[]> => {
+    const rows: Record<string, unknown>[] = [];
+    for (let page = 0; page < 200; page += 1) {
+      const r = await get(path, { ...form, limit: '100', ...(rows.length ? { starting_after: String(rows.at(-1)!.id) } : {}) });
+      rows.push(...(r.data as Record<string, unknown>[]));
+      if (r.has_more !== true) return rows;
+    }
+    throw new Error('記録が多すぎて、最後まで読めませんでした。');
+  };
+  const span = { 'created[gte]': String(Math.floor(q.from / 1000)), 'created[lt]': String(Math.floor(q.to / 1000)) };
+  const toPayment = (raw: unknown): Payment[] => {
+    const c = raw as Charge;
+    if (c.status !== 'succeeded' || c.captured !== true || c.livemode !== live || typeof c.payment_intent !== 'string') return [];
+    const id = c.metadata?.order_id;
+    return [{ ref: c.payment_intent, orderId: typeof id === 'string' && /^[0-9a-f-]{36}$/.test(id) ? id : null, amount: Number(c.amount), refunded: Number(c.amount_refunded), currency: String(c.currency), at: Number(c.created) * 1000 }];
+  };
+  const payments = (await all('charges', span)).flatMap(toPayment);
+  const disputes = (await all('disputes', { 'created[gte]': span['created[gte]'] })).flatMap((d) => (typeof d.payment_intent === 'string' ? [{ ref: d.payment_intent, status: String(d.status) }] : []));
+  // 期間の外でも、返金待ち・未解決・不審請求のあるものは、1件ずつ見る。
+  const have = new Set(payments.map((p) => p.ref));
+  for (const pi of new Set([...q.refs, ...disputes.map((d) => d.ref)])) if (!have.has(pi)) payments.push(...(await all('charges', { payment_intent: pi })).flatMap(toPayment));
+  return { payments, disputes };
 }
 
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
