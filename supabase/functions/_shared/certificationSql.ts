@@ -177,7 +177,7 @@ export function reconcileStore(q: Query): ReconcileStore {
 }
 /** 支払いの「代わり」の口座の記録。本物の決済会社が無いので、届いた知らせを、決済会社の記録とみなす。試験だけで使う。 */
 export async function standInLedger(q: Query, account: string): Promise<Ledger> {
-  const rows = await q(`select ref, max(order_id::text) as "orderId", coalesce(max(amount) filter (where type = 'paid'), 0) as amount, coalesce(max(amount) filter (where type = 'refunded'), 0) as refunded, min(extract(epoch from occurred_at) * 1000)::float8 as at from cert_payment_events where account_id = $1 and ref <> '' group by ref`, [account]);
+  const rows = await q(`select ref, max(order_id::text) as "orderId", coalesce(max(amount) filter (where type = 'paid'), 0) as amount, coalesce(max(amount) filter (where type = 'refunded'), 0) as refunded, min(extract(epoch from occurred_at) * 1000)::float8 as at from cert_payment_events e where account_id = $1 and ref <> '' and not (type = 'refunded' and exists (select 1 from cert_payment_events f where f.account_id = e.account_id and f.ref = e.ref and f.type = 'refund_failed' and f.occurred_at >= e.occurred_at)) group by ref`, [account]);
   return { payments: rows.map((r) => ({ ...r, currency: 'jpy' })) as unknown as Ledger['payments'], disputes: [] };
 }
 

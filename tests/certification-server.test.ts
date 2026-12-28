@@ -1342,6 +1342,7 @@ test('返金の失敗：お金も受験も無いまま放置しない。本人�
   const [mine] = (await x.ok('orders')).orders as unknown as { status: string; refundFailed: boolean; canCancel: boolean; refunding: boolean }[];
   assert.deepEqual([mine.status, mine.refundFailed, mine.canCancel, mine.refunding], ['paid', true, false, false], '「返金済み」と見せない');
   assert.deepEqual(await code(x, 'cancel', { order }), [400, 'not_refundable']);
+  assert.ok((await x.ok('staff.reconcile', {}, staff) as unknown as { runs: { ok: boolean; found: number }[] }).runs.every((r) => r.ok && r.found === 0), '失敗した返金を、照合が「返金の記録なし」と数えない');
   // もう一度返す。決済会社へは、別の依頼として送る。
   await x.ok('staff.refundAgain', { order, reason: '残高を確かめた' }, staff);
   assert.deepEqual([(await list()).length, (await x.db.query('select refund_tries from cert_orders')).rows], [0, [{ refund_tries: 1 }]]);
