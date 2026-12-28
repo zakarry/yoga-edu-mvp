@@ -18,6 +18,8 @@ test('申請なしで受けられる間は、連盟の受験画面だけへつ�
   assert.ok(t.includes(KENTEI4.exam) && !t.includes('1lejend.com'));
   assert.doesNotMatch(t, /お休みしています|届いている方/);
   assert.match(t, /正会員の方に発行しています。正会員には、月額の会費がかかります/);
+  assert.match(t, /80点以上（100点満点）で合格です。時間の制限はなく、何度でも受けられます/);
+  assert.match(t, /合格の記録は、連盟には残りません/);
   for (const s of ['paused', 'external'] as const) assert.ok(!html(s).includes(KENTEI4.exam));
 });
 
