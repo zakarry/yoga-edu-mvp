@@ -7,7 +7,7 @@ import { DEMO_PARTIES, DEMO_PRODUCTS, DEMO_SELLER } from '../src/certification/d
 import { DEMO_POLICIES } from '../src/certification/demoServer';
 
 const DAY = 86_400_000;
-const sale = (over: Partial<Sale> = {}): Sale => ({ product: DEMO_PRODUCTS[0], title: '呼吸検定', exam: examOf(DEMO_POLICIES.kentei), parties: DEMO_SELLER, general: 5500, member: 3300, memberMonths: 1, memberFee: 1100, ...over });
+const sale = (over: Partial<Sale> = {}): Sale => ({ product: DEMO_PRODUCTS[0], title: '呼吸検定', exam: examOf(DEMO_POLICIES.kentei), parties: DEMO_SELLER, general: 5500, member: 3300, memberMonths: 1, memberFee: 1100, account: true, ...over });
 const all = (s: Sale) => JSON.stringify([legalDocs(s), finalCheck(s, 'general', s.general ?? 0, 0)]);
 
 test('受験期限：day_end は翌日を1日目として最終日の23時59分まで。exact は同じ時刻まで', () => {
@@ -38,6 +38,7 @@ test('割引を始めないときは、割引の文をどこにも出さない',
 test('足りないもの：決まっていない項目を1つずつ挙げる。そろえば空になる', () => {
   const none = gaps(sale({ parties: DEMO_PARTIES }), false);
   for (const w of ['販売者名', '氏名', '郵便番号', '連絡可能な電話番号', '問い合わせ先', 'Stripeの契約者', '代金の受領者', '施行日', '回数・日数・販売者の最終確認', '規約の正式な版']) assert.ok(none.includes(w), w);
+  assert.ok(gaps(sale({ account: false }), true).includes('代金を受け取る決済口座'));
   const legalOnly = ['施行日', '更新日', '削除後の保存期間・起算日', '動作確認済みの環境', '規約の正式な版'];
   assert.deepEqual(gaps(sale(), true).sort(), [...legalOnly].sort(), '販売者が決まれば、残りは規約の側だけ');
   assert.ok(gaps(sale({ parties: { ...DEMO_SELLER, paymentContractor: '別の会社' } }), true).includes('販売者とStripeの契約者・受領者の一致'));

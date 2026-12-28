@@ -1,9 +1,9 @@
 import postgres from 'npm:postgres@3.4.5';
 import type { Deps } from './certificationApi.ts';
 import { certificationStore, deskStore, freeStore, orderStore, type Query, type Row } from './certificationSql.ts';
-import type { PaymentProvider } from './orders.ts';
-import { readSetup, type Setup } from './certificationSetup.ts';
-import { stripeProvider } from './stripe.ts';
+import type { Account, PaymentProvider } from './orders.ts';
+import { readSetup, secretName, usable, type AccountKey, type Setup } from './certificationSetup.ts';
+import { stripeProvider, verifySignature } from './stripe.ts';
 
 /*
   2026-12-26: 検定の関数を Supabase で動かすときの、つなぎ込み（試作。試験用の環境にだけ置く）。
@@ -33,11 +33,26 @@ async function secret(name: string): Promise<string> {
   vault.set(name, v);
   return v;
 }
-/** 決済会社からの知らせの署名の鍵。代わりの支払いとStripeとで、別の鍵を使う。 */
-export const webhookSecret = (s: Setup) => (s.payments === 'stand_in' ? secret('cert_webhook_stand_in') : Promise.resolve(Deno.env.get(s.live ? 'STRIPE_LIVE_WEBHOOK_SECRET' : 'STRIPE_TEST_WEBHOOK_SECRET') ?? ''));
+/** 口座ごとの、知らせの署名の鍵。無い口座は空（どの知らせも通らない）。 */
+const webhookSecret = async (a: AccountKey): Promise<string> => (a.provider === 'stand_in' ? secret(`cert_webhook_stand_in${a.slot ? `_${a.slot.toLowerCase()}` : ''}`).catch(() => '') : Deno.env.get(secretName(a, 'WEBHOOK_SECRET')) ?? '');
+/**
+ * どの口座からの知らせかを、署名で決める。宛先のアドレスや中身の自己申告は使わない。
+ * 新しい注文を止めた口座からも、前の注文の返金の知らせが届くので、閉じた口座も含める。
+ */
+export async function signer(s: Setup, body: string, header: string | null): Promise<string | null> {
+  const all = (await db()`select id, provider, mode, key_slot as slot from public.payment_accounts`) as unknown as (AccountKey & { id: string })[];
+  const hit: string[] = [];
+  for (const a of all) if (usable(s, a) && await verifySignature(body, header, await webhookSecret(a), Date.now())) hit.push(a.id);
+  // 2つの口座に同じ鍵が入っていたら、どちらか決められないので受け取らない。
+  return hit.length === 1 ? hit[0] : null;
+}
 
 export function runtime(s: Setup): Deps {
-  const pay = () => (s.payments === 'stand_in' ? standIn(s.site) : stripeProvider(Deno.env.get(s.live ? 'STRIPE_LIVE_KEY' : 'STRIPE_TEST_KEY') ?? '', s.site, 60, fetch, s.live));
+  // 支払いも返金も、その注文の口座の鍵で行う。
+  const pay = (a: Account) => {
+    if (!usable(s, a)) throw new Error('この注文の決済口座は、今の設定では使えません。');
+    return a.provider === 'stand_in' ? standIn(s.site) : stripeProvider(Deno.env.get(secretName(a, 'KEY')) ?? '', s.site, 60, fetch, s.live, a.ref);
+  };
   return {
     live: s.live,
     locked: (who, work) => db().begin(async (tx) => {
@@ -49,8 +64,8 @@ export function runtime(s: Setup): Deps {
       });
     }) as never,
     pay: {
-      checkout: (o, p) => pay().checkout(o, p),
-      refund: (o) => pay().refund(o),
+      checkout: async (o, p) => pay(o.account).checkout(o, p),
+      refund: async (o) => pay(o.account).refund(o),
     },
     now: () => Date.now(),
     random: () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32,

@@ -13,9 +13,16 @@ type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 /** 設定と合う鍵か。試験の設定に本番の鍵、本番の設定に試験の鍵を入れても動かさない。 */
 export const fits = (key: string, live: boolean) => new RegExp(`^(sk|rk)_${live ? 'live' : 'test'}_[A-Za-z0-9]+$`).test(key);
 
-export function stripeProvider(key: string, site: string, pendingMinutes: number, call: Fetch = fetch, live = false): PaymentProvider {
+export function stripeProvider(key: string, site: string, pendingMinutes: number, call: Fetch = fetch, live = false, /** この鍵が属するはずの口座（acct_）。違えば、支払いも返金も始めない。 */ ref: string | null = null): PaymentProvider {
   if (!fits(key, live)) throw new Error(live ? '本番用の鍵ではないため、動かしません。' : '試験用の鍵ではないため、動かしません。');
+  let checked: Promise<void> | null = null;
+  const mine = () => (checked ??= (async () => {
+    if (ref === null) return;
+    const res = await call(`https://api.stripe.com/v1/accounts/${ref}`, { method: 'GET', headers: { Authorization: `Bearer ${key}` } });
+    if (!res.ok || (await res.json())?.id !== ref) throw new Error('鍵と決済口座の組が違います。');
+  })());
   const post = async (path: string, form: Record<string, string>, idempotency: string): Promise<Record<string, unknown>> => {
+    await mine();
     const res = await call(`https://api.stripe.com/v1/${path}`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/x-www-form-urlencoded', 'Idempotency-Key': idempotency },
@@ -33,7 +40,7 @@ export function stripeProvider(key: string, site: string, pendingMinutes: number
       const s = await post('checkout/sessions', {
         mode: 'payment', locale: 'ja', 'payment_method_types[0]': 'card',
         client_reference_id: order.id, 'metadata[order_id]': order.id, 'payment_intent_data[metadata][order_id]': order.id,
-        'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'jpy',
+        'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': order.currency,
         'line_items[0][price_data][unit_amount]': String(order.amount), 'line_items[0][price_data][product_data][name]': order.contract?.product.name ?? product.name,
         ...(text ? { 'line_items[0][price_data][product_data][description]': text.description, 'custom_text[submit][message]': text.note } : {}), submit_type: 'pay',
         expires_at: String(Math.floor(order.createdAt / 1000) + pendingMinutes * 60),
@@ -69,7 +76,7 @@ export async function verifySignature(body: string, header: string | null, secre
 
 type StripeEvent = { id?: unknown; type?: unknown; created?: unknown; livemode?: unknown; data?: { object?: Record<string, unknown> } };
 /** Stripe の知らせを、共通の形に直す。関係のない知らせは null。 */
-export function toPaymentEvent(raw: unknown, live = false): PaymentEvent | null {
+export function toPaymentEvent(raw: unknown, accountId: string, live = false): PaymentEvent | null {
   const e = raw as StripeEvent;
   const o = e?.data?.object;
   if (!o || typeof e.id !== 'string' || typeof e.created !== 'number' || e.livemode !== live) return null;
@@ -77,7 +84,7 @@ export function toPaymentEvent(raw: unknown, live = false): PaymentEvent | null 
   const orderId = meta?.order_id;
   if (typeof orderId !== 'string' || !/^[0-9a-f-]{36}$/.test(orderId)) return null;
   const ref = typeof o.payment_intent === 'string' ? o.payment_intent : '';
-  const make = (type: PaymentEvent['type'], amount: unknown): PaymentEvent => ({ id: e.id as string, type, orderId, ref, amount: o.currency === 'jpy' && typeof amount === 'number' ? amount : 0, at: (e.created as number) * 1000 });
+  const make = (type: PaymentEvent['type'], amount: unknown): PaymentEvent => ({ id: e.id as string, accountId, ...(typeof o.customer === 'string' ? { customerRef: o.customer } : {}), type, orderId, ref, amount: o.currency === 'jpy' && typeof amount === 'number' ? amount : 0, at: (e.created as number) * 1000 });
   switch (e.type) {
     // 後払い（コンビニなど）は、この時点ではまだ支払われていない。
     case 'checkout.session.completed': return o.payment_status === 'paid' ? make('paid', o.amount_total) : null;
