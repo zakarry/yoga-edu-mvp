@@ -1,24 +1,38 @@
-import { useEffect, useState } from 'react';
-import { BOOK, PAGES, say } from './textbook';
-import { PageArticle } from './TextbookPreview';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { BOOK, PAGES, REVISION, say } from './textbook';
+import { PageArticle, SafetyGuide } from './TextbookPreview';
 
 /*
-  2026-12-27: 受験者が読む教科書。もくじ → 25ページ。ログインはいらない。
+  2026-12-27: 受験者が読む教科書。もくじ → 25の教材。ログインはいらない。
   - 呼吸検定の範囲（一般向け）だけを出す。承認された日本語だけを出し、英語とドリルは出さない。
   - どのページもアドレス（#2-6）を持つ。「戻る」で前に読んでいたページへ戻れる。
 */
 const fromHash = () => PAGES.find((p) => `#${p.id}` === window.location.hash) ?? null;
+/** 共通の安全ガイド。どのページからも、上の帯の「安全ガイド」で開ける。 */
+const onGuide = () => window.location.hash === '#safety';
 const chapters = [...new Set(PAGES.map((p) => p.chapter.ja))];
 const TITLE = say(BOOK, 'ja');
 
 export function TextbookReader() {
   const [page, setPage] = useState(fromHash);
+  const [guide, setGuide] = useState(onGuide);
+  const here = useRef(window.location.hash);
+  const left = useRef<{ hash: string; y: number } | null>(null);
+  const back = useRef(0);
   useEffect(() => {
-    const read = () => { setPage(fromHash()); window.scrollTo(0, 0); };
+    const read = () => {
+      // 安全ガイドを開く直前の場所を覚え、同じ教材へ戻ったら、読んでいた所から続ける。
+      if (onGuide()) left.current = { hash: here.current, y: window.scrollY };
+      back.current = here.current === '#safety' && left.current?.hash === window.location.hash ? left.current.y : 0;
+      here.current = window.location.hash;
+      setPage(fromHash()); setGuide(onGuide()); window.scrollTo(0, 0);
+    };
     window.addEventListener('hashchange', read);
     return () => window.removeEventListener('hashchange', read);
   }, []);
-  useEffect(() => { document.title = page ? `${page.title.ja}｜${TITLE}｜YOGA AI` : `${TITLE}｜YOGA AI`; }, [page]);
+  useLayoutEffect(() => { if (back.current) window.scrollTo(0, back.current); back.current = 0; }, [guide]);
+  const name = guide ? REVISION.guide.title.ja : page?.title.ja;
+  useEffect(() => { document.title = `${name ? `${name}｜` : ''}${TITLE}｜YOGA AI`; }, [name]);
   const at = page ? PAGES.indexOf(page) : -1;
   const [prev, next] = [PAGES[at - 1], page ? PAGES[at + 1] : undefined];
   const contents = <a href="#contents">もくじ</a>;
@@ -26,11 +40,19 @@ export function TextbookReader() {
     <main className="tb tb-reader" data-theme={page?.theme ?? 'sky'} lang="ja">
       <nav className="tb-bar" aria-label="教科書の案内">
         <a href="/">YOGA AI</a>
-        {page && contents}
+        {(page || guide) && contents}
+        {!guide && <a href="#safety">安全ガイド</a>}
         {page && <span className="tb-where">{at + 1} / {PAGES.length}</span>}
         {page && <button type="button" className="tb-print" onClick={() => window.print()}>印刷・PDF</button>}
       </nav>
-      {page ? (
+      {guide ? (
+        <>
+          <SafetyGuide lang="ja" />
+          <nav className="tb-pager" aria-label="読んでいたページへ">
+            <button type="button" onClick={() => window.history.back()}>前の画面に戻る</button>{contents}
+          </nav>
+        </>
+      ) : page ? (
         <>
           <PageArticle key={page.id} page={page} level={1} lang="ja" />
           <nav className="tb-pager" aria-label="前後のページ">
@@ -41,12 +63,13 @@ export function TextbookReader() {
       ) : (
         <div className="tb-contents">
           <h1>{TITLE}</h1>
-          <p className="tb-lead">呼吸検定の教科書です。検定は、この25ページから出題します。無料で、登録しなくても読めます。</p>
-          <p>各ページは、アーサナで体を準備し、呼吸を整え、瞑想へ進む形でつながっています。</p>
+          <p className="tb-lead">呼吸検定の公式教科書です。検定は、この25の教材から出題します。無料で、登録しなくても読めます。</p>
+          <p>各教材は、アーサナで体を準備し、呼吸を整え、瞑想へ進む形でつながっています。</p>
+          <ul><li><a href="#safety"><b>{REVISION.guide.title.ja}</b><span>始める前に、一度読んでください。</span></a></li></ul>
           {chapters.map((c) => (
             <section key={c}>
               <h2>{c}</h2>
-              <ul>{PAGES.filter((p) => p.chapter.ja === c).map((p) => <li key={p.id}><a href={`#${p.id}`}><b>{p.title.ja}</b><span>{p.lead.ja}</span></a></li>)}</ul>
+              <ul>{PAGES.filter((p) => p.chapter.ja === c).map((p) => <li key={p.id}><a href={`#${p.id}`}><b>{p.title.ja}</b><span>{(REVISION.teasers[p.id] ?? p.lead).ja}</span></a></li>)}</ul>
             </section>
           ))}
           <p className="tb-foot">一般社団法人 全日本ヨガ連盟　医療の診断や治療に代わるものではありません。</p>
