@@ -59,17 +59,42 @@
    "ja": "妊娠中の方、持病や痛みがある方、心臓に不安がある方は、始める前に医師に相談してください。",
    "en": "If you are pregnant, or have a chronic condition, pain or heart concerns, ask a doctor before you start."
   },
-  "line": {
-   "ja": "楽にできる範囲で行います。苦しさやめまいなど、いつもと違う感じがあれば、すぐにやめます。急な呼吸困難や激しい胸の痛みは、待たずに119番へ。",
-   "en": "Keep it easy. Stop at once if anything feels wrong, such as breathlessness or dizziness. For sudden trouble breathing or severe chest pain, call an ambulance (119 in Japan) without waiting."
+  "watch": {
+   "ja": "ふだんの呼吸のまま、体の動きに少しだけ意識を向けてみましょう。心地よい範囲で行い、違和感があればすぐに中止してください。",
+   "en": "Keep your usual breathing and turn a little attention to how the body moves. Stay comfortable, and stop at once if anything feels wrong."
   },
-  "link": {
-   "ja": "安全ガイド",
-   "en": "Safety guide"
+  "move": {
+   "ja": "体の動きと呼吸に、少しだけ意識を向けてみましょう。心地よい範囲で行い、違和感があればすぐに中止してください。",
+   "en": "Turn a little attention to your movement and breath. Stay comfortable, and stop at once if anything feels wrong."
   },
-  "linkMore": {
-   "ja": "妊娠中の方、持病や痛みがある方、心臓に不安がある方は、先にお読みください。",
-   "en": "Read it first if you are pregnant, or have a chronic condition, pain or heart concerns."
+  "guide": {
+   "ja": "始める前の確認・緊急時の対応｜安全ガイド",
+   "en": "Before you start, and emergencies: Safety guide"
+  },
+  "common": {
+   "ja": "違和感があれば、すぐに中止してください。",
+   "en": "Stop at once if anything feels wrong."
+  },
+  "holdLink": {
+   "ja": "「始める前に」と、共通の注意",
+   "en": "“Before you start” and the shared cautions"
+  },
+  "commonLink": {
+   "ja": "練習の前に読む、共通の注意",
+   "en": "The shared cautions to read first"
+  }
+ },
+ "moveNote": [
+  "4-9",
+  "7-1",
+  "13-2",
+  "14-3",
+  "17-1"
+ ],
+ "avoid": {
+  "6-13/box": {
+   "ja": "妊娠中の方、高血圧、心臓や呼吸器の病気、てんかんのある方は、医師に確認するまで、息を止めません。息を止めると不安が増す人も、止めずに楽な呼吸だけにします。運転中、水の中や水辺、高い場所、危険な作業中、食後すぐは、だれも行いません。",
+   "en": "If you are pregnant, or have high blood pressure, heart or lung disease, or epilepsy, do not hold your breath until a doctor confirms it is all right. If holding makes you anxious, just breathe easily. Nobody should do this while driving, in or near water, in high places, during dangerous work or right after a meal."
   }
  },
  "guide": {
@@ -226,6 +251,9 @@
    "cyp": "plain"
   }
  },
+ "leadAfter": {
+  "5-7": "how"
+ },
  "hooks": {
   "1-4": {
    "label": {
@@ -249,12 +277,12 @@
   },
   "2-6": {
    "label": {
-    "ja": "なぜでしょう？",
-    "en": "Why is that?"
+    "ja": "知っていましたか？",
+    "en": "Did you know?"
    },
    "text": {
-    "ja": "鼻から入った空気は、枝分かれする道を通って、肺の奥へ進みます。その行き止まりには、何があるのでしょうか。",
-    "en": "Air from the nose travels down branching paths into the lungs. What waits at the very end?"
+    "ja": "食べ物も空気も、同じのどを通ります。それなのに、空気は肺へ、食べ物は胃へ進みます。道は、どこで分かれるのでしょうか。",
+    "en": "Food and air both pass through your throat, yet air goes to the lungs and food to the stomach. Where do the paths part?"
    }
   },
   "2-8": {
@@ -263,8 +291,8 @@
     "en": "Why is that?"
    },
    "text": {
-    "ja": "肺は、自分の力でふくらむのではありません。では、空気はどうして入ってくるのでしょうか。",
-    "en": "The lungs do not inflate themselves. So why does air come in?"
+    "ja": "風船は、だれかが息を吹き込むとふくらみます。では、肺には、だれが空気を入れているのでしょうか。",
+    "en": "A balloon fills when someone blows into it. So who puts the air into your lungs?"
    }
   },
   "3-9": {
@@ -289,12 +317,12 @@
   },
   "4-3": {
    "label": {
-    "ja": "知っていましたか？",
-    "en": "Did you know?"
+    "ja": "どう思いますか？",
+    "en": "What do you think?"
    },
    "text": {
-    "ja": "赤血球は、酸素を運ぶ細胞です。ところが、人の成熟した赤血球には、酸素を使ってATPをつくるミトコンドリアがありません。",
-    "en": "Mature human red cells carry oxygen, yet they have no mitochondria, the parts that use oxygen to make ATP."
+    "ja": "体に酸素を届けた血液は、すっかり空っぽになって、心臓へ戻るのでしょうか。",
+    "en": "After delivering oxygen, does blood go back to the heart completely empty?"
    }
   },
   "4-9": {
@@ -319,12 +347,12 @@
   },
   "6-4": {
    "label": {
-    "ja": "知っていましたか？",
-    "en": "Did you know?"
+    "ja": "なぜでしょう？",
+    "en": "Why is that?"
    },
    "text": {
-    "ja": "眠っているあいだも、心臓は動き、体温は調整されています。意識しなくても働き続ける神経が、体の中にあります。",
-    "en": "Even while you sleep, your heart beats and your temperature is kept in range. Some nerves work without your attention."
+    "ja": "緊張すると、手に汗をかくことがあります。「汗をかこう」と思っていないのに、なぜでしょうか。",
+    "en": "When you are nervous your palms may sweat, though you never decided to. Why?"
    }
   },
   "6-7": {
@@ -339,22 +367,22 @@
   },
   "6-13": {
    "label": {
-    "ja": "なぜでしょう？",
-    "en": "Why is that?"
+    "ja": "どう思いますか？",
+    "en": "What do you think?"
    },
    "text": {
-    "ja": "「ボックス」は、箱のことです。なぜ、呼吸法にこの名前が付いたのでしょうか。",
-    "en": "Why would a breathing practice be named after a box?"
+    "ja": "「ボックス」は、箱のことです。箱と呼吸に、どんなつながりがあるのでしょうか。思い浮かべてから、読み進めてみましょう。",
+    "en": "A box and a breath: what could connect them? Picture it before you read on."
    }
   },
   "7-1": {
    "label": {
-    "ja": "知っていましたか？",
-    "en": "Did you know?"
+    "ja": "なぜでしょう？",
+    "en": "Why is that?"
    },
    "text": {
-    "ja": "呼吸は、眠っていても自動で続きます。それでいて、自分の意思でも変えられます。脳のどこが関わっているのでしょうか。",
-    "en": "Breathing goes on by itself, even in sleep, yet you can also change it at will. Which parts of the brain are involved?"
+    "ja": "歌うときは、息つぎの場所を自分で選べます。ところが、ふだんは、息をしていることさえ忘れています。頭の中では、何が起きているのでしょうか。",
+    "en": "When you sing, you choose where to breathe. Most of the time you forget you are breathing at all. What is going on in your head?"
    }
   },
   "7-14": {
@@ -369,12 +397,12 @@
   },
   "8-2": {
    "label": {
-    "ja": "知っていましたか？",
-    "en": "Did you know?"
+    "ja": "どう思いますか？",
+    "en": "What do you think?"
    },
    "text": {
-    "ja": "眠っているあいだも、脳と体は働いています。一晩のうちに、眠りの種類は何度も入れ替わります。",
-    "en": "Brain and body keep working while you sleep, and the kind of sleep changes many times a night."
+    "ja": "ぐっすり眠っているとき、脳は休んでいるのでしょうか。それとも、働いているのでしょうか。",
+    "en": "When you are fast asleep, is your brain resting or working?"
    }
   },
   "8-15": {
@@ -500,8 +528,8 @@
       "en": "What is ATP?"
      },
      "text": {
-      "ja": "ATP（エーティーピー）は、アデノシン三リン酸という物質の略です。細胞は、この物質を、体を動かすことをはじめ、さまざまな活動に利用しています。どうやってつくられるのかは、第5章で見てみましょう。",
-      "en": "ATP stands for adenosine triphosphate. Cells use this substance for many activities, including movement. Chapter 5 looks at how it is made."
+      "ja": "ATP（エーティーピー）は、アデノシン三リン酸という物質の略です。細胞が、エネルギーを受け渡すために使います。どうやってつくられるのかは、第5章で見てみましょう。",
+      "en": "ATP stands for adenosine triphosphate. Cells use it to pass energy on. Chapter 5 looks at how it is made."
      },
      "to": "5-7",
      "label": {
@@ -515,6 +543,31 @@
    "page": "5-7",
    "before": "cell",
    "blocks": [
+    {
+     "id": "meet",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "ALB",
+      "S4"
+     ],
+     "tone": "find",
+     "heading": {
+      "ja": "朝ごはんと、いまの空気が出会う場所",
+      "en": "Where breakfast meets the air you breathe"
+     },
+     "text": {
+      "ja": "朝食で食べたご飯と、今あなたが吸っている空気。\n一見、まったく関係のないように思えるこの二つが、あなたの体の中で出会い、あなたが生きるための活動を支えています。\n食べることと、呼吸することは、細胞の中でつながっているのです。",
+      "en": "The rice you had for breakfast and the air you are breathing now.\nThey seem unrelated, yet they meet inside your body and support the work of living.\nEating and breathing are connected inside your cells."
+     },
+     "label": {
+      "ja": "知っていましたか？",
+      "en": "Did you know?"
+     }
+    },
     {
      "id": "atp",
      "type": "note",
@@ -555,31 +608,6 @@
      "text": {
       "ja": "お金は、いろいろな買い物に使えます。ATPも、細胞のいろいろな活動に共通して使われるため、「エネルギー通貨」と呼ばれます。\n充電式の電池にも、少し似ています。使われたATPは、食べ物から取り出したエネルギーで、またつくり直されるからです。どちらも、分かりやすくするためのたとえです。",
       "en": "Money can pay for many things. ATP is used across many cell activities, so it is called an energy currency.\nIt is also a little like a rechargeable battery: once used, it is made again with energy taken from food. Both are only comparisons."
-     },
-     "label": {
-      "ja": "知っていましたか？",
-      "en": "Did you know?"
-     }
-    },
-    {
-     "id": "meet",
-     "type": "note",
-     "levels": [
-      1,
-      2
-     ],
-     "sources": [
-      "ALB",
-      "S4"
-     ],
-     "tone": "find",
-     "heading": {
-      "ja": "朝ごはんと、いまの空気が出会う場所",
-      "en": "Where breakfast meets the air you breathe"
-     },
-     "text": {
-      "ja": "朝食で食べたご飯と、今あなたが吸っている空気。\n一見、まったく関係のないように思えるこの二つが、あなたの体の中で出会い、あなたが生きるための活動を支えています。\n食べることと、呼吸することは、細胞の中でつながっているのです。",
-      "en": "The rice you had for breakfast and the air you are breathing now.\nThey seem unrelated, yet they meet inside your body and support the work of living.\nEating and breathing are connected inside your cells."
      },
      "label": {
       "ja": "知っていましたか？",

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import './textbook.css';
 import {
-  APPROVED_PAGE_IDS, BOOK, PAGES, REVISION, SAFETY, SOURCES, blocksFor, noteFor, say, sourcesOf, toneOf,
+  APPROVED_PAGE_IDS, BOOK, PAGES, REVISION, SAFETY, SOURCES, blocksFor, commonBefore, noteFor, say, sourcesOf, toneOf,
   type TextbookPage, type Block, type FlowStep, type Lang, type Level, type NoteSize, type PracticeStep, type Text, type Tone,
 } from './textbook';
 import { TextbookDrill } from './TextbookDrill';
@@ -284,7 +284,7 @@ function Observe({ lang }: { lang: Lang }) {
   );
 }
 
-function Practice({ block, lang, note }: { block: Extract<Block, { type: 'practice' }>; lang: Lang; note: NoteSize }) {
+function Practice({ block, lang, note, page }: { block: Extract<Block, { type: 'practice' }>; lang: Lang; note: NoteSize; page: string }) {
   const [at, setAt] = useState<number | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const step = at === null ? null : block.steps[at];
@@ -296,7 +296,7 @@ function Practice({ block, lang, note }: { block: Extract<Block, { type: 'practi
         <p>{say(block.text, lang)}</p>
       </div>
       {block.visual === 'square' && <Square at={at ?? -1} steps={block.steps} lang={lang} />}
-      <SafetyNote lang={lang} size={note} avoid={block.avoid} />
+      <SafetyNote lang={lang} size={note} avoid={block.avoid} page={page} />
       <ol className="tb-steps">
         {block.steps.map((s, i) => (
           <li key={i} data-on={at === i || undefined}><b data-dir={s.dir}>{dirLabel(s.dir)}</b><span>{say(s.text, lang)}</span></li>
@@ -367,21 +367,38 @@ function PageRef({ to, children }: { to: string; children: ReactNode }) {
   return <a className="tb-ref" href={`#${to}`}>{children}<span className="tb-refno" data-ref={to} /></a>;
 }
 
-function GuideLink({ lang, more }: { lang: Lang; more?: boolean }) {
-  return <p className="tb-guidelink"><PageRef to="safety">{say(REVISION.note.link, lang)}</PageRef>{more && <> {say(REVISION.note.linkMore, lang)}</>}</p>;
+function GuideLink({ lang }: { lang: Lang }) {
+  return <p className="tb-guidelink"><PageRef to="safety">{say(REVISION.note.guide, lang)}</PageRef></p>;
 }
 
-/** 手順のすぐ前に出す注意。長さは textbook.ts の noteFor で決める。折りたたまない。 */
-function SafetyNote({ lang, size, avoid }: { lang: Lang; size: NoteSize; avoid?: Text }) {
+/** 共通の注意。はじめの練習の直前に、ページに1回だけ出す。折りたたまない。 */
+function CommonNote({ lang }: { lang: Lang }) {
   const n = REVISION.note;
-  if (size === 'line') return <div className="tb-line"><p><Red text={say(n.line, lang)} /></p><GuideLink lang={lang} more /></div>;
+  return (
+    <section className="tb-block" id="tb-common" data-tone="care">
+      <h2>{say(n.title, lang)}</h2>
+      <p>{say(n.easy, lang)}</p><p>{say(n.stop, lang)}</p><p><Red text={say(n.call, lang)} /></p><p>{say(n.ask, lang)}</p>
+      <GuideLink lang={lang} />
+    </section>
+  );
+}
+
+/** それぞれの練習の、手順のすぐ前に出す案内。どれを出すかは textbook.ts の noteFor で決める。 */
+function SafetyNote({ lang, size, avoid, page }: { lang: Lang; size: NoteSize; avoid?: Text; page: string }) {
+  const n = REVISION.note;
+  if (size === 'line') return <div className="tb-line"><p><b>{say(n.title, lang)}</b><br />{say(REVISION.moveNote.includes(page) ? n.move : n.watch, lang)}</p><GuideLink lang={lang} /></div>;
+  const link = (
+    <a className="tb-ref" href={`#${page}`} onClick={(e) => { e.preventDefault(); document.querySelector(size === 'hold' ? '[data-block=ask]' : '#tb-common')?.scrollIntoView(); }}>
+      {say(size === 'hold' ? n.holdLink : n.commonLink, lang)}<span className="tb-refno" data-ref="common" data-page={page} />
+    </a>
+  );
+  if (size === 'first' && !avoid) return null;
   return (
     <div className="tb-stopnote" data-size={size}>
-      {size === 'full' && <p><b>{say(n.title, lang)}</b> {say(n.easy, lang)}</p>}
       {avoid && <p><b>{say(UI.avoid, lang)}</b> {say(avoid, lang)}</p>}
-      <p>{say(n.stop, lang)}</p>
-      {size !== 'brief' && <p><Red text={say(n.call, lang)} /></p>}
-      {size === 'full' && <><p>{say(n.ask, lang)}</p><GuideLink lang={lang} /></>}
+      {size === 'hold' && <><p>{say(n.stop, lang)}</p><p><Red text={say(n.call, lang)} /></p></>}
+      {size === 'ref' && <p>{say(n.common, lang)}</p>}
+      {size !== 'first' && <p className="tb-guidelink">{link}</p>}
     </div>
   );
 }
@@ -408,7 +425,7 @@ export function SafetyGuide({ lang }: { lang: Lang }) {
   );
 }
 
-function BlockView({ block, lang, tone, note }: { block: Block; lang: Lang; tone: Tone; note: NoteSize | null }) {
+function BlockView({ block, lang, tone, note, page }: { block: Block; lang: Lang; tone: Tone; note: NoteSize | null; page: string }) {
   const label = block.label ?? TONE[tone];
   const heading = block.type === 'check' ? say(UI.check, lang) : say(block.heading, lang);
   return (
@@ -435,9 +452,9 @@ function BlockView({ block, lang, tone, note }: { block: Block; lang: Lang; tone
           {block.to && <p className="tb-guidelink"><PageRef to={block.to}>{say(PAGES.find((p) => p.id === block.to)!.title, lang)}</PageRef></p>}
         </>
       )}
-      {block.type === 'flow' && <><SafetyNote lang={lang} size={note!} /><Flow steps={block.steps} lang={lang} /></>}
-      {block.type === 'practice' && <Practice block={block} lang={lang} note={note!} />}
-      {block.type === 'observe' && <><SafetyNote lang={lang} size={note!} /><p>{say(block.text, lang)}</p><Observe lang={lang} /></>}
+      {block.type === 'flow' && <><SafetyNote lang={lang} size={note!} page={page} /><Flow steps={block.steps} lang={lang} /></>}
+      {block.type === 'practice' && <Practice block={block} lang={lang} note={note!} page={page} />}
+      {block.type === 'observe' && <><SafetyNote lang={lang} size={note!} page={page} /><p>{say(block.text, lang)}</p><Observe lang={lang} /></>}
       {block.type === 'check' && <Check block={block} lang={lang} />}
     </section>
   );
@@ -446,19 +463,31 @@ function BlockView({ block, lang, tone, note }: { block: Block; lang: Lang; tone
 /** 教科書の1ページ。確認用の画面と、受験者が読む画面の両方で使う。 */
 export function PageArticle({ page, level, lang, notes }: { page: TextbookPage; level: Level; lang: Lang; notes?: boolean }) {
   const hook = REVISION.hooks[page.id];
+  const blocks = blocksFor(page, level);
+  const common = commonBefore(page, blocks);
+  const leadAfter = REVISION.leadAfter[page.id];
+  const lead = <p className="tb-lead">{say(page.lead, lang)}</p>;
   return (
-    <article>
+    <>
+      <article>
+        {/* 問いかけは、答えを含む説明より先に出す。 */}
         <header className="tb-hero" data-picture={page.hero ? true : undefined}>
           <div>
             <p className="tb-chapter">{say(page.chapter, lang)}</p>
             <h1>{say(page.title, lang)}</h1>
-            <p className="tb-lead">{say(page.lead, lang)}</p>
+            <aside className="tb-hook"><b>{say(hook.label, lang)}</b>{say(hook.text, lang).split('\n').map((t) => <p key={t}>{t}</p>)}</aside>
+            {!leadAfter && lead}
           </div>
           {page.hero && page.heroAlt && <Picture name={page.hero} alt={say(page.heroAlt, lang)} />}
         </header>
         <div className="tb-body">
-          <aside className="tb-hook"><b>{say(hook.label, lang)}</b>{say(hook.text, lang).split('\n').map((t) => <p key={t}>{t}</p>)}</aside>
-          {blocksFor(page, level).map((b, i, all) => <BlockView key={b.id} block={b} lang={lang} tone={toneOf(page, b)} note={noteFor(page, b, all.slice(0, i))} />)}
+          {blocks.map((b) => (
+            <Fragment key={b.id}>
+              {common === b.id && <CommonNote lang={lang} />}
+              <BlockView block={b} lang={lang} tone={toneOf(page, b)} note={noteFor(page, b, blocks)} page={page.id} />
+              {leadAfter === b.id && lead}
+            </Fragment>
+          ))}
           {notes && legacy.some((x) => x.page === page.id) && (
             <details className="tb-legacy" lang="ja">
               <summary>以前の図版で学んだ方へ：変わったところ</summary>
@@ -476,6 +505,9 @@ export function PageArticle({ page, level, lang, notes }: { page: TextbookPage; 
           </footer>
         </div>
       </article>
+      {/* 1ページだけを印刷して配っても、緊急時の対応が分かるように、最後に安全ガイドを付ける（画面には出さない）。 */}
+      <div className="tb-printguide"><SafetyGuide lang={lang} /></div>
+    </>
   );
 }
 
@@ -499,7 +531,7 @@ export function TextbookPreview() {
       <div className="tb-bar">
         <p className="tb-draft">{say(APPROVED_PAGE_IDS.has(page.id) ? UI.approved : UI.draft, lang)}</p>
         <nav aria-label={say(BOOK, lang)}>
-          <a className="tb-guidebtn" href="#safety" aria-current={guide && !drill ? 'page' : undefined}>{say(REVISION.note.link, lang)}</a>
+          <a className="tb-guidebtn" href="#safety" aria-current={guide && !drill ? 'page' : undefined}>{lang === 'ja' ? '安全ガイド' : 'Safety guide'}</a>
           {PAGES.map((p) => (
             <button key={p.id} type="button" aria-current={!drill && !guide && p.id === page.id ? 'page' : undefined} onClick={() => { window.location.hash = p.id; open(p.id); }}>{p.id}</button>
           ))}

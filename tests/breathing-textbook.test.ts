@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
-import { APPROVED_PAGE_IDS, PAGES, REVISION, SAFETY, SOURCES, blocksFor, moves, needsSafety, noteFor, teacherChunks } from '../src/textbook/textbook';
+import { APPROVED_PAGE_IDS, PAGES, REVISION, SAFETY, SOURCES, blocksFor, commonBefore, moves, needsSafety, noteFor, teacherChunks } from '../src/textbook/textbook';
 import { CHECK_REFS, textbookDrill } from '../src/textbook/drill';
 import { showTextbook, showTextbookPreview } from '../src/textbook/preview';
 
@@ -18,6 +18,8 @@ test('本番のホストでは出さない。確認用の画面でも、指定�
   }
   assert.equal(showTextbookPreview('deploy-preview-222--x.netlify.app', '?entry=textbook'), true);
   assert.equal(showTextbookPreview('deploy-preview-222--x.netlify.app', ''), false);
+  assert.equal(showTextbookPreview('0a1b2c3d-yogai.zak25g.workers.dev', '?entry=textbook'), true);
+  for (const h of ['yogai.zak25g.workers.dev', '0a1b2c3d-other.zak25g.workers.dev', '0a1b2c3d-yogai.zak25g.workers.dev.example.com']) assert.equal(showTextbookPreview(h, '?entry=textbook'), false, h);
 });
 
 test('文章は最初の読み込みに混ぜない', () => {
@@ -124,10 +126,10 @@ test('119番の目安の一覧は、安全ガイドと4-9に、同じ1か所か�
   assert.doesNotMatch(approved.replace(/"safety"[\s\S]*?"pages"/, ''), /強いときは119番|痛みは119番/);
   const view = readFileSync('src/textbook/TextbookPreview.tsx', 'utf8');
   // 練習・1回の流れ・数える練習の3つとも、注意を手順の前に出す。行わないときの条件も、注意の中（手順の前）に出す。
-  assert.ok(view.indexOf('<SafetyNote lang={lang} size={note} avoid={block.avoid} />') > 0);
-  assert.ok(view.indexOf('<SafetyNote lang={lang} size={note} avoid={block.avoid} />') < view.indexOf('className="tb-steps"'));
-  assert.match(view, /<SafetyNote lang=\{lang\} size=\{note!\} \/><Flow /);
-  assert.match(view, /<SafetyNote lang=\{lang\} size=\{note!\} \/><p>\{say\(block\.text, lang\)\}<\/p><Observe /);
+  assert.ok(view.indexOf('<SafetyNote lang={lang} size={note} avoid={block.avoid} page={page} />') > 0);
+  assert.ok(view.indexOf('<SafetyNote lang={lang} size={note} avoid={block.avoid} page={page} />') < view.indexOf('className="tb-steps"'));
+  assert.match(view, /<SafetyNote lang=\{lang\} size=\{note!\} page=\{page\} \/><Flow /);
+  assert.match(view, /<SafetyNote lang=\{lang\} size=\{note!\} page=\{page\} \/><p>\{say\(block\.text, lang\)\}<\/p><Observe /);
   // 安全ガイドには、承認ずみの一覧・やめる目安・医師への相談・#7119 を、全部出す。
   const guide = view.slice(view.indexOf('export function SafetyGuide'), view.indexOf('function BlockView('));
   for (const w of ['SAFETY.ask', 'SAFETY.stop[lang]', 'SAFETY.then', '<Emergency', '{first}', 'text={call}', '{rest}']) assert.ok(guide.includes(w), w);
@@ -135,33 +137,58 @@ test('119番の目安の一覧は、安全ガイドと4-9に、同じ1か所か�
   assert.doesNotMatch(raw, /ページの下|bottom of this page/);
 });
 
-test('改訂2：どの練習にも、手順の前の注意がある。種類によって長さを変えても、大事な目安は抜けない', () => {
+test('改訂2：共通の注意は、はじめの練習の前に1回だけ。どの練習からも、共通の注意か安全ガイドへ行ける', () => {
   assert.deepEqual(Object.keys(REVISION.kinds).sort(), PAGES.map((p) => p.id).sort());
   assert.deepEqual(Object.keys(REVISION.hooks).sort(), PAGES.map((p) => p.id).sort());
   for (const p of PAGES) for (const level of [1, 2] as const) {
     const all = blocksFor(p, level);
-    const sizes = all.flatMap((b, i) => (moves(b) ? [noteFor(p, b, all.slice(0, i))] : []));
-    assert.ok(sizes.length && sizes.every(Boolean), p.id);
+    const own = all.filter(moves);
+    const common = commonBefore(p, all);
     const kind = REVISION.kinds[p.id];
-    if (kind === 'know' || p.id === '4-9') assert.ok(sizes.every((s) => s === 'line'), p.id);
-    else assert.deepEqual(sizes, sizes.map((_, i) => (i === 0 ? 'full' : kind === 'special' ? 'mid' : 'brief')), p.id);
+    if (kind === 'know' || p.id === '4-9') {
+      assert.equal(common, null, p.id);
+      assert.ok(own.every((b) => noteFor(p, b, all) === 'line'), p.id);
+    } else {
+      assert.equal(common, own[0].id, p.id);
+      own.forEach((b, i) => assert.equal(noteFor(p, b, all), p.id === '6-13' && b.id === 'box' ? 'hold' : i === 0 ? 'first' : 'ref', `${p.id}/${b.id}`));
+    }
     // 練習の手順があるページを、知識のページにしない。
     if (all.some((b) => b.type === 'practice')) assert.ok(kind === 'practice' || kind === 'special', p.id);
   }
   assert.deepEqual([REVISION.kinds['6-13'], REVISION.kinds['17-3']], ['special', 'special']);
   const n = REVISION.note;
   for (const w of ['苦しさ', 'めまい', '手足や口のしびれ', '胸の痛み', '強い動悸', '不安', 'すぐに練習をやめて']) assert.ok(n.stop.ja.includes(w), w);
-  for (const t of [n.call.ja, n.line.ja]) assert.match(t, /急な呼吸困難[\s\S]*激しい胸の痛み[\s\S]*待たず[\s\S]*119番/);
-  for (const w of ['妊娠中', '持病', '痛み', '心臓']) assert.ok(n.ask.ja.includes(w) && n.linkMore.ja.includes(w), w);
+  assert.match(n.call.ja, /急な呼吸困難[\s\S]*激しい胸の痛み[\s\S]*待たず119番/);
+  for (const w of ['妊娠中', '持病', '痛み', '心臓']) assert.ok(n.ask.ja.includes(w), w);
+  for (const t of [n.watch.ja, n.move.ja, n.common.ja]) assert.match(t, /違和感があれば、?すぐに中止/);
+  assert.match(n.guide.ja, /緊急時の対応/);
   assert.match(REVISION.guide.number.ja, /数字がよくても/);
 });
 
-test('改訂2：注意を折りたたまず、安全ガイドへはどのページからも1回で行ける', () => {
+test('改訂2：6-13は、手順だけを開いても、息を止めない人と場所が分かる', () => {
+  const box = PAGES.find((p) => p.id === '6-13')!.blocks.find((b) => b.id === 'box');
+  assert.ok(box && box.type === 'practice');
+  for (const w of ['妊娠中', '高血圧', '心臓や呼吸器の病気', 'てんかん', '医師に確認するまで', '不安が増す', '運転中', '水の中や水辺', '高い場所', '危険な作業中', '食後すぐ']) assert.ok(box.avoid.ja.includes(w), w);
+  assert.doesNotMatch(box.avoid.ja, /上の/);
+});
+
+test('改訂2：注意を折りたたまず、安全ガイドへはどのページからも1回で行ける。1ページだけ印刷しても付いてくる', () => {
   const view = readFileSync('src/textbook/TextbookPreview.tsx', 'utf8');
-  const note = view.slice(view.indexOf('function SafetyNote'), view.indexOf('function BlockView('));
+  const note = view.slice(view.indexOf('function CommonNote'), view.indexOf('function BlockView('));
   assert.doesNotMatch(note, /<details|hidden|aria-expanded/);
   assert.match(readFileSync('src/textbook/TextbookReader.tsx', 'utf8'), /\{!guide && <a href="#safety">安全ガイド<\/a>\}/);
-  assert.doesNotMatch(readFileSync('src/textbook/textbook.css', 'utf8'), /#8f2415/);
+  assert.match(view, /<div className="tb-printguide"><SafetyGuide lang=\{lang\} \/><\/div>/);
+  const css = readFileSync('src/textbook/textbook.css', 'utf8');
+  assert.match(css, /@media print \{[\s\S]*\.tb-printguide \{ display:block; break-before:page; \}/);
+  assert.doesNotMatch(css, /#8f2415/);
+});
+
+test('改訂2：問いかけは、答えを含む説明より先に出す', () => {
+  const view = readFileSync('src/textbook/TextbookPreview.tsx', 'utf8');
+  assert.ok(view.indexOf('className="tb-hook"') < view.indexOf('{!leadAfter && lead}'));
+  const at = PAGES.find((p) => p.id === '5-7')!.blocks.map((b) => b.id);
+  assert.deepEqual(at.slice(0, 6), ['meet', 'atp', 'coin', 'how', 'cell', 'again']);
+  assert.equal(REVISION.leadAfter['5-7'], 'how');
 });
 
 test('改訂2：ATPの説明で、間違えやすい言い方をしていない', () => {

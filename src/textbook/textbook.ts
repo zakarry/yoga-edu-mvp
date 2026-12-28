@@ -53,7 +53,8 @@ type Insert = { page: string; after?: string; before?: string; blocks: Block[] }
 export const REVISION = rev as unknown as {
   version: string; status: 'draft' | 'approved';
   kinds: Record<string, PageKind>; hooks: Record<string, { label: Text; text: Text }>;
-  note: Record<'title' | 'easy' | 'stop' | 'call' | 'ask' | 'line' | 'link' | 'linkMore', Text>;
+  note: Record<'title' | 'easy' | 'stop' | 'call' | 'ask' | 'watch' | 'move' | 'guide' | 'common' | 'commonLink' | 'holdLink', Text>;
+  moveNote: string[]; avoid: Record<string, Text>; leadAfter: Record<string, string>;
   guide: Record<'title' | 'lead' | 'before' | 'own' | 'stop' | 'stopLead' | 'emergency' | 'number' | 'doctor' | 'doctorPages', Text>;
   doctorRefs: { page: string; text: Text }[]; tones: Record<string, Record<string, Tone>>; inserts: Insert[];
 };
@@ -64,7 +65,7 @@ function revised(p: TextbookPage): TextbookPage {
     if (at < 0) throw new Error(`${p.id}: ${i.before ?? i.after}`);
     blocks.splice(i.before ? at : at + 1, 0, ...i.blocks);
   }
-  return { ...p, blocks };
+  return { ...p, blocks: blocks.map((b) => (b.type === 'practice' && REVISION.avoid[`${p.id}/${b.id}`] ? { ...b, avoid: REVISION.avoid[`${p.id}/${b.id}`] } : b)) };
 }
 /** 先に承認された11ページと、追加の14ページ（2026-12-26 に承認）を、章の順に並べ、改訂2の案を重ねる。 */
 export const PAGES = ([...data.pages, ...more.pages] as unknown as TextbookPage[]).map(revised).sort((a, b) => order(a.id) - order(b.id));
@@ -87,7 +88,6 @@ export function sourcesOf(page: TextbookPage, level: Level): string[] {
   return [...new Set([...blocksFor(page, level).flatMap((b) => b.sources), ...SAFETY.sources])];
 }
 
-export type NoteSize = 'full' | 'mid' | 'brief' | 'line';
 export function toneOf(page: TextbookPage, b: Block): Tone {
   const set = b.tone ?? REVISION.tones[page.id]?.[b.id];
   if (set) return set;
@@ -98,17 +98,26 @@ export function toneOf(page: TextbookPage, b: Block): Tone {
 }
 
 /**
-  手順の前に出す注意の長さ。
-  full=全文、mid=やめる目安と119番の案内、brief=やめる目安だけ、line=知識のページの小さな体験に添える1行。
-  同じページの2回目からは短くする。その呼吸法だけの注意があるページでは、2回目からも119番の案内を残す（mid）。
+  共通の注意（やめる目安・119番・始める前の相談）を、まとめて出す場所。はじめの練習の直前に、ページに1回だけ。
+  知識のページと、119番の目安の一覧が本文にあるページ（4-9）では出さず、短い案内と安全ガイドへの案内にする。
 */
-export function noteFor(page: TextbookPage, b: Block, earlier: Block[]): NoteSize | null {
+export function commonBefore(page: TextbookPage, blocks: Block[]): string | null {
+  if (REVISION.kinds[page.id] === 'know' || page.blocks.some((b) => b.type === 'emergency')) return null;
+  return blocks.find(moves)?.id ?? null;
+}
+
+/**
+  それぞれの練習に付ける案内。
+  line=短い案内と安全ガイド、first=すぐ前に共通の注意がある、ref=共通の注意への案内、
+  hold=息を止める練習。やめる目安と119番の案内を、手順の前にもう一度出す。
+*/
+export type NoteSize = 'line' | 'first' | 'ref' | 'hold';
+export function noteFor(page: TextbookPage, b: Block, blocks: Block[]): NoteSize | null {
   if (!moves(b)) return null;
-  const kind = REVISION.kinds[page.id];
-  // 119番の目安の一覧が本文にあるページ（4-9）は、一覧と重ねない。
-  if (kind === 'know' || page.blocks.some((x) => x.type === 'emergency')) return 'line';
-  if (!earlier.some(moves)) return 'full';
-  return kind === 'special' ? 'mid' : 'brief';
+  const first = commonBefore(page, blocks);
+  if (!first) return 'line';
+  if (b.type === 'practice' && b.steps.some((s) => s.dir === 'hold')) return 'hold';
+  return b.id === first ? 'first' : 'ref';
 }
 
 /** 体を動かして呼吸を扱うページか。注意（やめる目安）を必ず付ける。 */

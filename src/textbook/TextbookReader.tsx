@@ -35,6 +35,7 @@ export function TextbookReader() {
         {page && <span className="tb-where">{at + 1} / {PAGES.length}</span>}
         {page && <button type="button" className="tb-print" onClick={() => window.print()}>印刷・PDF</button>}
       </nav>
+      {REVISION.status !== 'approved' && <p className="tb-draftnote">確認用の見本：{REVISION.version}の案（承認前・未公開）</p>}
       {guide ? (
         <>
           <SafetyGuide lang="ja" />
