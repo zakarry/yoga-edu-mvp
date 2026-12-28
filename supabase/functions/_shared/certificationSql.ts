@@ -99,7 +99,7 @@ const PARTIES = `json_build_object('operator', x.operator, 'seller', x.seller, '
 const ACCOUNT = `json_build_object('id', k.id, 'provider', k.provider, 'mode', k.mode, 'ref', k.ref, 'slot', k.key_slot, 'holder', k.holder, 'label', k.label, 'stopped', k.stopped_at is not null, 'ended', k.ended_at is not null)`;
 const ORDER = `o.id, o.customer_id as "customerId", o.candidate_id as "candidateId", o.product_id as "productId", p.track, o.price_id as "priceId", o.audience, o.amount, o.status, ${ms('o.created_at', 'createdAt')}, ${ms('o.paid_at', 'paidAt')},
   o.provider_ref as "providerRef", o.fee, o.refunded_amount as "refundedAmount", o.attention, o.duplicate_ref as "duplicateRef", o.duplicate_amount as "duplicateAmount", ${ms('o.refund_asked_at', 'refundAskedAt')}, o.terms_version as "termsVersion", o.member_rule as "memberRule", o.contract,
-  o.currency, ${ms('o.closed_at', 'closedAt')}, ${ms('o.canceled_at', 'canceledAt')}, ${ms('o.refunded_at', 'refundedAt')}, o.parties_id as "partiesId", ${ACCOUNT} as account, ${PARTIES} as parties
+  o.currency, ${ms('o.closed_at', 'closedAt')}, ${ms('o.canceled_at', 'canceledAt')}, ${ms('o.refunded_at', 'refundedAt')}, o.refund_tries as "refundTries", ${ms('o.refund_failed_at', 'refundFailedAt')}, o.refund_failed_ref as "refundFailedRef", o.parties_id as "partiesId", ${ACCOUNT} as account, ${PARTIES} as parties
   from cert_orders o join cert_products p on p.id = o.product_id join cert_parties x on x.id = o.parties_id join payment_accounts k on k.id = o.account_id`;
 
 export function orderStore(q: Query): OrderStore {
@@ -129,9 +129,10 @@ export function orderStore(q: Query): OrderStore {
     order: async (id) => one<Order>(await q(`select ${ORDER} where o.id = $1`, [id])),
     saveOrder: async (o) => {
       const state = [o.id, o.status, o.paidAt, o.providerRef, o.fee, o.refundedAmount, o.attention, o.duplicateRef ?? null, o.duplicateAmount ?? null, o.refundAskedAt ?? null, o.closedAt ?? null, o.canceledAt ?? null, o.refundedAt ?? null];
+      const failed = [o.refundTries ?? 0, o.refundFailedAt ?? null, o.refundFailedRef ?? null];
       // 状態だけを直す。顧客・販売者・口座・価格は、申し込んだときのまま。
       const found = await q(`update cert_orders set status = $2, paid_at = ${at(3)}, provider_ref = $4, fee = $5, refunded_amount = $6, attention = $7, duplicate_ref = $8, duplicate_amount = $9,
-        refund_asked_at = ${at(10)}, closed_at = ${at(11)}, canceled_at = ${at(12)}, refunded_at = ${at(13)} where id = $1 returning id`, state);
+        refund_asked_at = ${at(10)}, closed_at = ${at(11)}, canceled_at = ${at(12)}, refunded_at = ${at(13)}, refund_tries = $14, refund_failed_at = ${at(15)}, refund_failed_ref = $16 where id = $1 returning id`, [...state, ...failed]);
       if (found.length) return;
       await q(`insert into cert_orders (id, status, paid_at, provider_ref, fee, refunded_amount, attention, duplicate_ref, duplicate_amount, refund_asked_at, closed_at, canceled_at, refunded_at,
           candidate_id, product_id, price_id, parties_id, audience, amount, created_at, terms_version, member_rule, contract, legal_hash, customer_id, account_id, provider, currency)
@@ -143,6 +144,7 @@ export function orderStore(q: Query): OrderStore {
     addEntitlement: async (e) => (await q(`insert into cert_entitlements (id, candidate_id, track, max_attempts, expires_at, order_id) values ($1, $2, $3, $4, ${at(5)}, $6) on conflict do nothing returning id`, [e.id, e.candidateId, e.track, e.maxAttempts, e.expiresAt, e.orderId])).length === 1,
     entitlementByOrder: async (id) => one<Entitlement>(await q(`select ${RIGHT} from cert_entitlements where order_id = $1`, [id])),
     revokeEntitlement: async (id, t) => { await q(`update cert_entitlements set revoked_at = ${at(2)} where id = $1`, [id, t]); },
+    restoreEntitlement: async (id, until) => { await q(`update cert_entitlements set revoked_at = null, expires_at = greatest(expires_at, ${at(2)}) where id = $1`, [id, until]); },
     discountUsed: async (track, key) => (await q('select 1 from cert_discount_uses where track = $1 and member_key = $2', [track, key])).length > 0,
     useDiscount: async (track, key, orderId) => (await q('insert into cert_discount_uses (track, member_key, order_id) values ($1, $2, $3) on conflict (track, member_key) do update set order_id = excluded.order_id where cert_discount_uses.order_id = excluded.order_id returning order_id', [track, key, orderId])).length === 1,
     releaseDiscount: async (orderId) => { await q('delete from cert_discount_uses where order_id = $1', [orderId]); },
@@ -175,7 +177,7 @@ export function reconcileStore(q: Query): ReconcileStore {
 }
 /** 支払いの「代わり」の口座の記録。本物の決済会社が無いので、届いた知らせを、決済会社の記録とみなす。試験だけで使う。 */
 export async function standInLedger(q: Query, account: string): Promise<Ledger> {
-  const rows = await q(`select ref, max(order_id::text) as "orderId", coalesce(max(amount) filter (where type = 'paid'), 0) as amount, coalesce(max(amount) filter (where type = 'refunded'), 0) as refunded, min(extract(epoch from occurred_at) * 1000)::float8 as at from cert_payment_events where account_id = $1 and ref <> '' group by ref`, [account]);
+  const rows = await q(`select ref, max(order_id::text) as "orderId", coalesce(max(amount) filter (where type = 'paid'), 0) as amount, coalesce(max(amount) filter (where type = 'refunded'), 0) as refunded, min(extract(epoch from occurred_at) * 1000)::float8 as at from cert_payment_events e where account_id = $1 and ref <> '' and not (type = 'refunded' and exists (select 1 from cert_payment_events f where f.account_id = e.account_id and f.ref = e.ref and f.type = 'refund_failed' and f.occurred_at >= e.occurred_at)) group by ref`, [account]);
   return { payments: rows.map((r) => ({ ...r, currency: 'jpy' })) as unknown as Ledger['payments'], disputes: [] };
 }
 

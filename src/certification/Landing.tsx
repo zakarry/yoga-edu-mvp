@@ -7,7 +7,7 @@ import trial from './trial.json';
   数字と価格は、サーバーから受け取る。ここには書かない。受付を始めるまでは、申し込めるように見せない。
   効果の約束、国家資格や外国政府の認定と受け取れる表現は使わない。
 */
-export interface LandingFacts { /** 資格を認定する団体。 */ body: string; critical: number; questions: number; minutes: number; pass: string; safety: string; attempts: number; days: number; /** 決まっていないものは null。null の価格は出さない。 */ general: number | null; member: number | null; dues: number | null; memberMonths: number | null }
+export interface LandingFacts { /** 資格を認定する団体。 */ body: string; critical: number; questions: number; minutes: number; pass: string; safety: string; attempts: number; days: number; dayEnd?: boolean; retakeHours?: number; memberOnce?: boolean; /** 決まっていないものは null。null の価格は出さない。 */ general: number | null; member: number | null; dues: number | null; memberMonths: number | null }
 const yen = (n: number) => `${n.toLocaleString('ja-JP')}円`;
 
 const LEARN: [string, string][] = [
@@ -96,7 +96,7 @@ export function Landing({ facts: f, open, onApply, onTextbook, onLegal }: { fact
           <li><b>教科書を読む</b>登録なしで読めます。</li>
           <li><b>お試し10問を解く</b>登録なしで、何度でも。</li>
           <li><b>YOGA AIに無料登録して申し込む</b>支払いはクレジットカードです。</li>
-          <li><b>好きな時に受ける</b>申込から{f.days}日のあいだに、{f.attempts}回まで。</li>
+          <li><b>好きな時に受ける</b>支払った日から、{f.dayEnd === false ? `${f.days}日後の同じ時刻まで` : `翌日を1日目として${f.days}日目の23時59分（日本時間）まで`}。最大{f.attempts}回。支払った当日から受けられます。期限の近くで申し込んだり始めたりすると、残りの回を使い切れないことがあります。</li>
           <li><b>すぐに結果が出る</b>届かなかったときは、復習する分野が分かります。</li>
         </ol>
       </section>
@@ -118,7 +118,7 @@ export function Landing({ facts: f, open, onApply, onTextbook, onLegal }: { fact
         {f.general !== null && f.member !== null && (
           <>
             <h3>正会員の割引</h3>
-            <p>{f.body}の正会員{f.dues !== null && `（月${yen(f.dues)}）`}は、受験料が{yen(f.general - f.member)}安くなります。会費{f.memberMonths}か月分以上の支払いを連盟が確認できた方が対象で、1人1回です。無料の月だけでは使えません。確認が終わる前に申し込むと、一般の価格になります。</p>
+            <p>{f.body}の正会員{f.dues !== null && `（月${yen(f.dues)}）`}は、受験料が{yen(f.general - f.member)}安くなります。会費{f.memberMonths}か月分以上の支払いを連盟が確認できた方が対象です。{f.memberOnce ? '1人1回だけ使えます。' : '改めて申し込むときも、その時点で条件を満たしていれば使えます。'}無料の月だけでは使えません。確認が終わる前に申し込むと、一般の価格になります。</p>
             <p>正会員には、会費が毎月かかります。検定だけを1回受けるなら、続ける会費も含めて比べてください。</p>
           </>
         )}
@@ -130,9 +130,10 @@ export function Landing({ facts: f, open, onApply, onTextbook, onLegal }: { fact
         {([
           ['教科書のほかに、買うものはありますか', 'ありません。答えに必要な知識は、すべて無料の教科書に書いてあります。どの問題が出るかは、お伝えしていません。'],
           ['会場へ行く必要はありますか', 'いいえ。スマートフォンかパソコンで、インターネットにつながる場所から受けられます。'],
-          ['途中で通信が切れたら', '答えは1問ずつ保存されます。残り時間の中で、続きから受けられます。連盟側の障害で受けられなかったときは、回数を戻します。'],
-          ['取り消せますか', '受験期限の中で、最初の試験を始める前なら、全額を返金します。始めたあとや期限が過ぎたあとは、ご自身の都合による返金は原則としてできません。'],
-          ['落ちたら、また払いますか', `${f.attempts}回までは、追加の費用はかかりません。次に受けられるのは、24時間後からです。`],
+          ['途中で通信が切れたら', '答えは1問ずつ保存されます。残り時間の中で、続きから受けられます。連盟側の障害で受けられなかったときは、回数を戻し、復旧のあと少なくとも14日は受けられるようにします。'],
+          ['取り消せますか', '受験期限の中で、最初の試験を始める前なら、全額を返金します。始めたあとや、一度も受けないまま期限が過ぎたあとは、ご自身の都合による返金は原則としてできません。'],
+          ['落ちたら、また払いますか', `${f.attempts}回までは、追加の費用はかかりません。次に受けられるのは、前の試験の開始から${f.retakeHours ?? 24}時間が過ぎ、不合格が確定したあとです。`],
+          ['期限の近くに受けるときの注意はありますか', `受験期限の近くで申し込んだり、試験を始めたりすると、待ち時間のため、${f.attempts}回を使い切れないことがあります。期限内に始めた試験は、制限時間まで受けられます。`],
           ['合格に期限はありますか', '呼吸検定の合格は、原則として生涯有効です。'],
           ['呼吸法で病気は治りますか', '治療の方法ではありません。治療中の方、妊娠中の方、体調に不安のある方は、練習の前に医師に相談してください。'],
         ] as const).map(([q, a]) => <details key={q} className="ct-more"><summary>{q}</summary><p>{a}</p></details>)}

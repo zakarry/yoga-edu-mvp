@@ -11,8 +11,8 @@ import { LegalLinks, LegalPage, rich, type LegalDoc, type LegalPageId } from './
 export type Call = (action: string, body?: Record<string, unknown>) => Promise<{ status: number; body: unknown }>;
 
 type Quote = { final: [string, string][]; closed: boolean; start: { version: string; text: string }; product: string; name: string; amount: number; general: number; member: boolean; memberAmount: number | null; memberReason: string; memberMonths: number | null; attempts: number; days: number; terms: string };
-type Status = { left: number; until: number | null; reason: string | null; open: boolean; passed: string | null; supplement: number; name: string | null; checking?: 'held' | 'canceled' | null };
-type Paid = { id: string; name: string; amount: number; status: string; paidAt: number; until: number | null; receipt: { seller: string | null; version: string; final: [string, string][] } | null; refunding: boolean; canCancel: boolean };
+type Status = { left: number; until: number | null; reason: string | null; open: boolean; passed: string | null; supplement: number; name: string | null; checking?: 'held' | 'canceled' | null; again?: number | null };
+type Paid = { id: string; name: string; amount: number; status: string; paidAt: number; until: number | null; receipt: { seller: string | null; version: string; final: [string, string][] } | null; refunding: boolean; refundFailed?: boolean; canCancel: boolean };
 type Started = { attempt: string; total: number; endsAt: number; now: number; answered: number[] };
 type Question = { number: number; total: number; text: string; choices: string[]; picked: number | null };
 type Result = { passed: boolean; correct: number; total: number; overallOk: boolean; safetyOk: boolean; criticalOk: boolean; groups: { name: string; correct: number; total: number }[]; review: { field: string; pages: { label: string; href: string }[] }[] };
@@ -26,7 +26,7 @@ const WHY: Record<string, string> = {
   not_member: '正会員の割引を使うには、会員番号の確認が必要です。',
   not_paid_yet: '正会員の割引は、会費の支払いを確認できてから使えます。無料の月だけでは使えません。',
   expired: '正会員の確認の期限が過ぎています。もう一度、確認を申し込んでください。',
-  used: '正会員の割引は、もう使っています（同じ検定で1人1回）。',
+  used: '正会員の割引は、もう使っています。',
 };
 
 /** 最後の確認の内容。サーバーが作ったものをそのまま出す。同じ内容が、注文にも残る。 */
@@ -170,7 +170,9 @@ export function ExamJourney({ call, track, title, facts, account, thanks = false
           ) : canTake ? (
             <>
               <p>{status.open ? '途中の試験があります。時間は進んでいます。' : `あと${status.left}回受けられます。${status.until ? `${limit(status.until)}までに始めてください。` : ''}`}</p>
-              <button type="button" className="ct-main" disabled={busy} onClick={() => (status.open ? void begin() : go('start'))}>{status.open ? '続きから受ける' : '試験の説明へ進む'}</button>
+              {!status.open && status.again && <p>次に受けられるのは、{limit(status.again + 60_000)}からです。</p>}
+              {!status.open && <p className="ct-note">期限の近くで始めると、残りの回を使い切れないことがあります。期限内に始めた試験は、制限時間まで受けられます。</p>}
+              <button type="button" className="ct-main" disabled={busy || (!status.open && !!status.again)} onClick={() => (status.open ? void begin() : go('start'))}>{status.open ? '続きから受ける' : '試験の説明へ進む'}</button>
               {cancel && <p><button type="button" className="ct-link" onClick={() => go('cancel')}>申込を取り消す</button></p>}
             </>
           ) : (
@@ -194,6 +196,7 @@ export function ExamJourney({ call, track, title, facts, account, thanks = false
               )}
             </>
           )}
+          {orders.some((o) => o.refundFailed) && <p className="ct-error">返金の手続きが、まだ終わっていません。連盟が確認し、ご連絡します。</p>}
           {orders.some((o) => o.refunding) && <p className="ct-ok">返金の手続き中です。カード会社によって、戻るまで日数がかかります。</p>}
           {orders.length > 0 && (
             <details className="ct-more">
