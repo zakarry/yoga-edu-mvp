@@ -20,7 +20,7 @@ import { demoWorld } from './demoWorld';
 
 const NAME = (t: Track) => DEMO_QUALIFICATIONS[t].name;
 const ME = 'demo-candidate';
-const STATUS = { valid: '有効です', expired: '期限が切れています', revoked: '取り消されています', not_found: 'この番号は見つかりません' } as const;
+const STATUS = { valid: '有効です', expired: '期限が切れています', revoked: '取り消されています', held: 'いま、連盟が記録を確認しています', not_found: 'この番号は見つかりません' } as const;
 
 function Verify({ check, initial }: { check: (n: string) => Promise<Verification>; initial: string }) {
   const [number, setNumber] = useState(initial);

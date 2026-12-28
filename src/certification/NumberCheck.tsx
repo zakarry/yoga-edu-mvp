@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CertificateSheet, type Certificate } from './CertificateSheet';
 import type { Call } from './ExamJourney';
 
-const STATUS: Record<string, string> = { valid: '有効です', expired: '期限が切れています', revoked: '取り消されています', not_found: 'この番号は見つかりません' };
+const STATUS: Record<string, string> = { valid: '有効です', expired: '期限が切れています', revoked: '取り消されています', held: 'いま、連盟が記録を確認しています', not_found: 'この番号は見つかりません' };
 type Found = { status: string; number?: string; name?: string; certifier?: string; issuedOn?: string; expiresOn?: string | null };
 
 /** だれでも使える、合格番号の確認。氏名・メール・生年月日・点数は出ない。 */

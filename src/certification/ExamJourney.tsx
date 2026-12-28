@@ -11,7 +11,7 @@ import { LegalLinks, LegalPage, rich, type LegalDoc, type LegalPageId } from './
 export type Call = (action: string, body?: Record<string, unknown>) => Promise<{ status: number; body: unknown }>;
 
 type Quote = { final: [string, string][]; closed: boolean; start: { version: string; text: string }; product: string; name: string; amount: number; general: number; member: boolean; memberAmount: number | null; memberReason: string; memberMonths: number | null; attempts: number; days: number; terms: string };
-type Status = { left: number; until: number | null; reason: string | null; open: boolean; passed: string | null; supplement: number; name: string | null };
+type Status = { left: number; until: number | null; reason: string | null; open: boolean; passed: string | null; supplement: number; name: string | null; checking?: 'held' | 'canceled' | null };
 type Paid = { id: string; name: string; amount: number; status: string; paidAt: number; until: number | null; receipt: { seller: string | null; version: string; final: [string, string][] } | null; refunding: boolean; canCancel: boolean };
 type Started = { attempt: string; total: number; endsAt: number; now: number; answered: number[] };
 type Question = { number: number; total: number; text: string; choices: string[]; picked: number | null };
@@ -153,7 +153,9 @@ export function ExamJourney({ call, track, title, facts, account, thanks = false
         <section className="ct-card">
           <h1>{title}</h1>
           <dl className="ct-facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-          {passed ? (
+          {status.checking && !status.open ? (
+            <p className="ct-ok">{status.checking === 'held' ? '試験の結果を、連盟が確認しています。確認が終わるまで、結果と合格証は表示されません。くわしくは、連盟からお知らせします。' : 'この検定の合格は、取り消されています。くわしくは、連盟へ連絡してください。'}</p>
+          ) : passed ? (
             <>
               <p><b>合格しています。</b></p>
               {status.supplement > 0 && <p>試験の問題に誤りが見つかりました。得点は不利にならないように直しました。合格証の前に、安全の確認を{status.supplement}問だけ行います。費用はかかりません。</p>}

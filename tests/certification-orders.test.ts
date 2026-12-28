@@ -35,10 +35,10 @@ test('仮設定の価格どおり。会員価格は、会費を実際に払っ�
   const x = setup();
   assert.equal((await quote(x.env, 'me', 'kentei')).price.amount, 5500);
   assert.equal((await quote(x.env, 'me', 'manager')).price.amount, 33000);
-  x.member({ paidMonths: 1 });
-  assert.equal((await quote(x.env, 'me', 'kentei')).price.amount, 3300);
-  assert.equal((await quote(x.env, 'me', 'manager')).price.amount, 33000, '呼吸マネージャーの条件は別');
+  x.member({ paidMonths: 2 });
+  assert.equal((await quote(x.env, 'me', 'kentei')).price.amount, 5500, '3か月に届かない');
   x.member({ paidMonths: 3 });
+  assert.equal((await quote(x.env, 'me', 'kentei')).price.amount, 3300);
   assert.equal((await quote(x.env, 'me', 'manager')).price.amount, 27500);
   // 無料の月だけ・払った月が足りない・退会した・支払いが切れた人は、一般価格。
   for (const m of [{ state: 'trial', paidMonths: 0, paidThrough: null }, { paidMonths: 0 }, { state: 'ended' }, { paidThrough: x.clock.t }] as Partial<Membership>[]) {
@@ -48,12 +48,12 @@ test('仮設定の価格どおり。会員価格は、会費を実際に払っ�
   }
 });
 
-test('割引は、会費1か月分の支払いが確かめられた正会員から。割引を使えない理由も返す', async () => {
+test('割引は、会費3か月分の支払いが確かめられた正会員から。割引を使えない理由も返す', async () => {
   const x = setup();
   assert.equal((await quote(x.env, 'me', 'kentei')).memberReason, 'not_member');
   x.member({ state: 'trial', paidMonths: 0, paidThrough: null });
-  assert.deepEqual([(await quote(x.env, 'me', 'kentei')).memberReason, (await quote(x.env, 'me', 'kentei')).monthsToGo], ['not_paid_yet', 1], '無料の月だけ');
-  x.member({ paidMonths: 1 });
+  assert.deepEqual([(await quote(x.env, 'me', 'kentei')).memberReason, (await quote(x.env, 'me', 'kentei')).monthsToGo], ['not_paid_yet', 3], '無料の月だけ');
+  x.member({ paidMonths: 3 });
   assert.equal((await quote(x.env, 'me', 'kentei')).memberReason, 'ok');
   x.member({ state: 'ended', paidMonths: 9 });
   assert.equal((await quote(x.env, 'me', 'kentei')).memberReason, 'expired');
