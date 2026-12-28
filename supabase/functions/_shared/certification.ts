@@ -108,6 +108,8 @@ export interface Attempt {
   history: { at: number; by: string; reason: string; before: Result }[];
   /** 必須の問題に誤りが見つかったとき、同じ領域の別の問題で確かめた記録。 */
   supplement?: { questionId: string; version: number; order: number[]; picked: number | null; right: boolean }[];
+  /** 運営が、結果を保留にした時刻。合格を取り消した時刻。どちらも、得点の記録は変えない。 */
+  heldAt?: number | null; canceledAt?: number | null;
 }
 /** 総合・安全・必須の3つを別々に判定し、3つともそろったときだけ合格。 */
 export interface Result { correct: number; total: number; safetyCorrect: number; overallOk: boolean; safetyOk: boolean; criticalOk: boolean; passed: boolean; byField: Record<string, { correct: number; total: number }>; /** 誤りのあった必須の問題の領域。別の問題で確かめるまで、合格証を出さない。 */ pending?: CriticalTopic[] }
@@ -119,7 +121,7 @@ export interface Entitlement {
   /** もとになった注文。1つの注文から受験権は1つだけ。 */
   orderId: string | null;
 }
-export interface Credential { number: string; attemptId: string; candidateId: string; track: Track; issuedAt: number; expiresAt: number | null; revokedAt: number | null }
+export interface Credential { number: string; attemptId: string; candidateId: string; track: Track; issuedAt: number; expiresAt: number | null; revokedAt: number | null; heldAt?: number | null }
 export interface Review { attemptId: string; decision: 'approved' | 'rejected'; reviewerId: string; at: number }
 
 export interface Store {
@@ -145,7 +147,7 @@ export interface Store {
 export interface Env { store: Store; now: () => number; random: () => number; newId: () => string }
 
 export class CertificationError extends Error {
-  constructor(readonly code: 'not_open' | 'no_entitlement' | 'no_attempts_left' | 'conflict' | 'not_enough_questions' | 'too_soon' | 'not_found' | 'closed' | 'bad_choice' | 'not_passed' | 'waiting_review' | 'needs_prerequisite' | 'too_late' | 'needs_supplement', message: string) { super(message); }
+  constructor(readonly code: 'not_open' | 'no_entitlement' | 'no_attempts_left' | 'conflict' | 'not_enough_questions' | 'too_soon' | 'not_found' | 'closed' | 'bad_choice' | 'not_passed' | 'waiting_review' | 'needs_prerequisite' | 'too_late' | 'needs_supplement' | 'checking', message: string) { super(message); }
 }
 const fail = (code: CertificationError['code'], message: string): never => { throw new CertificationError(code, message); };
 const HOUR = 3_600_000;
@@ -163,12 +165,22 @@ async function owned(env: Env, attemptId: string, candidateId: string): Promise<
   const a = await env.store.attempt(attemptId);
   // 他人の受験は「無い」と答える。あることも教えない。
   if (!a || a.candidateId !== candidateId) return fail('not_found', '受験の記録が見つかりません。');
+  refuseChecking([a]);
   return a;
 }
 
-/** 合格した受験があるか。無効にした受験は数えない。 */
+export type Standing = 'held' | 'canceled';
+/** 保留中か、合格を取り消した受験があるか。 */
+export const standingOf = (list: readonly Attempt[]): Standing | null => (list.some((a) => a.canceledAt) ? 'canceled' : list.some((a) => a.heldAt) ? 'held' : null);
+/** 保留や取消しのあとは、結果も合格証も出さず、受け直しや申込みもさせない（どう扱うかは、連盟が決めて知らせる）。 */
+export function refuseChecking(list: readonly Attempt[]): void {
+  const s = standingOf(list);
+  if (s) fail('checking', s === 'held' ? 'この検定の結果を、連盟が確認しています。確認が終わるまでお待ちください。' : 'この検定の合格は、取り消されています。くわしくは、連盟へ連絡してください。');
+}
+
+/** 合格した受験があるか。無効にした受験、保留中の受験、取り消した合格は数えない。 */
 export async function hasPassed(store: Pick<Store, 'attempts'>, candidateId: string, track: Track): Promise<boolean> {
-  return (await store.attempts(candidateId, track)).some((a) => a.voided === null && a.result?.passed);
+  return (await store.attempts(candidateId, track)).some((a) => a.voided === null && a.result?.passed && !standingOf([a]));
 }
 
 /** 今使える受験権と、残りの回数。期限の近いものから使う。 */
@@ -267,6 +279,7 @@ export async function startAttempt(env: Env, candidateId: string, track: Track):
     // 時間が切れたまま閉じた受験は、そこまでの答えで採点しておく。
     if (a.submittedAt === null) await submitAttempt(env, a.id, candidateId);
   }
+  refuseChecking(past);
   for (const need of qualification.requires) {
     if (!(await hasPassed(env.store, candidateId, need))) fail('needs_prerequisite', `先に「${(await env.store.qualification(need))?.name ?? need}」の合格が必要です。`);
   }
@@ -483,7 +496,7 @@ export async function issueCredential(env: Env, attemptId: string, candidateId: 
   return c;
 }
 
-export type Verification = { status: 'valid' | 'expired' | 'revoked'; number: string; track: Track; issuedOn: string; expiresOn: string | null } | { status: 'not_found' };
+export type Verification = { status: 'valid' | 'expired' | 'revoked' | 'held'; number: string; track: Track; issuedOn: string; expiresOn: string | null } | { status: 'not_found' };
 
 /** だれでも番号で確かめられる。名前や受験者の番号、点数は返さない。 */
 export async function verifyCredential(env: Pick<Env, 'store' | 'now'>, raw: string): Promise<Verification> {
@@ -493,6 +506,6 @@ export async function verifyCredential(env: Pick<Env, 'store' | 'now'>, raw: str
   if (!c) return { status: 'not_found' };
   // 日付は日本時間で示す。
   const day = (ms: number) => new Date(ms + 9 * 3_600_000).toISOString().slice(0, 10);
-  const status = c.revokedAt !== null ? 'revoked' : c.expiresAt !== null && env.now() >= c.expiresAt ? 'expired' : 'valid';
+  const status = c.revokedAt !== null ? 'revoked' : c.heldAt ? 'held' : c.expiresAt !== null && env.now() >= c.expiresAt ? 'expired' : 'valid';
   return { status, number, track: c.track, issuedOn: day(c.issuedAt), expiresOn: c.expiresAt === null ? null : day(c.expiresAt) };
 }

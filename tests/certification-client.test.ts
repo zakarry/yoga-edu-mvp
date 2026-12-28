@@ -2,14 +2,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { certificationCall, isCheckout } from '../src/certification/client';
-import { showKentei } from '../src/certification/preview';
+import { showKentei, showKenteiDesk } from '../src/certification/preview';
 
 test('検定の本物の画面は、設定を入れたときだけ出る', () => {
   assert.equal(showKentei(undefined, '?entry=kentei'), false);
   assert.equal(showKentei('off', '?entry=kentei'), false);
   assert.equal(showKentei('on', '?entry=karte'), false);
   assert.equal(showKentei('on', '?entry=kentei&exam=paid'), true);
-  for (const f of ['Kentei', 'NumberCheck', 'ExamJourney', 'Landing', 'LegalPage', 'client', 'saleInfo']) assert.doesNotMatch(readFileSync(`src/certification/${f}.${f === 'client' || f === 'saleInfo' ? 'ts' : 'tsx'}`, 'utf8'), /from '\.\/demo/, '見本の問題を本物の画面に混ぜない');
+  for (const [setting, query, shown] of [[undefined, 'kentei-desk', false], ['on', 'kentei', false], ['on', 'kentei-desk', true]] as const) assert.equal(showKenteiDesk(setting, `?entry=${query}`), shown);
+  assert.equal(showKentei('on', '?entry=kentei-desk'), false);
+  for (const f of ['Kentei', 'KenteiDesk', 'StaffDesk', 'NumberCheck', 'ExamJourney', 'Landing', 'LegalPage', 'client', 'saleInfo']) assert.doesNotMatch(readFileSync(`src/certification/${f}.${f === 'client' || f === 'saleInfo' ? 'ts' : 'tsx'}`, 'utf8'), /from '\.\/demo/, '見本の問題を本物の画面に混ぜない');
 });
 
 test('窓口への通信：DBと同じ地域で動かし、通信が切れたときだけやり直す', async () => {

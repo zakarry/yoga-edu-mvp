@@ -7,7 +7,7 @@ import { DEMO_PARTIES, DEMO_PRODUCTS, DEMO_SELLER } from '../src/certification/d
 import { DEMO_POLICIES } from '../src/certification/demoServer';
 
 const DAY = 86_400_000;
-const sale = (over: Partial<Sale> = {}): Sale => ({ product: DEMO_PRODUCTS[0], title: '呼吸検定', exam: examOf(DEMO_POLICIES.kentei), parties: DEMO_SELLER, general: 5500, member: 3300, memberMonths: 1, memberFee: 1100, account: true, ...over });
+const sale = (over: Partial<Sale> = {}): Sale => ({ product: DEMO_PRODUCTS[0], title: '呼吸検定', exam: examOf(DEMO_POLICIES.kentei), parties: DEMO_SELLER, general: 5500, member: 3300, memberMonths: 3, memberFee: 1100, account: true, ...over });
 const all = (s: Sale) => JSON.stringify([legalDocs(s), finalCheck(s, 'general', s.general ?? 0, 0)]);
 
 test('受験期限：day_end は翌日を1日目として最終日の23時59分まで。exact は同じ時刻まで', () => {
@@ -23,7 +23,7 @@ test('受験期限：day_end は翌日を1日目として最終日の23時59分�
 
 test('規約の数字は、試験と商品の設定から入る。設定を変えると、文も変わる', () => {
   const a = all(sale());
-  for (const w of ['5,500円（税込）', '3,300円（税込）', '月額1,100円', '1回50問、四肢択一、制限時間45分', '全50問中40問以上', '安全分野10問中8問以上', '指定必須3問すべて正解', '合計最大3回', '24時間', '90日目の23時59分', '会費を1か月分以上']) assert.ok(a.includes(w), w);
+  for (const w of ['5,500円（税込）', '3,300円（税込）', '月額1,100円', '1回50問、四肢択一、制限時間45分', '全50問中40問以上', '安全分野10問中8問以上', '指定必須3問すべて正解', '合計最大3回', '24時間', '90日目の23時59分', '会費を3か月分以上']) assert.ok(a.includes(w), w);
   const b = all(sale({ product: { ...DEMO_PRODUCTS[0], attempts: 2, windowDays: 60, expiryRule: 'exact' }, general: 6600, exam: { ...sale().exam, minutes: 50 } }));
   for (const w of ['6,600円（税込）', '制限時間50分', '合計最大2回', '60日後の同じ時刻']) assert.ok(b.includes(w), w);
   for (const w of ['5,500円', '90日', '45分', '最大3回']) assert.ok(!b.includes(w), w);

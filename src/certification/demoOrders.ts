@@ -25,8 +25,8 @@ const base = (productId: string, general: number, member?: number): Price[] => [
 export const DEMO_PRICES: Price[] = [
   ...base('kentei', 5500, 3300), ...base('kentei-retake', 1100), ...base('manager', 33000, 27500), ...base('manager-retake', 3300), ...base('manager-practical', 5500),
 ];
-export const DEMO_SETTINGS: Settings = { memberMinPaidMonths: 1, memberOnce: true, pendingMinutes: 60, memberFee: 1100 };
-/** 割引に必要な会費の月数は、資格ごとに決める。呼吸マネージャーの1か月分は、まだ決めていない仮の数。 */
+export const DEMO_SETTINGS: Settings = { memberMinPaidMonths: 3, memberOnce: true, pendingMinutes: 60, memberFee: 1100 };
+/** 割引に必要な会費の月数は、資格ごとに決める。3か月は、2026-12-29 の仮設定。正式な決定ではない。 */
 export const DEMO_RULES: Record<string, Settings> = { kentei: DEMO_SETTINGS, manager: { ...DEMO_SETTINGS, memberMinPaidMonths: 3 } };
 const FED = '一般社団法人全日本ヨガ連盟';
 /** 販売者は、まだ決まっていない。決まった場合の見本は DEMO_SELLER（架空の会社）。 */
@@ -34,7 +34,7 @@ export const DEMO_PARTIES: Parties = { contact: { rep: null, postal: null, addre
 const SHOP = '株式会社みほん（架空）';
 export const DEMO_SELLER: Parties = { ...DEMO_PARTIES, seller: SHOP, paymentContractor: SHOP, payee: SHOP, contact: { rep: '見本 太郎', postal: '000-0000', address: '東京都見本区見本1-2-3 見本ビル4階', phone: '00-0000-0000', hours: '平日 10時〜17時（日本時間）', email: 'kentei@example.test' } };
 /** 見本の決済口座。どこにもつながらない。 */
-export const DEMO_ACCOUNT: Account = { id: '00000000-0000-4000-8000-00000000acc1', provider: 'stand_in', mode: 'test', ref: 'demo-account', slot: '', holder: SHOP, label: '見本の口座', closed: false };
+export const DEMO_ACCOUNT: Account = { id: '00000000-0000-4000-8000-00000000acc1', provider: 'stand_in', mode: 'test', ref: 'demo-account', slot: '', holder: SHOP, label: '見本の口座', stopped: false, ended: false };
 /** 見本の決済手数料。国内カードの公開料金 3.6% で計算する。 */
 export const DEMO_FEE_RATE = 0.036;
 
@@ -42,7 +42,7 @@ const DAY = 86_400_000;
 export const DEMO_MEMBERS: Record<string, { label: string; membership: (now: number) => Membership }> = {
   'demo-free': { label: '無料会員', membership: () => ({ state: 'none', paidMonths: 0, paidThrough: null }) },
   'demo-trial': { label: '正会員（まだ無料の月）', membership: () => ({ state: 'trial', paidMonths: 0, paidThrough: null }) },
-  'demo-member': { label: '正会員（会費を1か月分払った）', membership: (now) => ({ state: 'active', paidMonths: 1, paidThrough: now + 20 * DAY, key: 'demo-key-1' }) },
+  'demo-member': { label: '正会員（会費を3か月分払った）', membership: (now) => ({ state: 'active', paidMonths: 3, paidThrough: now + 20 * DAY, key: 'demo-key-1' }) },
 };
 
 export interface DemoOrders extends OrderStore { seller: { now: Parties; id: string; account: Account | null }; customers: Map<string, string>; providerCustomers: Map<string, string>; all: Map<string, Order>; members: Map<string, Membership>; prices_: Price[]; events: Set<string>; refunds: string[] }

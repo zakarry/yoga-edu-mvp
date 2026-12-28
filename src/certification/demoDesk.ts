@@ -1,6 +1,6 @@
 import { contentHash } from '../../supabase/functions/_shared/certificationReviews';
 import type { Scope } from '../../supabase/functions/_shared/certificationApi';
-import type { BankQuestion, Holder } from '../../supabase/functions/_shared/certificationSql';
+import type { BankQuestion, Holder, StaffLog } from '../../supabase/functions/_shared/certificationSql';
 import type { DemoOrders } from './demoOrders';
 import type { DemoStore } from './demoServer';
 
@@ -15,6 +15,15 @@ export function demoDesk(certs: DemoStore, orders: DemoOrders): DemoDesk {
   const waits = new Map<string, number>();
   const asked = new Map<string, { memberNo: string; askedAt: number }>();
   const questions: BankQuestion[] = [];
+  const logs: StaffLog[] = [];
+  const tries = async (orderId: string) => {
+    const o = orders.all.get(orderId);
+    const right = [...certs.rights.values()].find((r) => r.orderId === orderId);
+    if (!o || !right) return [];
+    return Promise.all((await certs.attempts(o.candidateId, o.track)).filter((a) => a.entitlementId === right.id).map(async (a) => ({
+      id: a.id, startedAt: a.startedAt, submittedAt: a.submittedAt, voided: a.voided !== null, passed: a.result?.passed ?? false, heldAt: a.heldAt ?? null, canceledAt: a.canceledAt ?? null, credential: (await certs.credentialByAttempt(a.id))?.number ?? null,
+    })));
+  };
   return {
     questions, asked,
     name: async (c) => names.get(c) ?? null,
@@ -34,15 +43,26 @@ export function demoDesk(certs: DemoStore, orders: DemoOrders): DemoDesk {
       return true;
     },
     extendRight: async (id, until) => { const r = certs.rights.get(id); if (r) r.expiresAt = Math.max(r.expiresAt, until); },
-    log: async () => {},
+    log: async (l) => { logs.push(l); },
+    logs: async (orderId) => { const mine = await tries(orderId); return logs.filter((l) => l.order === orderId || mine.some((a) => a.id === l.attempt)).map(({ at, by, action, reason, before, after }) => ({ at, by, action, reason, before, after })); },
+    snapshot: async (t) => {
+      const [o, a] = [t.order ? orders.all.get(t.order) : undefined, t.attempt ? await certs.attempt(t.attempt) : null];
+      return structuredClone({ ...(o ? { order: { status: o.status, attention: o.attention, refundAskedAt: o.refundAskedAt ?? null, refundedAmount: o.refundedAmount } } : {}), ...(a ? { attempt: { passed: a.result?.passed ?? false, voided: a.voided !== null, heldAt: a.heldAt ?? null, canceledAt: a.canceledAt ?? null } } : {}) });
+    },
+    setStanding: async (t, heldAt, canceledAt) => {
+      const a = t.attempt ? await certs.attempt(t.attempt) : null;
+      if (a) await certs.saveAttempt({ ...a, revision: a.revision + 1, heldAt, canceledAt }, a.revision);
+      const c = [...certs.credentials.values()].find((x) => x.number === t.credential || x.attemptId === t.attempt);
+      if (c) certs.credentials.set(c.number, { ...c, heldAt, revokedAt: canceledAt });
+    },
+    refunding: async () => [...orders.all.values()].filter((o) => o.status === 'paid' && o.refundAskedAt && !o.attention).map((o) => ({ id: o.id, product: o.productId, amount: o.amount, refundAskedAt: o.refundAskedAt })),
     attention: async () => [...orders.all.values()].filter((o) => o.attention).map((o) => ({ id: o.id, product: o.productId, amount: o.amount, status: o.status, attention: o.attention, duplicateAmount: o.duplicateAmount ?? null, refundAskedAt: o.refundAskedAt ?? null, createdAt: o.createdAt })),
     strayEvents: async () => [],
-    findOrder: async (text) => [...orders.all.values()].filter((o) => o.id === text || o.providerRef === text).map((o) => ({ id: o.id, customer: o.customerId, seller: o.parties.seller, account: { label: o.account.label, ref: o.account.ref }, paymentRef: o.providerRef, status: o.status })),
-    attempts: async (orderId) => {
-      const o = orders.all.get(orderId);
-      const right = [...certs.rights.values()].find((r) => r.orderId === orderId);
-      return o && right ? (await certs.attempts(o.candidateId, o.track)).filter((a) => a.entitlementId === right.id).map((a) => ({ id: a.id, startedAt: a.startedAt, submittedAt: a.submittedAt, voided: a.voided !== null, passed: a.result?.passed ?? false })) : [];
-    },
+    findOrder: async (text) => [...orders.all.values()].filter((o) => text === '' || o.id === text || o.providerRef === text).reverse().map((o) => ({
+      id: o.id, customer: o.customerId, product: o.productId, status: o.status, amount: o.amount, audience: o.audience, refundedAmount: o.refundedAmount, seller: o.parties.seller, payee: o.parties.payee, certifier: o.parties.certifier,
+      account: { label: o.account.label, ref: o.account.ref, holder: o.account.holder, stopped: o.account.stopped, ended: o.account.ended }, paymentRef: o.providerRef, attention: o.attention, createdAt: o.createdAt, paidAt: o.paidAt, refundAskedAt: o.refundAskedAt ?? null, refundedAt: o.refundedAt ?? null, events: [],
+    })),
+    attempts: tries,
     bank: async (t) => Promise.all(structuredClone(questions.filter((q) => q.track === t)).map(async (q) => ({ ...q, hash: await contentHash(content(q)) }))),
     addQuestion: async (n) => {
       const at = questions.findIndex((q) => q.id === n.id);

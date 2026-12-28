@@ -18,7 +18,8 @@ export function stripeProvider(key: string, site: string, pendingMinutes: number
   let checked: Promise<void> | null = null;
   const mine = () => (checked ??= (async () => {
     if (ref === null) return;
-    const res = await call(`https://api.stripe.com/v1/accounts/${ref}`, { method: 'GET', headers: { Authorization: `Bearer ${key}` } });
+    // 「この鍵の持ち主」を聞く。口座の番号を指定して聞くと、別の口座の鍵でも答えが返ることがある。
+    const res = await call('https://api.stripe.com/v1/account', { method: 'GET', headers: { Authorization: `Bearer ${key}` } });
     if (!res.ok || (await res.json())?.id !== ref) throw new Error('鍵と決済口座の組が違います。');
   })());
   const post = async (path: string, form: Record<string, string>, idempotency: string): Promise<Record<string, unknown>> => {
@@ -91,6 +92,8 @@ export function toPaymentEvent(raw: unknown, accountId: string, live = false): P
     case 'checkout.session.async_payment_succeeded': return make('paid', o.amount_total);
     case 'checkout.session.async_payment_failed': return make('failed', o.amount_total);
     case 'checkout.session.expired': return make('expired', o.amount_total);
+    // 返金を頼んだときに付けた注文の番号が、返金の記録に入っている。
+    case 'refund.failed': return make('refund_failed', o.amount);
     case 'charge.refunded': return make('refunded', o.amount_refunded);
     default: return null;
   }

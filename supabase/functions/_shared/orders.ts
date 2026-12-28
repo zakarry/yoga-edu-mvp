@@ -1,4 +1,4 @@
-import { hasPassed, usableEntitlement, type Entitlement, type Env as CertEnv, type Track } from './certification.ts';
+import { hasPassed, refuseChecking, usableEntitlement, type Entitlement, type Env as CertEnv, type Track } from './certification.ts';
 import { expiryOf, type Contract, type LegalDoc } from './saleLegal.ts';
 
 /*
@@ -56,7 +56,9 @@ export interface Membership {
 export interface Settings { memberMinPaidMonths: number; memberOnce?: boolean; pendingMinutes: number; /** 正会員の会費（月額・税込）。 */ memberFee?: number | null }
 
 /** 代金を受け取る決済口座。ref は決済会社が付けた口座の番号で、秘密鍵ではない。slot は、鍵の置き場所を見分ける印。 */
-export interface Account { id: string; provider: 'stripe' | 'stand_in'; mode: 'test' | 'live'; ref: string; slot: string; holder: string; label: string; closed: boolean }
+export interface Account { id: string; provider: 'stripe' | 'stand_in'; mode: 'test' | 'live'; ref: string; slot: string; holder: string; label: string;
+  /** stopped は、YOGA AI で新しい注文を止めただけ。返金はできる。ended は、決済会社のアカウントを解約した状態。返金はできない。 */
+  stopped: boolean; ended: boolean }
 /** その商品の、今の販売者の行と、新しい注文を受ける口座。口座が決まっていなければ null。 */
 export interface Terms { partiesId: string; account: Account | null }
 
@@ -74,7 +76,7 @@ export interface Order {
   /** 支払いの失敗か期限切れ、本人の取消し、全額の返金の日時。 */
   closedAt?: number | null; canceledAt?: number | null; refundedAt?: number | null;
   /** 人が見て決める必要があるもの。 */
-  attention: 'amount_mismatch' | 'duplicate_payment' | 'partial_refund' | 'refund_after_use' | 'discount_reused' | 'no_account' | null;
+  attention: 'amount_mismatch' | 'duplicate_payment' | 'partial_refund' | 'refund_after_use' | 'discount_reused' | 'no_account' | 'refund_failed' | null;
   /** 二重に払われたときの、2つ目の取引。返金はこちらに対して行う。 */
   duplicateRef?: string | null; duplicateAmount?: number | null;
   /** 返金を決済会社に頼んだ時刻。 */
@@ -91,7 +93,7 @@ export interface PaymentEvent {
   accountId: string;
   /** その口座での、決済会社の顧客の番号。知らせに入っていたときだけ。 */
   customerRef?: string | null;
-  type: 'paid' | 'failed' | 'expired' | 'refunded'; orderId: string; ref: string; amount: number; fee?: number; at: number;
+  type: 'paid' | 'failed' | 'expired' | 'refunded' | 'refund_failed'; orderId: string; ref: string; amount: number; fee?: number; at: number;
 }
 
 export interface OrderStore {
@@ -133,7 +135,7 @@ export interface PaymentProvider {
 export interface OrderEnv extends CertEnv { orders: OrderStore; pay: PaymentProvider }
 
 export class OrderError extends Error {
-  constructor(readonly code: 'no_product' | 'no_price' | 'already_passed' | 'has_attempts' | 'retake_not_needed' | 'needs_prerequisite' | 'not_found' | 'not_refundable' | 'already_started' | 'no_account', message: string) { super(message); }
+  constructor(readonly code: 'no_product' | 'no_price' | 'already_passed' | 'has_attempts' | 'retake_not_needed' | 'needs_prerequisite' | 'not_found' | 'not_refundable' | 'already_started' | 'no_account' | 'account_ended', message: string) { super(message); }
 }
 const fail = (code: OrderError['code'], message: string): never => { throw new OrderError(code, message); };
 
@@ -171,6 +173,7 @@ export async function placeOrder(env: OrderEnv, candidateId: string, productId: 
   const { product } = q;
   const qualification = await env.store.qualification(product.track);
   if (product.kind !== 'practical_retake') {
+    refuseChecking(await env.store.attempts(candidateId, product.track));
     if (await hasPassed(env.store, candidateId, product.track)) fail('already_passed', 'すでに合格しています。');
     for (const need of qualification?.requires ?? []) if (!(await hasPassed(env.store, candidateId, need))) fail('needs_prerequisite', `先に「${(await env.store.qualification(need))?.name ?? need}」の合格が必要です。`);
     const now = await usableEntitlement(env, candidateId, product.track);
@@ -180,7 +183,7 @@ export async function placeOrder(env: OrderEnv, candidateId: string, productId: 
   }
   const settings = await env.orders.settings(product.track);
   const { partiesId, account } = await env.orders.terms(productId);
-  if (!account || account.closed) return fail('no_account', '申込は、まだ受け付けていません。');
+  if (!account || account.stopped) return fail('no_account', '申込は、まだ受け付けていません。');
   const open = (await env.orders.orders(candidateId)).find((o) => o.productId === productId && (o.status === 'pending' || o.status === 'failed') && env.now() < o.createdAt + settings.pendingMinutes * 60_000 && o.priceId === q.price.id
     // 販売者・口座・規約が替わったあとは、前の内容の注文を使い回さない。
     && o.partiesId === partiesId && o.account.id === account.id
@@ -213,9 +216,11 @@ async function apply(env: OrderEnv, order: Order, event: PaymentEvent): Promise<
     await save({ status: event.type, closedAt: event.at });
     return 'updated';
   }
+  // 返金は、受け付けられたあとで失敗することがある。お金は戻っていないので、別の方法で返すために人へ知らせる。
+  if (event.type === 'refund_failed') { await save({ attention: 'refund_failed' }); return 'attention'; }
   if (event.type === 'refunded') {
     // 二重に払われた分だけを返したとき。もとの支払いと受験権はそのまま残す。
-    if (order.providerRef !== null && order.providerRef !== event.ref) { await save({ attention: null }); return 'updated'; }
+    if (order.providerRef !== null && order.providerRef !== event.ref) { await save({ attention: null, ...(order.status === 'paid' ? { refundAskedAt: null } : {}) }); return 'updated'; }
     const refundedAmount = Math.max(order.refundedAmount, event.amount);
     if (refundedAmount < order.amount) { await save({ refundedAmount, attention: 'partial_refund' }); return 'attention'; }
     const right = await env.orders.entitlementByOrder(order.id);
@@ -258,10 +263,14 @@ async function apply(env: OrderEnv, order: Order, event: PaymentEvent): Promise<
   return 'granted';
 }
 
+/** 決済会社のアカウントを解約したあとは、返金を頼めない。受験を止める前に断り、人が別の方法を決める。 */
+const refundable = (o: Order) => { if (o.account.ended) fail('account_ended', 'この注文を受け取った決済口座は、解約されています。決済会社からは返金できないため、別の方法で返金します。連盟へ連絡してください。'); };
+
 /** 返金を決済会社に頼む。受験したあとの返金は、理由を確かめた人が force を付けたときだけ。 */
 export async function requestRefund(env: OrderEnv, orderId: string, force = false): Promise<void> {
   const order = (await env.orders.order(orderId)) ?? fail('not_found', '注文が見つかりません。');
   if (order.status !== 'paid') return fail('not_refundable', '支払いの済んだ注文だけ、返金できます。');
+  refundable(order);
   const right = await env.orders.entitlementByOrder(orderId);
   const used = right !== null && (await env.store.attempts(order.candidateId, order.track)).some((a) => a.entitlementId === right.id && a.voided === null);
   if (used && !force) fail('not_refundable', '受験を始めたあとの注文です。返金してよいか、確かめてください。');
@@ -277,6 +286,7 @@ export async function refundDuplicate(env: OrderEnv, orderId: string): Promise<v
   if (order.attention !== 'duplicate_payment') return fail('not_refundable', '二重の支払いではありません。');
   // 別の注文どうしで重なったときは、この注文そのものが余分な支払い。
   if (!order.duplicateRef) return requestRefund(env, orderId);
+  refundable(order);
   await env.pay.refund({ ...order, providerRef: order.duplicateRef, amount: order.duplicateAmount ?? order.amount });
   await env.orders.saveOrder({ ...order, refundAskedAt: env.now() });
 }
@@ -290,6 +300,7 @@ export async function cancelOrder(env: OrderEnv, candidateId: string, orderId: s
   if (!order || order.candidateId !== candidateId) return fail('not_found', '注文が見つかりません。');
   if (order.refundAskedAt) return { amount: order.amount };
   if (order.status !== 'paid') return fail('not_refundable', '支払いの済んだ注文だけ、取り消せます。');
+  refundable(order);
   const right = await env.orders.entitlementByOrder(orderId);
   if (right && (await env.store.attempts(candidateId, order.track)).some((a) => a.entitlementId === right.id && a.voided === null)) return fail('already_started', '試験を始めたあとは、取り消せません。困ったことがあるときは、連盟へ連絡してください。');
   if (right && right.revokedAt === null) await env.orders.revokeEntitlement(right.id, env.now());

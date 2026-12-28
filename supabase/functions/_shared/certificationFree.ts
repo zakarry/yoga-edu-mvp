@@ -1,4 +1,4 @@
-import { CertificationError, publicResult, readQuestion, saveAnswer, startAttempt, submitAttempt, usableEntitlement, type Env, type Track } from './certification.ts';
+import { CertificationError, publicResult, readQuestion, saveAnswer, standingOf, startAttempt, submitAttempt, usableEntitlement, type Env, type Track } from './certification.ts';
 
 /*
   2026-12-28: 無料の検定（試作）。試験・採点・問題は、有料の検定と同じ certification.ts を使う。
@@ -88,6 +88,6 @@ export async function claimGuest(e: FreeEnv, userId: string, token: string) {
 /** 合格の記録。バッジは正式な合格証ではないので、番号も氏名も出さない。 */
 export async function badgeOf(e: FreeEnv, userId: string, track: Track) {
   const q = (await e.members.store.qualification(track)) ?? fail('not_found', '検定が見つかりません。');
-  const first = (await e.members.store.attempts(userId, track)).filter((a) => a.voided === null && a.result?.passed).sort((a, b) => a.submittedAt! - b.submittedAt!)[0];
+  const first = (await e.members.store.attempts(userId, track)).filter((a) => a.voided === null && a.result?.passed && !standingOf([a])).sort((a, b) => a.submittedAt! - b.submittedAt!)[0];
   return { track, name: q.name, passed: !!first, badge: first ? { title: `${q.name} 合格`, certifier: q.certifier, passedAt: first.submittedAt!, note: 'デジタルバッジです。正式な合格証ではありません。' } : null };
 }

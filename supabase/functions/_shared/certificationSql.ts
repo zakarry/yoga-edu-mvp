@@ -23,12 +23,12 @@ const whole = (v: number | null) => (v === null ? null : Math.round(v));
 /** だれのものとして読み書きするか。登録した人は candidate_id、未登録の人は guest_id。 */
 type Owner = 'candidate_id' | 'guest_id';
 const attemptOf = (o: Owner) => `id, ${o} as "candidateId", track, policy_version as "policyVersion", entitlement_id as "entitlementId", revision,
-  ${ms('started_at', 'startedAt')}, ${ms('ends_at', 'endsAt')}, ${ms('submitted_at', 'submittedAt')}, items, result, voided, history, supplement`;
+  ${ms('started_at', 'startedAt')}, ${ms('ends_at', 'endsAt')}, ${ms('submitted_at', 'submittedAt')}, items, result, voided, history, supplement, ${ms('held_at', 'heldAt')}, ${ms('canceled_at', 'canceledAt')}`;
 const toAttempt = (r: Row): Attempt => ({ ...(r as unknown as Attempt), startedAt: Math.round(r.startedAt as number), endsAt: Math.round(r.endsAt as number), submittedAt: whole(r.submittedAt as number | null) });
 const QUESTION = 'id, version, track, field, body as text, choices, answer, critical, group_name as "group", approved_at is not null as approved';
 const rightOf = (o: Owner) => `id, ${o} as "candidateId", track, max_attempts as "maxAttempts", ${ms('expires_at', 'expiresAt')}, ${ms('revoked_at', 'revokedAt')}, order_id as "orderId"`;
 const RIGHT = rightOf('candidate_id');
-const CREDENTIAL = `number, attempt_id as "attemptId", candidate_id as "candidateId", track, ${ms('issued_at', 'issuedAt')}, ${ms('expires_at', 'expiresAt')}, ${ms('revoked_at', 'revokedAt')}`;
+const CREDENTIAL = `number, attempt_id as "attemptId", candidate_id as "candidateId", track, ${ms('issued_at', 'issuedAt')}, ${ms('expires_at', 'expiresAt')}, ${ms('revoked_at', 'revokedAt')}, ${ms('held_at', 'heldAt')}`;
 
 export function certificationStore(q: Query, owner: Owner = 'candidate_id'): Store {
   const [ATTEMPT, RIGHT] = [attemptOf(owner), rightOf(owner)];
@@ -95,7 +95,7 @@ export function freeStore(q: Query): FreeStore {
 const PARTIES = `json_build_object('operator', x.operator, 'seller', x.seller, 'paymentContractor', x.payment_contractor, 'payee', x.payee, 'certifier', x.certifier, 'examiner', x.examiner, 'contentOwner', x.content_owner, 'dataController', x.data_controller,
   'contact', json_build_object('rep', x.seller_rep, 'postal', x.seller_postal, 'address', x.seller_address, 'phone', x.seller_phone, 'hours', x.seller_hours, 'email', x.seller_email))`;
 /** 口座の行。k は payment_accounts。秘密鍵は、この表にも注文にも無い。 */
-const ACCOUNT = `json_build_object('id', k.id, 'provider', k.provider, 'mode', k.mode, 'ref', k.ref, 'slot', k.key_slot, 'holder', k.holder, 'label', k.label, 'closed', k.closed_at is not null)`;
+const ACCOUNT = `json_build_object('id', k.id, 'provider', k.provider, 'mode', k.mode, 'ref', k.ref, 'slot', k.key_slot, 'holder', k.holder, 'label', k.label, 'stopped', k.stopped_at is not null, 'ended', k.ended_at is not null)`;
 const ORDER = `o.id, o.customer_id as "customerId", o.candidate_id as "candidateId", o.product_id as "productId", p.track, o.price_id as "priceId", o.audience, o.amount, o.status, ${ms('o.created_at', 'createdAt')}, ${ms('o.paid_at', 'paidAt')},
   o.provider_ref as "providerRef", o.fee, o.refunded_amount as "refundedAmount", o.attention, o.duplicate_ref as "duplicateRef", o.duplicate_amount as "duplicateAmount", ${ms('o.refund_asked_at', 'refundAskedAt')}, o.terms_version as "termsVersion", o.member_rule as "memberRule", o.contract,
   o.currency, ${ms('o.closed_at', 'closedAt')}, ${ms('o.canceled_at', 'canceledAt')}, ${ms('o.refunded_at', 'refundedAt')}, o.parties_id as "partiesId", ${ACCOUNT} as account, ${PARTIES} as parties
@@ -154,6 +154,8 @@ export type { Decision };
 export interface ReviewInput { id: string; version: number; hash: string; decision: Decision; comment: string; by: string; approver: string; decidedAt: number; source: 'screen' | 'file' }
 export type NewQuestion = Pick<BankQuestion, 'id' | 'track' | 'field' | 'text' | 'choices' | 'answer' | 'critical' | 'group' | 'materialsReady' | 'details'> & { evidence: string[] };
 /** 氏名、再発行、会員の確認、問題の承認。試験と申込の決まりとは分けて置く。 */
+export interface Target { order?: string | null; attempt?: string | null; credential?: string | null; customer?: string | null }
+export interface StaffLog extends Target { at: number; by: string; action: string; reason: string; before: Row; after: Row }
 export interface DeskStore {
   name(candidateId: string): Promise<string | null>;
   setName(candidateId: string, name: string): Promise<void>;
@@ -170,11 +172,19 @@ export interface DeskStore {
   grantMember(g: { candidateId: string; paidMonths: number; paidThrough: number; key: string; by: string; at: number }): Promise<boolean>;
   extendRight(entitlementId: string, until: number): Promise<void>;
   /** 運営の操作の記録。足すだけで、直せない。 */
-  log(l: { at: number; by: string; action: string; order: string | null; attempt: string | null; reason: string }): Promise<void>;
+  log(l: StaffLog): Promise<void>;
+  logs(orderId: string): Promise<Row[]>;
+  /** 操作の前と後に残す、今の状態。氏名・メール・会員番号・答えは入れない。 */
+  snapshot(t: Target): Promise<Row>;
+  /** 保留・取消しの印を付ける、外す。受験の記録と合格番号の、ある方の両方に付ける。 */
+  setStanding(t: Target, heldAt: number | null, canceledAt: number | null): Promise<void>;
+  /** 返金を頼んで、決済会社からの知らせを待っている注文。 */
+  refunding(): Promise<Row[]>;
   attention(): Promise<Row[]>;
   /** 口座と注文が合わなかった知らせ、注文が見つからなかった知らせ。 */
   strayEvents(): Promise<Row[]>;
   /** 問い合わせと返金のとき、注文番号か決済の番号から、元の注文と口座を特定する。氏名やメールは返さない。 */
+  /** 空なら、新しい順に50件。 */
   findOrder(text: string): Promise<Row[]>;
   attempts(orderId: string): Promise<Row[]>;
   bank(track: string): Promise<BankQuestion[]>;
@@ -210,16 +220,31 @@ export function deskStore(q: Query): DeskStore {
       return true;
     },
     extendRight: async (id, until) => { await q(`update cert_entitlements set expires_at = greatest(expires_at, ${at(2)}) where id = $1`, [id, until]); },
-    log: async (l) => { await q(`insert into cert_staff_log (at, by_id, action, order_id, attempt_id, reason) values (${at(1)}, $2, $3, $4, $5, $6)`, [l.at, l.by, l.action, l.order, l.attempt, l.reason]); },
+    log: async (l) => { await q(`insert into cert_staff_log (at, by_id, action, order_id, attempt_id, reason, before, after, customer_id, credential) values (${at(1)}, $2, $3, $4, $5, $6, $7::text::jsonb, $8::text::jsonb, $9, $10)`, [l.at, l.by, l.action, l.order ?? null, l.attempt ?? null, l.reason, JSON.stringify(l.before), JSON.stringify(l.after), l.customer ?? null, l.credential ?? null]); },
+    logs: (order) => q(`select ${ms('l.at', 'at')}, l.by_id as by, l.action, l.reason, l.before, l.after from cert_staff_log l where l.order_id = $1 or l.attempt_id in (select a.id from cert_attempts a join cert_entitlements e on e.id = a.entitlement_id where e.order_id = $1) order by l.id`, [order]),
+    snapshot: async (t) => {
+      const at_ = (c: string) => `round(extract(epoch from ${c}) * 1000)::float8`;
+      const [r] = await q(`select
+        (select json_build_object('status', o.status, 'attention', o.attention, 'refundAskedAt', ${at_('o.refund_asked_at')}, 'refundedAmount', o.refunded_amount) from cert_orders o where o.id = $1) as "order",
+        (select json_build_object('until', ${at_('e.expires_at')}, 'stoppedAt', ${at_('e.revoked_at')}) from cert_entitlements e where e.order_id = $1 or e.id = (select entitlement_id from cert_attempts where id = $2)) as "right",
+        (select json_build_object('passed', coalesce((a.result->>'passed')::boolean, false), 'voided', a.voided is not null, 'heldAt', ${at_('a.held_at')}, 'canceledAt', ${at_('a.canceled_at')}) from cert_attempts a where a.id = $2) as attempt,
+        (select json_build_object('heldAt', ${at_('c.held_at')}, 'revokedAt', ${at_('c.revoked_at')}) from cert_credentials c where c.number = $3 or c.attempt_id = $2) as credential`, [t.order ?? null, t.attempt ?? null, t.credential ?? null]);
+      return Object.fromEntries(Object.entries(r).filter(([, v]) => v !== null));
+    },
+    setStanding: async (t, held, canceled) => {
+      await q(`update cert_attempts set held_at = ${at(2)}, canceled_at = ${at(3)} where id = $1`, [t.attempt ?? null, held, canceled]);
+      await q(`update cert_credentials set held_at = ${at(3)}, revoked_at = ${at(4)} where number = $1 or attempt_id = $2`, [t.credential ?? null, t.attempt ?? null, held, canceled]);
+    },
+    refunding: () => q(`select id, product_id as product, amount, ${ms('refund_asked_at', 'refundAskedAt')} from cert_orders where status = 'paid' and refund_asked_at is not null and attention is null order by refund_asked_at limit 200`),
     attention: () => q(`select id, product_id as product, amount, status, attention, duplicate_amount as "duplicateAmount", ${ms('refund_asked_at', 'refundAskedAt')}, ${ms('created_at', 'createdAt')} from cert_orders where attention is not null order by created_at limit 200`),
     strayEvents: () => q(`select e.id, k.label as account, e.type, e.ref, e.amount, e.outcome, e.order_id as "order", ${ms('e.occurred_at', 'at')} from cert_payment_events e join payment_accounts k on k.id = e.account_id where e.outcome in ('wrong_account', 'unknown_order') order by e.occurred_at desc limit 200`),
     findOrder: (text) => q(`select o.id, o.customer_id as customer, o.product_id as product, o.status, o.amount, (o.contract->>'general')::int as "listPrice", o.audience, o.currency, o.refunded_amount as "refundedAmount",
-        x.seller, x.payee, x.certifier, json_build_object('label', k.label, 'holder', k.holder, 'provider', k.provider, 'mode', k.mode, 'ref', k.ref) as account, o.provider_ref as "paymentRef", o.duplicate_ref as "duplicateRef", o.attention,
+        x.seller, x.payee, x.certifier, json_build_object('stopped', k.stopped_at is not null, 'ended', k.ended_at is not null, 'label', k.label, 'holder', k.holder, 'provider', k.provider, 'mode', k.mode, 'ref', k.ref) as account, o.provider_ref as "paymentRef", o.duplicate_ref as "duplicateRef", o.attention,
         ${ms('o.created_at', 'createdAt')}, ${ms('o.paid_at', 'paidAt')}, ${ms('o.closed_at', 'closedAt')}, ${ms('o.canceled_at', 'canceledAt')}, ${ms('o.refund_asked_at', 'refundAskedAt')}, ${ms('o.refunded_at', 'refundedAt')},
         coalesce((select json_agg(json_build_object('type', e.type, 'ref', e.ref, 'amount', e.amount, 'outcome', e.outcome, 'at', round(extract(epoch from e.occurred_at) * 1000)::float8) order by e.occurred_at, e.processed_at) from cert_payment_events e where e.order_id = o.id), '[]') as events
-      from cert_orders o join cert_parties x on x.id = o.parties_id join payment_accounts k on k.id = o.account_id where o.id::text = $1 or o.provider_ref = $1 or o.duplicate_ref = $1 order by o.created_at limit 20`, [text]),
+      from cert_orders o join cert_parties x on x.id = o.parties_id join payment_accounts k on k.id = o.account_id where $1 = '' or o.id::text = $1 or o.provider_ref = $1 or o.duplicate_ref = $1 order by o.created_at desc limit 50`, [text]),
     // 運営が障害の対応をするときに見る。答えや点数は出さない。
-    attempts: (order) => q(`select a.id, ${ms('a.started_at', 'startedAt')}, ${ms('a.submitted_at', 'submittedAt')}, a.voided is not null as voided, coalesce((a.result->>'passed')::boolean, false) as passed from cert_attempts a join cert_entitlements e on e.id = a.entitlement_id where e.order_id = $1 order by a.started_at`, [order]),
+    attempts: (order) => q(`select a.id, ${ms('a.started_at', 'startedAt')}, ${ms('a.submitted_at', 'submittedAt')}, a.voided is not null as voided, coalesce((a.result->>'passed')::boolean, false) as passed, ${ms('a.held_at', 'heldAt')}, ${ms('a.canceled_at', 'canceledAt')}, c.number as credential from cert_attempts a join cert_entitlements e on e.id = a.entitlement_id left join cert_credentials c on c.attempt_id = a.id where e.order_id = $1 order by a.started_at`, [order]),
     bank: async (track) => Promise.all(((await q(`select ${QUESTION}, evidence, track, retired_at is not null as retired, materials_ready as "materialsReady", details,
         coalesce((select json_agg(json_build_object('version', r.version, 'decision', r.decision, 'comment', r.comment, 'by', r.approver_name, 'hash', r.content_hash, 'at', round(extract(epoch from r.decided_at) * 1000)::float8) order by r.id) from cert_question_reviews r where r.question_id = c.id), '[]') as reviews
       from cert_questions c where track = $1 and version = (select max(version) from cert_questions n where n.id = c.id) order by field, id`, [track])) as unknown as (BankQuestion & { evidence: string[] })[]).map(async (x) => ({ ...x, hash: await contentHash(content(x)) }))),

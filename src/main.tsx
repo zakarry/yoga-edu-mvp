@@ -3,10 +3,11 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './styles/global.css';
-import { showCertificationPreview, showKentei } from './certification/preview';
+import { showCertificationPreview, showKentei, showKenteiDesk } from './certification/preview';
 
 /* 資格のしくみの試作。確認用の画面で ?entry=certification を開いたときだけ読み込む。本番では出ない。 */
 const CertificationPreview = React.lazy(() => import('./certification/CertificationPreview').then((m) => ({ default: m.CertificationPreview })));
+const KenteiDesk = React.lazy(() => import('./certification/KenteiDesk').then((m) => ({ default: m.KenteiDesk })));
 const Kentei = React.lazy(() => import('./certification/Kentei').then((m) => ({ default: m.Kentei })));
 
 /*
@@ -46,6 +47,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       ? <React.Suspense fallback={null}><CertificationPreview /></React.Suspense>
       : showKentei(import.meta.env.VITE_KENTEI, window.location.search)
         ? <React.Suspense fallback={null}><Kentei /></React.Suspense>
-        : <App />}
+        : showKenteiDesk(import.meta.env.VITE_KENTEI, window.location.search)
+          ? <React.Suspense fallback={null}><KenteiDesk /></React.Suspense>
+          : <App />}
   </React.StrictMode>,
 );
