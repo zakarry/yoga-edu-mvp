@@ -4,13 +4,22 @@ import { readFileSync } from 'node:fs';
 import React, { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { YogaKentei4Page } from '../src/components/YogaKentei4Page';
-import { KENTEI4, TRIAL_FIELDS, buildTrial, type Kentei4State } from '../src/lib/yogaKentei4';
+import { KENTEI4, KENTEI4_STATE, TRIAL_FIELDS, buildTrial, type Kentei4State } from '../src/lib/yogaKentei4';
 import { drillEntries } from '../src/drillData';
 
 (globalThis as unknown as { React: typeof React }).React = React;
 
 const no = () => undefined;
 const html = (state: Kentei4State, signedIn = false) => renderToStaticMarkup(createElement(YogaKentei4Page, { state, signedIn, onBackHome: no, onSignUp: no, onOpenYogaZukan: no, onOpenBreathingZukan: no, onOpenAITeacher: no, onOpenAsana: no, onOpenBreath: no, onOpenMeditation: no }));
+
+test('申請なしで受けられる間は、連盟の受験画面だけへつなぐ。合格証の条件と会費も書く', () => {
+  const t = html('open');
+  assert.equal(KENTEI4_STATE, 'open');
+  assert.ok(t.includes(KENTEI4.exam) && !t.includes('1lejend.com'));
+  assert.doesNotMatch(t, /お休みしています|届いている方/);
+  assert.match(t, /正会員の方に発行しています。正会員には、月額の会費がかかります/);
+  for (const s of ['paused', 'external'] as const) assert.ok(!html(s).includes(KENTEI4.exam));
+});
 
 test('受付を休んでいる間は、申請フォームへのリンクを出さない。動いている間だけ出す', () => {
   assert.ok(!html('paused').includes('1lejend.com'));
@@ -19,12 +28,12 @@ test('受付を休んでいる間は、申請フォームへのリンクを出�
   assert.doesNotMatch(html('external'), /お休みしています/);
 });
 
-test('どちらの状態でも、申請した人への案内、問い合わせ先、腕試しがある', () => {
-  for (const s of ['paused', 'external'] as const) for (const w of ['すでに申請した方へ', KENTEI4.mail, KENTEI4.contact, '腕試しを始める', '登録なし']) assert.ok(html(s).includes(w), `${s} ${w}`);
+test('どの状態でも、申請した人への案内、問い合わせ先、腕試しがある', () => {
+  for (const s of ['open', 'paused', 'external'] as const) for (const w of ['すでに申請した方へ', KENTEI4.mail, KENTEI4.contact, '腕試しを始める', '登録なし']) assert.ok(html(s).includes(w), `${s} ${w}`);
 });
 
 test('まだできないことを、できるように書かない。会費の条件と、LINEの任意を書く', () => {
-  const t = html('paused');
+  const t = html('paused') + html('open');
   assert.match(t, /ヨガ検定4級の試験ではなく、合否はありません/);
   assert.match(t, /正会員の会費（月額）が始まります/);
   assert.match(t, /追加しなくても、腕試しと学習は使えます/);

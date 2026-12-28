@@ -5,13 +5,15 @@ import { buildQuestion, type QuizQuestion } from '../drillEngine';
   2026-12-28: ヨガ検定4級の案内。
 
   受験の受付の状況は、ここの state だけで決める。画面には書かない。
+  - open     … 連盟サイトの受験画面で、申請なしで受けられる（受験画面は、申請メールの仕組みとは別の契約）。
   - paused   … 新しい申請を受けていない。申請のリンクは出さない。
   - external … これまでの申請フォームが動いている間。フォームへのリンクを出す。
   YOGA AIの中で正式に受けられるようになったら、ここに状態を足す。それまで「受けられます」と書かない。
 */
-export type Kentei4State = 'paused' | 'external';
-export const KENTEI4_STATE: Kentei4State = 'paused';
+export type Kentei4State = 'open' | 'paused' | 'external';
+export const KENTEI4_STATE: Kentei4State = 'open';
 export const KENTEI4 = {
+  exam: 'https://yogaorg.jp/kentei4.html',
   form: 'https://1lejend.com/stepmail/kd.php?no=ajXzUhs',
   mail: 'info@yogaorg.jp',
   contact: 'https://docs.google.com/forms/d/e/1FAIpQLScXnI8ihhTGZ7scK4Vbe9NGScYdsmhGvcXJbU70GBbTvyi1Lw/viewform',
