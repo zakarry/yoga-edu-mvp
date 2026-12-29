@@ -1,53 +1,108 @@
-import { test } from 'node:test';
+import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const fn = readFileSync(new URL('../supabase/functions/delete-account/index.ts', import.meta.url), 'utf8');
-const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
-const withdraw = readFileSync(new URL('../src/components/WithdrawPage.tsx', import.meta.url), 'utf8');
-const migration = readFileSync(new URL('../supabase/migrations/20261221010000_analytics_default_on_for_new_members.sql', import.meta.url), 'utf8');
+/*
+  2026-12-25: アクセス解析のON/OFF。
 
-// 2026-12-21: 退会処理が本人の設定を見ずに全員のデータを匿名で残していた。
-// プライバシーポリシーは「ONにした場合のみ」と約束しているので、約束違反だった。
+  ポリシーに「画面下部の設定から停止できる」と書いた以上、
+  本当に止まること、止めても機能が落ちないことを確かめる。
 
-test('退会で匿名データを残すのは、設定をONにしている人だけ', () => {
-  assert.ok(fn.includes('.from("privacy_settings").select("allow_analytics")'));
-  assert.ok(fn.includes('const keepForAnalytics = privacy?.allow_analytics === true'));
-  assert.ok(fn.includes('if (keepForAnalytics && diagnoses'), '診断');
-  assert.ok(fn.includes('if (keepForAnalytics && logs'), '実践記録');
+  localStorage と document は node には無いので、最小限の代わりを置く。
+*/
+
+const store = new Map<string, string>();
+(globalThis as Record<string, unknown>).window = {
+  localStorage: {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+  },
+  location: { hostname: 'yogai.net' },
+};
+(globalThis as Record<string, unknown>).document = { cookie: '' };
+
+const {
+  DEFAULT_ENABLED,
+  applyGaDisableFlag,
+  isAnalyticsAllowed,
+  readAnalyticsChoice,
+  setAnalyticsChoice,
+} = await import('../src/lib/analyticsConsent.ts');
+
+beforeEach(() => {
+  store.clear();
+  for (const k of Object.keys(globalThis.window as Record<string, unknown>)) {
+    if (k.startsWith('ga-disable-')) delete (globalThis.window as Record<string, unknown>)[k];
+  }
 });
 
-test('検定と退会の記録は、設定に関係なく残す', () => {
-  // ここは本人の同意ではなく、団体の記録として残すもの。
-  const certPart = fn.slice(fn.indexOf('pro_yoga_certifications'), fn.indexOf('listingsRemoved = 0'));
-  assert.ok(!certPart.includes('keepForAnalytics'));
-  const logPart = fn.slice(fn.indexOf('account_deletions'), fn.indexOf('deleteUser'));
-  assert.ok(!logPart.includes('keepForAnalytics'));
+test('未選択のときは、既定の値に従う', () => {
+  assert.equal(readAnalyticsChoice(), 'unset');
+  assert.equal(DEFAULT_ENABLED, false, '既定はOFF（事前同意方式）');
+  assert.equal(isAnalyticsAllowed(), false);
 });
 
-test('初期ONは、これから登録する人だけ', () => {
-  assert.ok(migration.includes('alter column allow_analytics set default true'));
-  // 既存の行を書き換えない
-  assert.ok(!/update\s+public\.privacy_settings/i.test(migration), '既存の会員の設定は変えない');
-  assert.ok(!/alter column allow_model_training/i.test(migration), 'モデル学習は触らない');
+test('OFFにすると、止まる', () => {
+  setAnalyticsChoice('off', 'G-ABC123XYZ');
+  assert.equal(readAnalyticsChoice(), 'off');
+  assert.equal(isAnalyticsAllowed(), false);
 });
 
-test('規約に、消えるものと残るものを書く', () => {
-  const terms = app.slice(app.indexOf('第11条（退会・アカウント削除）'), app.indexOf('第11条（退会・アカウント削除）') + 1200);
-  assert.ok(terms.includes('元に戻せず'));
-  assert.ok(terms.includes('プロフェッショナルYoga検定の合格・認定の記録'));
-  assert.ok(terms.includes('氏名・メールアドレスは含みません'));
-  assert.ok(terms.includes('許可されていた場合に限り'), '匿名データは同意した人だけと書く');
+test('ONに戻せる', () => {
+  setAnalyticsChoice('off', 'G-ABC123XYZ');
+  setAnalyticsChoice('on', 'G-ABC123XYZ');
+  assert.equal(isAnalyticsAllowed(), true);
 });
 
-test('プライバシーポリシーの初期値の説明を、実態に合わせる', () => {
-  assert.ok(app.includes('2026年12月21日以降に新規登録された方について初期状態でONです'));
-  assert.ok(app.includes('同日より前に登録された方は初期状態でOFFのまま'));
-  // モデル学習はOFFのまま
-  assert.ok(app.includes('「AIモデルの学習への利用」は、初期状態でOFF'));
+test('OFFにすると、Googleの停止スイッチが立つ', () => {
+  // window['ga-disable-<測定ID>'] = true が、Googleの公式な止め方。
+  setAnalyticsChoice('off', 'G-ABC123XYZ');
+  assert.equal((globalThis.window as Record<string, unknown>)['ga-disable-G-ABC123XYZ'], true);
+  setAnalyticsChoice('on', 'G-ABC123XYZ');
+  assert.equal((globalThis.window as Record<string, unknown>)['ga-disable-G-ABC123XYZ'], false);
 });
 
-test('退会画面で、全員のデータを残すとは書かない', () => {
-  assert.ok(withdraw.includes('ONにしている場合に限り'));
-  assert.ok(withdraw.includes('OFFの場合は残しません'));
+test('測定IDが無いときに停止スイッチを立てようとしても、落ちない', () => {
+  applyGaDisableFlag('', false);
+  assert.ok(true);
+});
+
+test('協力と拒否を、同じ手数・同じ見た目で選べる', () => {
+  const bar = readFileSync(new URL('../src/components/AnalyticsConsentBar.tsx', import.meta.url), 'utf8');
+  assert.match(bar, /<button type="button" onClick=\{\(\) => chooseAnalytics\('on'\)\}>協力する/);
+  assert.match(bar, /<button type="button" onClick=\{\(\) => chooseAnalytics\('off'\)\}>許可しない/);
+  assert.match(bar, /詳しく見る/);
+});
+
+test('OFFのときはスクリプトを読み込まない作りになっている', () => {
+  const src = readFileSync(new URL('../src/lib/analytics.ts', import.meta.url), 'utf8');
+  // 読み込んでから止めるのではなく、最初から読み込まない。
+  assert.match(src, /if \(!isAnalyticsAllowed\(\)\) \{/);
+  // 送信側も、毎回 canSend() を通す（途中でOFFにされた場合に効く）。
+  assert.match(src, /function canSend\(\): boolean \{[\s\S]{0,160}isAnalyticsAllowed\(\)/);
+  assert.match(src, /function sendCurrentPage[\s\S]{0,120}!canSend\(\)/);
+  assert.match(src, /export function trackEvent[\s\S]{0,200}if \(!canSend\(\)/);
+});
+
+test('OFFにしたらCookieを消す処理がある', () => {
+  const src = readFileSync(new URL('../src/lib/analyticsConsent.ts', import.meta.url), 'utf8');
+  assert.match(src, /export function clearGaCookies/);
+  assert.match(src, /_ga_/);
+  assert.match(src, /expires=Thu, 01 Jan 1970/);
+  assert.match(src, /if \(choice === 'off'\) clearGaCookies\(\);/);
+});
+
+test('既存の同意設定（privacy_settings）には触れていない', () => {
+  const src = readFileSync(new URL('../src/lib/analyticsConsent.ts', import.meta.url), 'utf8');
+  // コメントでの言及（「別物である」の説明）は残してよい。
+  // 見るのは、実際に読み書きする処理が無いこと。
+  const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  assert.equal(/privacy_settings|allow_analytics|save_diagnosis/.test(code), false, '既存の設定を読み書きしている');
+  assert.equal(/supabase/i.test(code), false);
+});
+
+test('設定はサーバーに送らず、端末に残す', () => {
+  const src = readFileSync(new URL('../src/lib/analyticsConsent.ts', import.meta.url), 'utf8');
+  assert.match(src, /localStorage/);
+  assert.equal(/supabase|fetch\(/.test(src), false, 'サーバーへ送っている');
 });

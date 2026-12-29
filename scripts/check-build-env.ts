@@ -40,6 +40,17 @@ if ((url && !key) || (key && !url)) {
   problems.push('VITE_SUPABASE_URL と VITE_SUPABASE_ANON_KEY は、両方そろっている必要があります。');
 }
 
+// 2026-12-25: GA4の測定ID。未設定は正常（計測しないだけ）。
+// ただし入っていて形が違う場合は、黙って計測されない状態になるので止める。
+// 広告を出してから「数字が入っていない」と気づくのが一番高くつく。
+const gaId = (process.env.VITE_GA_MEASUREMENT_ID ?? '').trim();
+if (gaId && !/^G-[A-Z0-9]{6,}$/.test(gaId)) {
+  problems.push(
+    'VITE_GA_MEASUREMENT_ID の形が違います。GA4の測定IDは G- で始まります' +
+      '（例: G-ABC123XYZ）。GTM- で始まる値はGoogleタグマネージャーのIDで、別物です。',
+  );
+}
+
 // 本番を配る Netlify では、空のままビルドさせない。
 const onNetlify = process.env.NETLIFY === 'true' || process.env.NETLIFY === '1';
 if (onNetlify && !url && !key) {

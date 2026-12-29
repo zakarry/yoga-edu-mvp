@@ -79,6 +79,10 @@ const SuryaNamaskarExperience = lazy(() => import('./components/SuryaNamaskarExp
 import { getActiveSequences, getSequenceEntry } from './lib/sequenceCatalog';
 import { saveDiagnosis, getDiagnosisHistory, type DiagnosisRecord } from './services/diagnosisService';
 import { type ListingContactInput, submitListing } from './services/directoryService';
+import { GA_EVENTS, initAnalytics, trackEvent, trackPageView, trackSignUp } from './lib/analytics';
+import { UNLISTED_PAGES } from './lib/analyticsCodes';
+import { AnalyticsSettings } from './components/AnalyticsSettings';
+import { AnalyticsConsentBar } from './components/AnalyticsConsentBar';
 import { toStorableDiagnosisInput } from './lib/healthData';
 import { explainScores, SCORE_GROW_HINTS } from './lib/scoreExplain';
 import { recordConsentEvent, hasConsentDecision } from './lib/consentService';
@@ -1771,22 +1775,28 @@ export default function App() {
 
   // 掲載の登録。保存と同時に公開される（DBの番人が登録時に公開にする）。
   const [listingSubmit, setListingSubmit] = useState<{ state: 'idle' | 'saving' | 'done' | 'error'; message: string }>({ state: 'idle', message: '' });
+  const listingSaving = useRef(false);
   const submitListingFromForm = async (item: SearchItem, contact?: ListingContactInput, formValues?: Record<string, string | string[]>) => {
     if (!auth.user) {
       setListingSubmit({ state: 'error', message: '掲載の登録にはログインが必要です。ログインしてから、もう一度お試しください。' });
       return;
     }
-    setListingSubmit({ state: 'saving', message: '' });
     if (contact && !contact.contactEmail.trim()) {
       setListingSubmit({ state: 'error', message: '掲載の確認にメールが必要です。メール欄を入力してください。公開はされません。' });
       return;
     }
-    const result = await submitListing(item, auth.user.id, contact, formValues);
+    // 続けて押されても、保存は1回だけ（同じ掲載が2件できるのを防ぐ）。
+    if (listingSaving.current) return;
+    listingSaving.current = true;
+    setListingSubmit({ state: 'saving', message: '' });
+    const result = await submitListing(item, auth.user.id, contact, formValues).finally(() => { listingSaving.current = false; });
     if (result.error) {
       setListingSubmit({ state: 'error', message: `保存できませんでした：${result.error}` });
       return;
     }
     setListingSubmit({ state: 'done', message: item.name });
+    // 掲載の種別だけを送る。名前・連絡先は送らない。
+    trackEvent(GA_EVENTS.listingSubmit, { listing_type: item.type });
   };
 
   // 画面が変わったらアドレスバーも変える。共有したURLで同じ画面が開き、履歴の「戻る」もそのまま使える。
@@ -1831,7 +1841,19 @@ export default function App() {
       document.head.appendChild(canonical);
     }
     canonical.setAttribute('href', url);
+
+    // 2026-12-25: 利用状況の計測。測定IDが無いときは何も起きない（外部送信ゼロ）。
+    // 画面の題名は pageMeta の固定文なので、利用者名や先生名は入らない。
+    initAnalytics();
+    if (key || page === 'home') trackPageView(key ?? 'home', meta.title);
+    else {
+      const unlisted = page === 'results' ? 'result' : 'other';
+      trackPageView(unlisted, UNLISTED_PAGES[unlisted]);
+    }
   }, [page, todaySeated, liffState.initialized]);
+
+  // 会員登録の完了。ログインが成り立った後に、できたばかりの会員なら1回だけ数える（メール・LINE・Google共通）。
+  useEffect(() => { trackSignUp(auth.user); }, [auth.user, page]);
 
   useEffect(() => { if (page !== 'today-practice') setTodaySeated(false); }, [page]);
 
@@ -1887,6 +1909,8 @@ export default function App() {
     setDiagnosisInput(input);
     const result = buildResult(input, allItems);
     setDiagnosisResult(result);
+    // 2026-12-25: 診断を最後まで終えた人を数える。回答の中身は送らない。
+    trackEvent(GA_EVENTS.diagnosisComplete, { diagnosis_type: 'student' });
 
     const historyRecord: DiagnosisHistoryRecord = {
       id: `diagnosis-${Date.now()}`,
@@ -3013,7 +3037,11 @@ export default function App() {
               },
               {
                 heading: '3. 利用する外部サービス',
-                body: '本サービスは、以下の外部サービスを利用しています。各サービスの利用に伴い、利用者の情報がこれらの事業者に提供される場合があります。詳細は各サービス提供者のプライバシーポリシー等をご確認ください。\n・Supabase（認証・データベース・サーバー機能の提供）\n・Google（Googleアカウントを利用した認証）\n・LINE（LINEアカウントを利用した認証、LINEボットによる対話）\n・OpenAI（AIによる回答生成）',
+                body: '本サービスは、以下の外部サービスを利用しています。各サービスの利用に伴い、利用者の情報がこれらの事業者に提供される場合があります。詳細は各サービス提供者のプライバシーポリシー等をご確認ください。\n・Supabase（認証・データベース・サーバー機能の提供）\n・Google（Googleアカウントを利用した認証）\n・LINE（LINEアカウントを利用した認証、LINEボットによる対話）\n・OpenAI（AIによる回答生成）\n・Google Analytics（アクセス解析。第3項の2を参照）',
+              },
+              {
+                heading: '3の2. アクセス解析（外部送信）について',
+                body: '本サービスは、Google LLC（以下「Google」）が提供するGoogle Analyticsを利用して、サイトの利用状況を把握します。この機能は初期状態ではOFFです。画面下部の案内またはフッターの「アクセス解析の設定」で「協力する」を選ばれた場合に限り、情報を送信します。選ばれるまで、また「許可しない」を選ばれた場合は、Cookieを使わない計測も含めて送信しません。\n【送信される情報】閲覧の動き（画面を開いたこと、診断の開始と完了、会員登録、掲載の登録）、閲覧したページのアドレス、ページの題名、どこから来たか（広告・検索・SNS等のサイト名）、見ていたおおよその長さ、端末やブラウザの種類、画面の大きさ、言語、おおよその地域、およびブラウザを見分けるためにGoogle Analyticsが付ける番号（会員IDとは結びつけません）。これらはCookie等を通じてGoogleへ送信されます。\n【送信しない情報】氏名、メールアドレス、電話番号、住所、会員ID、健康に関する情報、AI診断の回答内容および結果、ご相談の内容、AI先生とのやり取り、myYOGAカルテの内容、認証に用いる情報、自由記述。当会が送信する項目と値をあらかじめ限定しています。送信するアドレスについても、当会が定めた項目と値以外を取り除いたうえで送信します。\n【当会の利用目的】広告やお知らせがどの程度届いているかを確かめること、および画面の使いやすさを改善すること。\n【Googleにおける利用目的】Googleは、受け取った情報を同社のサービス提供のために利用します。詳細は同社の定めをご確認ください。Googleによる情報の取り扱い：https://policies.google.com/technologies/partner-sites\n【選択と変更の方法】フッターの「アクセス解析の設定」から、いつでも協力の開始と停止を切り替えられます。停止すると、保存されている解析用のCookieも削除します。会員登録は不要で、協力されない場合でも本サービスのすべての機能をご利用いただけます。設定はご利用の端末のブラウザに保存されるため、別の端末やブラウザでは改めて設定してください。このほか、Googleが提供する「Google アナリティクス オプトアウト アドオン」（https://tools.google.com/dlpage/gaoptout）を導入する方法もあります。なお、ブラウザのCookieの設定は、ブラウザや設定内容によって効果が異なるため、確実な停止方法としてはご案内しておりません。\n【第5項の設定との違い】第5項の「統計・サービス改善への利用」は、本サービスの中に保存されたお客様ご自身の診断・実践の記録を、個人を特定できない形に加工して当会が用いるかどうかの設定です。本項のアクセス解析は、サイトの閲覧の動きをGoogleへ送るかどうかの設定です。保存済みの記録を当会が使うか（第5項）と、閲覧の動きを外部へ送るか（本項）という別々のことであり、一方をOFFにしても他方は変わりません。',
               },
               {
                 heading: '4. 情報の保存・安全管理',
@@ -3126,6 +3154,7 @@ export default function App() {
           <div className="footer-legal-links">
             <button type="button" className="footer-link" onClick={() => moveTo('terms')}>利用規約</button>
             <button type="button" className="footer-link" onClick={() => moveTo('privacy')}>プライバシーポリシー</button>
+            <AnalyticsSettings />
             {auth.profile?.is_admin && (
               <button type="button" className="footer-link" onClick={() => moveTo('admin')} style={{ fontSize: 11, opacity: 0.5 }}>管理</button>
             )}
@@ -3135,6 +3164,8 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      <AnalyticsConsentBar page={page} onDetail={() => moveTo('privacy')} />
 
       <nav className={`mobile-bottom-nav ${mobileNavOpen ? 'is-open' : ''}`} aria-label="モバイルナビ">
         <button onClick={() => moveTo('home')} className={page === 'home' ? 'mbn-active' : ''}><span className="mbn-icon">🏠</span><span className="mbn-label">ホーム</span></button>
