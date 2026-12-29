@@ -397,7 +397,7 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
                   パスワードをお忘れですか？
                 </button>
               )}
-              {mode === 'newPassword' && error && (
+              {mode === 'newPassword' && error?.includes('期限') && (
                 <button type="button" className="auth-text-link" onClick={() => switchMode('reset')}>
                   再設定の案内をもう一度送る
                 </button>
