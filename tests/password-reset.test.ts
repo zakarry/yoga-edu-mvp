@@ -42,13 +42,27 @@ test('新しいパスワードが弱い・流出済みなら、その理由を�
   assert.ok(fn.includes('期限'), 'リンクの期限切れを説明していない');
 });
 
-test('案内メールから戻ったら、新しいパスワードを決める画面を出す', () => {
-  assert.ok(panel.includes("getLastAuthEvent() !== 'PASSWORD_RECOVERY'"),
-    'PASSWORD_RECOVERY を見ていない');
-  const i = panel.indexOf("PASSWORD_RECOVERY");
+test('案内メールから戻ったら、ログイン中でも、新しいパスワードを決める画面を出す', () => {
+  assert.ok(auth.includes("if (event === 'PASSWORD_RECOVERY') authState = { ...authState, passwordRecovery: true };"),
+    'PASSWORD_RECOVERY を覚えていない');
+  const i = panel.indexOf('if (recovering)');
+  assert.ok(i > 0, 'passwordRecovery を見ていない');
   const blk = panel.slice(i, i + 300);
   assert.ok(blk.includes("setMode('newPassword')"), '新しいパスワードの画面に切り替えていない');
   assert.ok(blk.includes('setOpen(true)'), '画面を開いていない');
+  // リンクを開いた人はもうログイン済み。名前だけを返して終わると、画面が出ない（2026-12-29 まで出ていなかった）。
+  assert.ok(panel.includes('if (nameLabel && !resetting) return nameLabel;'), 'ログイン中に画面を出さずに終わっている');
+});
+
+test('期限切れ・使用済みのリンクだけを見分ける', () => {
+  const i = auth.indexOf('export function isExpiredLinkHash');
+  assert.ok(i > 0, 'isExpiredLinkHash がない');
+  const body = auth.slice(auth.indexOf('{', i) + 1, auth.indexOf('\n}', i));
+  const f = new Function('hash', body) as (hash: string) => boolean;
+  assert.equal(f('#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired'), true);
+  assert.equal(f('#error=access_denied&error_code=bad_oauth_callback'), false);
+  assert.equal(f('#access_token=x&type=recovery'), false);
+  assert.equal(f(''), false);
 });
 
 test('ログイン画面から再設定にたどり着ける', () => {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useAuth, OAUTH_PROVIDERS, getLastAuthEvent } from '../lib/auth';
+import { useAuth, OAUTH_PROVIDERS, takeExpiredLink } from '../lib/auth';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { recordConsent } from '../lib/consentService';
 
@@ -37,8 +37,8 @@ const OAUTH_SVGS: Record<OAuthId, React.ReactElement> = {
   ),
 };
 
-/** signin/signup に加えて、再設定の申込（reset）と、新しいパスワードの決定（newPassword）。 */
-type AuthMode = 'signin' | 'signup' | 'reset' | 'newPassword';
+/** signin/signup に加えて、再設定の申込（reset）、新しいパスワードの決定（newPassword）と、その完了（passwordSet）。 */
+type AuthMode = 'signin' | 'signup' | 'reset' | 'newPassword' | 'passwordSet';
 
 export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNavigatePrivacy }: AuthPanelProps) {
   const auth = useAuth();
@@ -53,17 +53,33 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
   const [agreed, setAgreed] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // 案内メールのリンクから戻ってくると PASSWORD_RECOVERY が起きる。
+  // 案内メールのリンクから戻ってくると PASSWORD_RECOVERY が起きる（auth.passwordRecovery）。
   // 放っておくと、ログイン済みなのに新しいパスワードを決める画面が出ず、
   // 利用者は何をすればよいのか分からない。
+  const recovering = auth.passwordRecovery && Boolean(auth.user);
   useEffect(() => {
-    if (getLastAuthEvent() !== 'PASSWORD_RECOVERY') return;
+    if (recovering) {
+      setOpen(true);
+      setShowEmailForm(true);
+      setMode('newPassword');
+      setPassword('');
+      setError(null);
+      setNotice(null);
+    } else if (mode === 'newPassword') {
+      // 別のタブで決め終わった、またはログアウトした。この画面で決めたときは、handleSubmit が完了の画面を出す。
+      setMode('signin');
+      setOpen(false);
+    }
+  }, [recovering]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 期限切れ・使用済みのリンク：理由を伝え、その場で送り直せるようにする。
+  useEffect(() => {
+    if (!takeExpiredLink()) return;
     setOpen(true);
     setShowEmailForm(true);
-    setMode('newPassword');
-    setError(null);
-    setNotice('新しいパスワードをご入力ください。');
-  }, [auth]);
+    setMode('reset');
+    setError('このリンクは、期限が切れているか、すでに使われています。メールアドレスをご入力いただくと、新しい案内をお送りします。');
+  }, []);
 
   useEffect(() => {
     if (openSignal > 0) {
@@ -72,14 +88,25 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
     }
   }, [openSignal]);
 
+  const close = () => {
+    setOpen(false);
+    // 再設定の途中で閉じた人に、次に開いたとき同じ画面を出さない。
+    if (mode === 'reset' || mode === 'newPassword' || mode === 'passwordSet') {
+      setMode('signin');
+      setError(null);
+      setNotice(null);
+      setPassword('');
+    }
+  };
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') close();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [open]);
+  }, [open, mode]);
 
   useEffect(() => {
     if (!open) return;
@@ -108,7 +135,8 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
     );
   }
 
-  if (auth.user) {
+  const resetting = open && (mode === 'reset' || mode === 'newPassword' || mode === 'passwordSet');
+  const nameLabel = auth.user ? (() => {
     const name = auth.profile?.display_name || (auth.user.email && !auth.user.email.includes('@lineauth.local') ? auth.user.email.split('@')[0] : null) || 'Yoga AIユーザー';
     return (
       // 2026-12-20: ここに「カルテ」と「退出」を置いていたが、すぐ隣のメニューに
@@ -118,7 +146,9 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
         <span className="auth-user-name">{name} さん</span>
       </div>
     );
-  }
+  })() : null;
+  // ログイン中でも、再設定の画面だけは出す。リンクを開いた人は、もうログイン済みになっている。
+  if (nameLabel && !resetting) return nameLabel;
 
   /**
    * タブを押して切り替えたときは、前のタブで出たエラーを消す。
@@ -177,7 +207,8 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
         return;
       }
       setPassword('');
-      setOpen(false);
+      setMode('passwordSet');
+      setOpen(true);
       return;
     }
 
@@ -226,16 +257,25 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
 
   const portalContent = open ? createPortal(
     <div className="auth-portal-root">
-      <div className="auth-backdrop" onClick={() => setOpen(false)} />
+      {/* パスワードを決めている途中は、外側を押しただけでは閉じない。 */}
+      <div className="auth-backdrop" onClick={mode === 'newPassword' ? undefined : close} />
       <div className="auth-dropdown" ref={dropdownRef} role="dialog">
-        <button type="button" className="auth-close-btn" aria-label="閉じる" onClick={() => setOpen(false)}>
+        <button type="button" className="auth-close-btn" aria-label="閉じる" onClick={close}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
         <div className="auth-welcome">
-          <h3>Yoga AIをはじめる</h3>
-          <p>登録もログインも同じ入口です</p>
+          {resetting ? <h3>{mode === 'passwordSet' ? 'パスワードを変更しました' : 'パスワードの再設定'}</h3> : <>
+            <h3>Yoga AIをはじめる</h3>
+            <p>登録もログインも同じ入口です</p>
+          </>}
         </div>
-        {enabledProviders.length > 0 && (
+        {mode === 'passwordSet' && (
+          <div className="auth-form">
+            <p className="auth-notice" role="status">次からは、新しいパスワードでログインしてください。いまはログインしたままです。</p>
+            <button type="button" className="primary-button auth-submit" onClick={close}>閉じる</button>
+          </div>
+        )}
+        {!resetting && enabledProviders.length > 0 && (
           <div className="oauth-buttons">
             {enabledProviders.map((id) => (
               <button
@@ -251,7 +291,7 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
             ))}
           </div>
         )}
-        {disabledProviders.length > 0 && (
+        {!resetting && disabledProviders.length > 0 && (
           <div className="oauth-buttons">
             {disabledProviders.map((id) => (
               <button
@@ -267,10 +307,10 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
             ))}
           </div>
         )}
-        <div className="auth-divider">
+        {!resetting && <div className="auth-divider">
           <span>または</span>
-        </div>
-        {!showEmailForm ? (
+        </div>}
+        {mode === 'passwordSet' ? null : !showEmailForm ? (
           <button
             type="button"
             className="oauth-button oauth-email"
@@ -287,7 +327,7 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
               </div>
             )}
             {mode === 'reset' && <p className="auth-reset-lead">ご登録のメールアドレスをご入力ください。パスワード再設定のご案内をお送りします。</p>}
-            {mode === 'newPassword' && <p className="auth-reset-lead">新しいパスワードをお決めください。8文字以上で、他では使っていないものにしてください。</p>}
+            {mode === 'newPassword' && <p className="auth-reset-lead">新しいパスワードをお決めください。8文字以上で、英大文字・英小文字・数字・記号を混ぜ、他では使っていないものにしてください。</p>}
             <form onSubmit={handleSubmit} className="auth-form">
               {mode !== 'newPassword' && (
                 <input
@@ -357,7 +397,12 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
                   パスワードをお忘れですか？
                 </button>
               )}
-              {mode === 'reset' && (
+              {mode === 'newPassword' && error && (
+                <button type="button" className="auth-text-link" onClick={() => switchMode('reset')}>
+                  再設定の案内をもう一度送る
+                </button>
+              )}
+              {mode === 'reset' && !auth.user && (
                 <button type="button" className="auth-text-link" onClick={() => switchMode('signin')}>
                   ログイン画面に戻る
                 </button>
@@ -373,13 +418,13 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
 
   return (
     <>
-      <button
+      {nameLabel ?? <button
         type="button"
         className="ghost-button auth-trigger-button"
         onClick={() => setOpen((v) => !v)}
       >
         ログイン / myYOGAカルテを保存
-      </button>
+      </button>}
       {portalContent}
     </>
   );
