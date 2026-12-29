@@ -47,6 +47,8 @@ interface AuthState {
   loading: boolean;
   authReady: boolean;
   cloudUnavailable: boolean;
+  /** 再設定メールのリンクから来て、まだ新しいパスワードを決めていない。 */
+  passwordRecovery: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string) => Promise<{ error: string | null }>;
   signInWithOAuth: (provider: OAuthProvider) => Promise<{ error: string | null }>;
@@ -73,6 +75,7 @@ const initialAuthState: AuthState = {
   loading: false,
   authReady: false,
   cloudUnavailable: !isSupabaseConfigured,
+  passwordRecovery: false,
   signIn: noop,
   signUp: noop,
   signInWithOAuth: noop,
@@ -88,6 +91,24 @@ const initialAuthState: AuthState = {
 let authState: AuthState = initialAuthState;
 let lastAuthEvent: string | null = null;
 const listeners = new Set<() => void>();
+
+/**
+ * メールのリンクが期限切れ・使用済みだと、Supabase は #error_code=otp_expired を付けて戻す。
+ * 何も出さないと、押した人には「開いたのに何も起きない」としか見えない。
+ * Google や LINE の失敗は別の符号なので、ここには入らない。
+ */
+export function isExpiredLinkHash(hash: string): boolean {
+  return new URLSearchParams(hash.replace(/^#/, '')).get('error_code') === 'otp_expired';
+}
+let expiredLink = typeof window !== 'undefined' && isExpiredLinkHash(window.location.hash);
+
+/** 期限切れのリンクで開いたか。一度だけ答え、アドレスに残った印も消す。 */
+export function takeExpiredLink(): boolean {
+  if (!expiredLink) return false;
+  expiredLink = false;
+  window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+  return true;
+}
 
 export function getLastAuthEvent(): string | null {
   return lastAuthEvent;
@@ -123,6 +144,9 @@ async function fetchProfileAndPrivacy(userId: string) {
 if (supabase && isSupabaseConfigured) {
   supabase.auth.onAuthStateChange((event, session) => {
     lastAuthEvent = event;
+    // 直後に別の出来事（INITIAL_SESSION など）が続いても、決め終わるまで覚えておく。
+    if (event === 'PASSWORD_RECOVERY') authState = { ...authState, passwordRecovery: true };
+    if (event === 'USER_UPDATED' || event === 'SIGNED_OUT') authState = { ...authState, passwordRecovery: false };
     notify();
     (async () => {
       if (session?.user) {
