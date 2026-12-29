@@ -45,6 +45,8 @@ import { AuthPanel } from './components/AuthPanel';
 import { SuryaIntroduction } from './components/SuryaIntroduction';
 import { SuryaMemberGate } from './components/SuryaMemberGate';
 import { isSupabaseConfigured } from './lib/supabase';
+import { SALE, toSale } from './lib/saleEntry';
+import { forgetKentei, kenteiWaiting, mayLeave } from './lib/kenteiReturn';
 import { readSuryaAccountTarget, rememberSuryaAccountTarget, clearSuryaAccountTarget, type SuryaAccountTarget } from './lib/suryaAccountReturn';
 import { CloudDiagnosisSection, CloudPracticeSection } from './components/MyYogaCloudSections';
 import { MyTeachingJourney } from './components/MyTeachingJourney';
@@ -1863,6 +1865,26 @@ export default function App() {
     moveTo(suryaAccountTarget);
   }, [suryaAccountTarget, auth.user, auth.consentVerified, entryTarget, entryNavigated]);
 
+  // 2026-12-29: 検定の申込から来た人。ログインの窓を開き、済んだら（規約への同意も済んでから）申込へ戻す。
+  useEffect(() => {
+    if (!SALE.kentei || new URLSearchParams(window.location.search).get('login') !== 'kentei') return;
+    window.history.replaceState(window.history.state, '', '/');
+    setAuthOpenSignal((v) => v + 1);
+  }, []);
+  const authEvent = getLastAuthEvent();
+  useEffect(() => {
+    if (!SALE.kentei || !auth.user || !auth.consentVerified || !mayLeave(authEvent) || !kenteiWaiting()) return;
+    forgetKentei();
+    window.location.replace(toSale('kentei', { page: 'apply' }));
+  }, [auth.user, auth.consentVerified, authEvent]);
+
+  // 呼吸図鑑。これまでの行き先は旧教科書と同じページなので、新しい教科書を出すときに、サイト内の図鑑へ替える。
+  const openBreathingZukan = () => {
+    if (!SALE.textbook) { guardDictionary('https://yogaorg.jp/breathing/', '呼吸図鑑'); return; }
+    setDictInitialQuery(null);
+    moveTo('breathwork-dictionary');
+  };
+
   const dictAccess = getDictionaryAccess(auth.user, auth.profile, auth.consentVerified);
 
   useEffect(() => {
@@ -2577,7 +2599,7 @@ export default function App() {
         )}
         {page === 'pro-yoga' && <ProYogaPage onStartDiagnosis={startDiagnosisRetake} onBackHome={() => moveTo('home')} onOpenDrill={() => moveTo('pro-drill')} />}
         {page === 'pro-drill' && <ProDrillPage onBackHome={() => moveTo('home')} />}
-        {page === 'diagnosis-v2' && <DiagnosisV2Page onMoveToSearch={() => moveTo('search')} onSaved={() => moveTo('my-page')} onOpenBreathing={() => guardDictionary('https://yogaorg.jp/breathing/', '呼吸図鑑')} onOpenProYoga={() => moveTo('pro-yoga')} />}
+        {page === 'diagnosis-v2' && <DiagnosisV2Page onMoveToSearch={() => moveTo('search')} onSaved={() => moveTo('my-page')} onOpenBreathing={openBreathingZukan} onOpenProYoga={() => moveTo('pro-yoga')} />}
         {page === 'learn' && (
           <LearnHubPage
             onBackHome={() => moveTo('home')}
@@ -2592,7 +2614,7 @@ export default function App() {
               moveTo('breathwork-dictionary');
             }}
             onOpenYogaZukan={() => guardDictionary('https://yogaorg.jp/yoga_zukan/', 'ヨガ図鑑')}
-            onOpenBreathingZukan={() => guardDictionary('https://yogaorg.jp/breathing/', '呼吸図鑑')}
+            onOpenBreathingZukan={openBreathingZukan}
           />
         )}
         {page === 'breathwork-dictionary' && (
@@ -3126,7 +3148,7 @@ export default function App() {
           <div className="footer-legal-links">
             <button type="button" className="footer-link" onClick={() => moveTo('terms')}>利用規約</button>
             <button type="button" className="footer-link" onClick={() => moveTo('privacy')}>プライバシーポリシー</button>
-            {import.meta.env.VITE_KENTEI === 'on' && <a className="footer-link" href="/?entry=kentei&page=tokusho">特定商取引法に基づく表示</a>}
+            {SALE.kentei && <a className="footer-link" href={toSale('kentei', { page: 'tokusho' })}>特定商取引法に基づく表示</a>}
             {auth.profile?.is_admin && (
               <button type="button" className="footer-link" onClick={() => moveTo('admin')} style={{ fontSize: 11, opacity: 0.5 }}>管理</button>
             )}
@@ -3290,7 +3312,7 @@ export default function App() {
           onAgree={() => { moveTo('home'); }}
           onNavigateTerms={() => moveTo('terms')}
           onNavigatePrivacy={() => moveTo('privacy')}
-          onLogout={() => { auth.signOut(); moveTo('home'); }}
+          onLogout={() => { forgetKentei(); auth.signOut(); moveTo('home'); }}
         />
       )}
     </div>

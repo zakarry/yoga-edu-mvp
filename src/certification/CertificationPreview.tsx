@@ -65,7 +65,7 @@ export function CertificationPreview({ textbookUrl = '?entry=textbook' }: { text
       <nav className="ct-views" aria-label="見本の場面">
         {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((v) => <button key={v} type="button" aria-current={view === v ? 'page' : undefined} onClick={() => show(v)}>{VIEWS[v]}</button>)}
       </nav>
-      {view === 'landing' && <Landing open={false} onLegal={open} onApply={() => show('journey')} onTextbook={() => { window.open(textbookUrl, '_blank', 'noopener'); }} facts={landingFacts(info.facts)} />}
+      {view === 'landing' && <Landing open={false} sample onLegal={open} onApply={() => show('journey')} onTextbook={() => { window.open(textbookUrl, '_blank', 'noopener'); }} facts={landingFacts(info.facts)} />}
       {view === 'legal' && <SalePages world={world} page={page} docs={info.docs} onPage={setPage} onChange={reload} onNumber={() => show('number')} />}
       <div hidden={view !== 'journey'}><JourneyPreview key={info.docs[2].sections[0].p[0]} world={world} onLegal={open} /></div>
       {view === 'number' && <NumberCheck call={anyone} />}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LegalLinks, type LegalPageId } from './LegalPage';
 import trial from './trial.json';
 
@@ -47,9 +47,10 @@ function Trial({ onDone }: { onDone: () => void }) {
   );
 }
 
-export function Landing({ facts: f, open, onApply, onTextbook, onLegal }: { facts: LandingFacts; open: boolean; onApply: () => void; onTextbook: () => void; onLegal: (id: LegalPageId) => void }) {
-  const [trying, setTrying] = useState(false);
+export function Landing({ facts: f, open, trial = false, sample = false, onApply, onTextbook, onLegal }: { facts: LandingFacts; open: boolean; /** お試し10問を開いた状態で始める。 */ trial?: boolean; /** 見本の画面。受付前でも申込の画面を見せる。 */ sample?: boolean; onApply: () => void; onTextbook: () => void; onLegal: (id: LegalPageId) => void }) {
+  const [trying, setTrying] = useState(trial);
   const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  useEffect(() => { if (trial) go('cl-trial'); }, [trial]);
   const startTrial = () => { setTrying(true); window.setTimeout(() => go('cl-trial'), 50); };
   return (
     <div className="cl">
@@ -122,7 +123,7 @@ export function Landing({ facts: f, open, onApply, onTextbook, onLegal }: { fact
             <p>正会員には、会費が毎月かかります。検定だけを1回受けるなら、続ける会費も含めて比べてください。</p>
           </>
         )}
-        {open ? <button type="button" className="ct-main" onClick={onApply}>申込へ進む</button> : <><p className="cl-soon">申込は準備中です。価格や回数は、始まるまでに変わることがあります。</p><button type="button" onClick={onApply}>（見本）申込の画面を見る</button></>}
+        {open ? <button type="button" className="ct-main" onClick={onApply}>申込へ進む</button> : <><p className="cl-soon">申込は準備中です。価格や回数は、始まるまでに変わることがあります。</p>{sample && <button type="button" onClick={onApply}>（見本）申込の画面を見る</button>}</>}
       </section>
 
       <section>

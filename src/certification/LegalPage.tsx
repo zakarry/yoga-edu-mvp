@@ -1,3 +1,4 @@
+import { toSale } from '../lib/saleEntry';
 import { Fragment, type ReactNode } from 'react';
 import type { LegalDoc, LegalPageId } from '../../supabase/functions/_shared/saleLegal';
 
@@ -31,7 +32,7 @@ export function LegalPage({ doc, onOpen }: { doc: LegalDoc; onOpen?: (id: LegalP
 export function LegalLinks({ onOpen }: { onOpen: (id: LegalPageId) => void }) {
   return (
     <nav className="lg-links ct-noprint" aria-label="規約と表示">
-      {LEGAL_LINKS.map(([id, label]) => <a key={id} href={`/?entry=kentei&page=${id}`} onClick={(e) => { e.preventDefault(); onOpen(id); }}>{label}</a>)}
+      {LEGAL_LINKS.map(([id, label]) => <a key={id} href={toSale('kentei', { page: id })} onClick={(e) => { e.preventDefault(); onOpen(id); }}>{label}</a>)}
       <a href="/privacy" target="_blank" rel="noopener">プライバシーポリシー</a>
     </nav>
   );

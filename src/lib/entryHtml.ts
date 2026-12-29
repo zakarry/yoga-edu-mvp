@@ -32,6 +32,14 @@ export function buildEntryHtml(baseHtml: string, meta: PageMeta): string {
     .replace(/<meta name="twitter:title" content="[^"]*" \/>/, `<meta name="twitter:title" content="${title}" />`)
     .replace(/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${desc}" />`);
 
+  if (meta.image) {
+    const image = `${SITE_ORIGIN}/${meta.image}`;
+    html = html
+      .replace(/<meta property="og:image" content="[^"]*" \/>/, `<meta property="og:image" content="${image}" />`)
+      .replace(/<meta property="og:image:alt" content="[^"]*" \/>/, `<meta property="og:image:alt" content="${esc(meta.imageAlt ?? meta.title)}" />`)
+      .replace(/<meta name="twitter:image" content="[^"]*" \/>/, `<meta name="twitter:image" content="${image}" />`);
+  }
+
   // 正規URL。?entry= の形で来ても、同じ中身が1つのURLに集まるようにする。
   html = html.replace('</head>', `    <link rel="canonical" href="${url}" />\n</head>`);
 
