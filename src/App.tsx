@@ -16,7 +16,7 @@ import {
 } from './data';
 import { DiagnosisForm } from './components/DiagnosisForm';
 import { CardList } from './components/CardList';
-import { MapView } from './components/MapView';
+import { MapView, MAP_AVAILABLE } from './components/MapView';
 import type { DiagnosisResult, YogaPoseRecommendation } from './components/ResultPage';
 const ResultPage = lazy(() => import('./components/ResultPage').then((m) => ({ default: m.ResultPage })));
 const BoxBreathingExperience = lazy(() => import('./components/ResultPage').then((m) => ({ default: m.BoxBreathingExperience })));
@@ -2355,7 +2355,7 @@ export default function App() {
 
         {page === 'search' && (
           <div className="page-shell search-page-shell">
-            <PageHeader eyebrow="ヨガを探す" title="先生・スクール・イベント・ヨガクラブを探す" subtitle={allItems.length === 0 ? "地域や目的から、先生・スクール・イベント・ヨガクラブを探せるページです。" : "Googleマップで候補を地図から見つけて、条件で絞り込めます。"} onBackHome={() => moveTo('home')} />
+            <PageHeader eyebrow="ヨガを探す" title="先生・スクール・イベント・ヨガクラブを探す" subtitle={allItems.length === 0 ? "地域や目的から、先生・スクール・イベント・ヨガクラブを探せるページです。" : MAP_AVAILABLE ? "Googleマップで候補を地図から見つけて、条件で絞り込めます。" : "地域や条件で絞り込んで探せます。"} onBackHome={() => moveTo('home')} />
             {allItems.length === 0 && (
               <section className="panel search-empty-start" data-testid="search-empty-start">
                 <h3>先生・スクール・イベントの掲載を準備中です</h3>
