@@ -9,7 +9,7 @@ export function isDemoDirectoryItem(item: SearchItem): boolean {
   return samples.some(seed => seed.type === item.type && seed.id === item.id &&
     // 見本に後から足した項目（開始時刻など）は、前に保存した分には無い。持っている項目だけを比べる。
     seed.name === item.name && seed.description === item.description &&
-    Object.keys(seed).filter(key => key !== 'isDemo' && key in item).every(key =>
+    Object.keys(seed).filter(key => key !== 'isDemo' && (item as unknown as Record<string, unknown>)[key] != null).every(key =>
       JSON.stringify((seed as unknown as Record<string, unknown>)[key]) ===
       JSON.stringify((item as unknown as Record<string, unknown>)[key])));
 }
