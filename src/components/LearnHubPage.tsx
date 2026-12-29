@@ -1,4 +1,5 @@
 import { PageHeader, SectionToc } from './PageHeader';
+import { SALE, toSale } from '../lib/saleEntry';
 
 interface LearnHubPageProps {
   onBackHome: () => void;
@@ -43,6 +44,7 @@ export function LearnHubPage({
       />
       <SectionToc items={[
         { id: 'learn-knowledge', label: 'Yoga Knowledge' },
+        ...(SALE.textbook ? [{ id: 'learn-breath', label: '呼吸を学ぶ' }] : []),
         { id: 'learn-cert', label: '資格・検定' },
         { id: 'learn-practice', label: '今日から実践' },
         { id: 'learn-sacred', label: 'ヨガの聖地と文化' },
@@ -60,14 +62,46 @@ export function LearnHubPage({
             <p>ヨガの哲学、人体、指導、アーサナ、呼吸、瞑想まで。体系的に理解するための知識ライブラリ。</p>
             <span className="top-knowledge-cta">ヨガ図鑑を見る →</span>
           </button>
-          <button className="top-knowledge-card" onClick={onOpenBreathingZukan}>
+          {!SALE.textbook && <button className="top-knowledge-card" onClick={onOpenBreathingZukan}>
             <span className="top-knowledge-icon">🫁</span>
             <strong>呼吸図鑑</strong>
             <p>呼吸マネージャー検定 第5版をベースにした呼吸の知識ライブラリ。基礎から安全まで、体系的に学べます。</p>
             <span className="top-knowledge-cta">呼吸図鑑を見る →</span>
-          </button>
+          </button>}
         </div>
       </section>
+
+      {/* 2026-12-29: 呼吸を学ぶ。新しい教科書を公開する設定のときだけ出す。 */}
+      {SALE.textbook && (
+        <section id="learn-breath" className="panel learn-hub-section">
+          <div className="section-inline-header"><h3>呼吸を学ぶ</h3></div>
+          <p>毎日、何気なく繰り返している呼吸。あなたは、自分の呼吸について、どれくらい知っていますか？</p>
+          <p>呼吸と体、心、睡眠、集中、運動との関わりを、科学とヨガの両面から学びます。ヨガの経験がない方でも、楽しく学べます。</p>
+          <div className="learn-breath-grid">
+            <article className="learn-breath-card">
+              <small>体系的に学ぶ</small>
+              <h4>呼吸の科学</h4>
+              <p>全日本ヨガ連盟 呼吸検定 公式教科書<br />全25教材・登録不要・無料公開</p>
+              <a className="primary-button" href={toSale('textbook')}>無料で教科書を読む</a>
+            </article>
+            <article className="learn-breath-card">
+              <small>調べる</small>
+              <h4>呼吸図鑑</h4>
+              <p>気になる言葉やテーマから、呼吸の知識を調べられます。無料会員登録で使えます。</p>
+              <button type="button" className="secondary-button" onClick={onOpenBreathingZukan}>呼吸図鑑を開く</button>
+            </article>
+            {SALE.kentei && (
+              <article className="learn-breath-card">
+                <small>知識の認定を受ける</small>
+                <h4>呼吸検定</h4>
+                <p>教科書で学んだことを確かめるオンライン検定です。お試し10問は、登録なしで解けます。</p>
+                <a className="secondary-button" href={toSale('kentei', { page: 'trial' })}>無料で10問に挑戦する</a>
+                <a className="learn-breath-more" href={toSale('kentei')}>呼吸検定について詳しく見る</a>
+              </article>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* B. 資格・検定 */}
       <section id="learn-cert" className="panel learn-hub-section">
@@ -88,8 +122,11 @@ export function LearnHubPage({
             <h4>一般向け</h4>
             <a className="top-learning-item" href="https://yogaorg.jp/exam/index.html" target="_blank" rel="noopener noreferrer">ヨガ検定3級</a>
             <a className="top-learning-item" href="https://mem.yogaorg.jp/ent/e/Sw8T5uAYnpjxcEdm/" target="_blank" rel="noopener noreferrer">ヨガ検定3級 申込</a>
+            {!SALE.textbook && <>
             <a className="top-learning-item" href="https://yogaorg.jp/breathing/" target="_blank" rel="noopener noreferrer">呼吸マネージャー検定 教科書</a>
             <a className="top-learning-item" href="https://breathing-manager-ce-rktk.bolt.host/" target="_blank" rel="noopener noreferrer">呼吸マネージャー検定 ビジュアル教科書・呼吸トレーナー</a>
+            </>}
+            {SALE.kentei && <a className="top-learning-item" href={toSale('kentei')}>呼吸検定</a>}
           </div>
           <div className="top-learning-group">
             <h4>深く学ぶ</h4>

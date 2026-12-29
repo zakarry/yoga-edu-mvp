@@ -1,3 +1,4 @@
+import { SALE } from '../lib/saleEntry';
 interface SiteMapPageProps {
   onNavigate: (page: string) => void;
   onOpenSearchWithType: (type: 'all' | 'school' | 'teacher' | 'event' | 'club') => void;
@@ -69,7 +70,7 @@ export function SiteMapPage({ onNavigate, onOpenSearchWithType, onOpenKarte, onO
       items: [
         { label: 'ヨガ検定3級', href: 'https://yogaorg.jp/exam/index.html' },
         { label: 'ヨガ検定2級', comingSoon: true },
-        { label: '呼吸マネージャー検定', href: 'https://breathing-manager-ce-rktk.bolt.host' },
+        SALE.textbook ? { label: '呼吸を学ぶ（呼吸の科学・呼吸図鑑）', page: 'learn' } : { label: '呼吸マネージャー検定', href: 'https://breathing-manager-ce-rktk.bolt.host' },
         { label: 'ヨガマネージャー認定講座', href: 'https://yogaorg.jp/exam/index.html#manager' },
         { label: 'Pro Yoga', page: 'pro-yoga' },
       ],

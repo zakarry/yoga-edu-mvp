@@ -11744,6 +11744,14 @@ body:has(.today-practice-running) .site-footer { display: none; }
   .nav-secondary-menu { flex: 1 0 100%; width: 100%; justify-content: flex-start; }
 }
 
+/* 学び・検定：呼吸を学ぶ（2026-12-29） */
+.learn-breath-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); margin-top: 14px; }
+.learn-breath-card { display: flex; flex-direction: column; gap: 8px; padding: 18px; border: 1px solid rgba(108, 138, 118, .3); border-radius: 16px; background: #fff; }
+.learn-breath-card small { color: #56705f; font-weight: 700; }
+.learn-breath-card h4, .learn-breath-card p { margin: 0; }
+.learn-breath-card p { flex: 1; }
+.learn-breath-card .primary-button, .learn-breath-card .secondary-button { display: block; box-sizing: border-box; width: 100%; text-align: center; text-decoration: none; }
+.learn-breath-more { color: #2f6b4a; text-align: center; padding: 8px 0; }
 /*
   2026-12-25: アクセス解析のON/OFF（フッターから開く）。
   プライバシーポリシーに「画面下部の設定から停止できる」と書いた、その設定。

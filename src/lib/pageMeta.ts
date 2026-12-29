@@ -27,6 +27,9 @@ export interface PageMeta {
    * 2026-12-22: 掲載の登録フォームのように、URLは必要だが検索結果には出さない画面がある。
    */
   sitemap?: boolean;
+  /** 共有したときの画像（1200×630）。省略するとサイト共通の画像。 */
+  image?: string;
+  imageAlt?: string;
 }
 
 const SITE = 'Yoga AI';

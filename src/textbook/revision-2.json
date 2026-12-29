@@ -1,0 +1,719 @@
+{
+ "teasers": {
+  "1-4": {
+   "ja": "走ったあと、息が速くなるのは、なぜでしょう？ 体の中の「知らせ」をたどります。",
+   "en": "Why does breathing speed up after a run? Follow the signals inside the body."
+  },
+  "2-8": {
+   "ja": "肺には、だれが空気を入れているのでしょう？ 胸とお腹の動きから考えます。",
+   "en": "Who puts the air into your lungs? Look for the answer in the chest and belly."
+  },
+  "4-1": {
+   "ja": "いま吸った酸素が、足の先に届くまでの旅をたどります。",
+   "en": "Follow the oxygen you just breathed in on its way to your toes."
+  },
+  "5-7": {
+   "ja": "朝ごはんと、今吸った空気には、どんな関係があるのでしょう？",
+   "en": "What connects your breakfast and the air you just breathed in?"
+  },
+  "6-13": {
+   "ja": "呼吸に、四角い箱の名前がついているのは、なぜでしょう？",
+   "en": "Why would a breathing practice be named after a box?"
+  },
+  "7-1": {
+   "ja": "呼吸は、なぜ意識しても、意識しなくてもできるのでしょう？",
+   "en": "Why can you breathe both with and without thinking about it?"
+  },
+  "8-2": {
+   "ja": "ぐっすり眠っているとき、脳と体では、何が起きているのでしょう？",
+   "en": "What happens in your brain and body while you are fast asleep?"
+  },
+  "9-2": {
+   "ja": "「疲れるのは、呼吸が浅いせい」。本当に、そうでしょうか？",
+   "en": "\"You are tired because you breathe shallowly.\" Is that really so?"
+  },
+  "12-5": {
+   "ja": "走ると息が弾むのは、なぜでしょう？ 運動の前、途中、あとの呼吸を考えます。",
+   "en": "Why do you breathe harder when you run? Think about breathing before, during and after exercise."
+  },
+  "13-2": {
+   "ja": "「あー」と声を出すと、のどがふるえます。そのとき、何が起きているのでしょう？",
+   "en": "Say \"ah\" and your throat trembles. What is happening?"
+  },
+  "15-5": {
+   "ja": "体が硬くても、ヨガはできるのでしょうか？ 長く、安全に続けるための知恵を学びます。",
+   "en": "Can you do yoga if you are stiff? Learn how to keep going safely."
+  }
+ },
+ "version": "改訂2",
+ "status": "approved",
+ "sources": {
+  "ATPS": {
+   "title": "StatPearls Physiology, Adenosine Triphosphate（Dunn・Grider、2023年2月13日更新）",
+   "url": "https://www.ncbi.nlm.nih.gov/books/NBK553175/"
+  },
+  "ALB": {
+   "title": "Alberts ほか Molecular Biology of the Cell 第4版（2002年）How Cells Obtain Energy from Food",
+   "url": "https://www.ncbi.nlm.nih.gov/books/NBK26882/"
+  }
+ },
+ "kinds": {
+  "1-4": "know",
+  "2-6": "know",
+  "2-8": "know",
+  "4-1": "know",
+  "4-3": "know",
+  "5-7": "know",
+  "6-4": "know",
+  "7-1": "know",
+  "9-2": "know",
+  "13-2": "know",
+  "14-3": "know",
+  "15-5": "know",
+  "16-2": "know",
+  "17-1": "know",
+  "3-9": "practice",
+  "6-7": "practice",
+  "7-14": "practice",
+  "17-2": "practice",
+  "6-13": "special",
+  "17-3": "special",
+  "1-6": "measure",
+  "4-9": "measure",
+  "8-2": "measure",
+  "8-15": "measure",
+  "12-5": "measure"
+ },
+ "note": {
+  "title": {
+   "ja": "自分のペースで",
+   "en": "At your own pace"
+  },
+  "easy": {
+   "ja": "無理のない、心地よい範囲で行いましょう。",
+   "en": "Practise within a range that feels comfortable."
+  },
+  "stop": {
+   "ja": "苦しさ、めまい、手足や口のしびれ、胸の痛み、強い動悸、不安の高まりを感じたら、すぐに練習をやめてください。",
+   "en": "Stop at once if you notice breathlessness, dizziness, tingling in the hands, feet or mouth, chest pain, a pounding heartbeat or rising anxiety."
+  },
+  "call": {
+   "ja": "急な呼吸困難や激しい胸の痛みなど、緊急の症状があるときは、回復を待たず119番へ。",
+   "en": "For emergency symptoms such as sudden trouble breathing or severe chest pain, do not wait to recover. Call an ambulance (119 in Japan)."
+  },
+  "ask": {
+   "ja": "妊娠中の方、持病や痛みがある方、心臓に不安がある方は、始める前に医師に相談してください。",
+   "en": "If you are pregnant, or have a chronic condition, pain or heart concerns, ask a doctor before you start."
+  },
+  "watch": {
+   "ja": "ふだんの呼吸のまま、体の動きに少しだけ意識を向けてみましょう。心地よい範囲で行い、違和感があればすぐに中止してください。",
+   "en": "Keep your usual breathing and turn a little attention to how the body moves. Stay comfortable, and stop at once if anything feels wrong."
+  },
+  "move": {
+   "ja": "体の動きと呼吸に、少しだけ意識を向けてみましょう。心地よい範囲で行い、違和感があればすぐに中止してください。",
+   "en": "Turn a little attention to your movement and breath. Stay comfortable, and stop at once if anything feels wrong."
+  },
+  "guide": {
+   "ja": "始める前の確認・緊急時の対応｜安全ガイド",
+   "en": "Before you start, and emergencies: Safety guide"
+  },
+  "common": {
+   "ja": "違和感があれば、すぐに中止してください。",
+   "en": "Stop at once if anything feels wrong."
+  },
+  "holdLink": {
+   "ja": "「始める前に」と、共通の注意",
+   "en": "“Before you start” and the shared cautions"
+  },
+  "commonLink": {
+   "ja": "練習の前に読む、共通の注意",
+   "en": "The shared cautions to read first"
+  }
+ },
+ "moveNote": [
+  "4-9",
+  "7-1",
+  "13-2",
+  "14-3",
+  "17-1"
+ ],
+ "avoid": {
+  "6-13/box": {
+   "ja": "妊娠中の方、高血圧、心臓や呼吸器の病気、てんかんのある方は、医師に確認するまで、息を止めません。息を止めると不安が増す人も、止めずに楽な呼吸だけにします。運転中、水の中や水辺、高い場所、危険な作業中、食後すぐは、だれも行いません。",
+   "en": "If you are pregnant, or have high blood pressure, heart or lung disease, or epilepsy, do not hold your breath until a doctor confirms it is all right. If holding makes you anxious, just breathe easily. Nobody should do this while driving, in or near water, in high places, during dangerous work or right after a meal."
+  }
+ },
+ "guide": {
+  "title": {
+   "ja": "安心して練習するための安全ガイド",
+   "en": "Safety guide for practising with ease"
+  },
+  "lead": {
+   "ja": "呼吸の練習を、楽しく続けるためのページです。始める前に、一度読んでください。途中の章から読み始めた方も、まずここから。迷ったときは、いつでも戻ってきてください。",
+   "en": "This page helps you enjoy the practices. Read it once before you start, even if you begin from a later chapter, and come back any time you are unsure."
+  },
+  "before": {
+   "ja": "始める前に",
+   "en": "Before you start"
+  },
+  "own": {
+   "ja": "息を止める練習（6-13）と、3つの呼吸法（17-3）には、その呼吸法だけの注意があります。手順の前に書いてあるので、必ず読んでから始めます。",
+   "en": "The breath-holding practice (6-13) and the three practices (17-3) have cautions of their own. They come before the steps. Always read them first."
+  },
+  "stop": {
+   "ja": "練習をやめる目安",
+   "en": "When to stop"
+  },
+  "stopLead": {
+   "ja": "次のどれかを感じたら、すぐにやめます。",
+   "en": "Stop at once if you notice any of these."
+  },
+  "emergency": {
+   "ja": "すぐ119番へ",
+   "en": "Call an ambulance at once (119 in Japan)"
+  },
+  "number": {
+   "ja": "SpO₂や呼吸の回数などの数字がよくても、当てはまるときは待ちません。",
+   "en": "Do not wait if any of these apply, even if a number such as SpO₂ or breathing rate looks good."
+  },
+  "doctor": {
+   "ja": "医療機関に相談する",
+   "en": "When to talk to a doctor"
+  },
+  "doctorPages": {
+   "ja": "ページごとの相談の目安：",
+   "en": "Page by page:"
+  }
+ },
+ "doctorRefs": [
+  {
+   "page": "1-4",
+   "text": {
+    "ja": "初めて、理由もなく急に呼吸が速くなったとき（急いで受診）",
+    "en": "Sudden fast breathing for the first time with no clear reason (see a doctor urgently)"
+   }
+  },
+  {
+   "page": "8-15",
+   "text": {
+    "ja": "いびき、睡眠中の息の止まり、昼間の強い眠気",
+    "en": "Snoring, pauses in breathing during sleep, strong daytime sleepiness"
+   }
+  },
+  {
+   "page": "9-2",
+   "text": {
+    "ja": "休んでも何週間も続く強い疲れ",
+    "en": "Strong tiredness that lasts for weeks despite rest"
+   }
+  },
+  {
+   "page": "13-2",
+   "text": {
+    "ja": "声のかすれ、のどの痛み",
+    "en": "Hoarseness or a sore throat"
+   }
+  },
+  {
+   "page": "6-7",
+   "text": {
+    "ja": "毎日のように続く不安",
+    "en": "Anxiety that goes on almost every day"
+   }
+  }
+ ],
+ "tones": {
+  "1-4": {
+   "toomuch": "care",
+   "long": "care"
+  },
+  "1-6": {
+   "number": "care"
+  },
+  "3-9": {
+   "rules": "care"
+  },
+  "4-1": {
+   "spo2": "care"
+  },
+  "4-9": {
+   "signs": "care"
+  },
+  "5-7": {
+   "tired": "care"
+  },
+  "6-7": {
+   "limit": "care",
+   "anxious": "care",
+   "talk": "care"
+  },
+  "6-13": {
+   "ask": "care",
+   "kumbhaka": "yoga"
+  },
+  "8-2": {
+   "breath": "care"
+  },
+  "8-15": {
+   "signs": "care",
+   "tape": "care"
+  },
+  "9-2": {
+   "ayur": "yoga"
+  },
+  "12-5": {
+   "stop": "care",
+   "claim": "care"
+  },
+  "13-2": {
+   "care": "care"
+  },
+  "15-5": {
+   "injury": "care",
+   "tell": "care",
+   "medicine": "care",
+   "books": "yoga"
+  },
+  "16-2": {
+   "order": "yoga",
+   "bridge": "yoga",
+   "asana": "yoga",
+   "two": "yoga"
+  },
+  "17-1": {
+   "why": "yoga",
+   "classic": "yoga",
+   "source": "plain"
+  },
+  "17-2": {
+   "gentle": "care",
+   "session": "yoga",
+   "next": "yoga",
+   "source": "plain"
+  },
+  "17-3": {
+   "prana": "yoga",
+   "kumbhaka": "yoga",
+   "cyp": "plain"
+  }
+ },
+ "leadAfter": {
+  "5-7": "how"
+ },
+ "hooks": {
+  "1-4": {
+   "label": {
+    "ja": "なぜでしょう？",
+    "en": "Why is that?"
+   },
+   "text": {
+    "ja": "走ったあと、「速くしよう」と思わなくても、呼吸は速くなります。体は、何を合図にしているのでしょうか。",
+    "en": "After a run, your breathing speeds up without any decision. What signals is the body using?"
+   }
+  },
+  "1-6": {
+   "label": {
+    "ja": "あなたの場合はどうですか？",
+    "en": "How about you?"
+   },
+   "text": {
+    "ja": "いま、1分間に何回くらい呼吸していると思いますか。予想してから、数えてみましょう。",
+    "en": "How many breaths do you think you take in a minute? Guess first, then count."
+   }
+  },
+  "2-6": {
+   "label": {
+    "ja": "知っていましたか？",
+    "en": "Did you know?"
+   },
+   "text": {
+    "ja": "食べ物も空気も、同じのどを通ります。それなのに、空気は肺へ、食べ物は胃へ進みます。道は、どこで分かれるのでしょうか。",
+    "en": "Food and air both pass through your throat, yet air goes to the lungs and food to the stomach. Where do the paths part?"
+   }
+  },
+  "2-8": {
+   "label": {
+    "ja": "なぜでしょう？",
+    "en": "Why is that?"
+   },
+   "text": {
+    "ja": "風船は、だれかが息を吹き込むとふくらみます。では、肺には、だれが空気を入れているのでしょうか。",
+    "en": "A balloon fills when someone blows into it. So who puts the air into your lungs?"
+   }
+  },
+  "3-9": {
+   "label": {
+    "ja": "あなたの場合はどうですか？",
+    "en": "How about you?"
+   },
+   "text": {
+    "ja": "いま、呼吸でよく動いているのは、胸ですか、肋骨ですか、お腹ですか。正解は一つではありません。",
+    "en": "Which moves most as you breathe now: chest, ribs or belly? There is no single right answer."
+   }
+  },
+  "4-1": {
+   "label": {
+    "ja": "なぜでしょう？",
+    "en": "Why is that?"
+   },
+   "text": {
+    "ja": "いま吸った空気の中の酸素は、やがて足の先の細胞にも届きます。どんな道を通って行くのでしょうか。",
+    "en": "Oxygen from the air you just breathed in will reach cells in your toes. Which way does it go?"
+   }
+  },
+  "4-3": {
+   "label": {
+    "ja": "どう思いますか？",
+    "en": "What do you think?"
+   },
+   "text": {
+    "ja": "体に酸素を届けた血液は、すっかり空っぽになって、心臓へ戻るのでしょうか。",
+    "en": "After delivering oxygen, does blood go back to the heart completely empty?"
+   }
+  },
+  "4-9": {
+   "label": {
+    "ja": "あなたの場合はどうですか？",
+    "en": "How about you?"
+   },
+   "text": {
+    "ja": "腕時計や指先の機器で、SpO₂の数字を見たことはありますか。あの数字は、何を表しているのでしょうか。",
+    "en": "Have you seen an SpO₂ number on a watch or fingertip device? What does it stand for?"
+   }
+  },
+  "5-7": {
+   "label": {
+    "ja": "なぜでしょう？",
+    "en": "Why is that?"
+   },
+   "text": {
+    "ja": "歩くときも、笑うときも、考えるときも。そして、眠っているときでさえ、心臓は動き続け、体は呼吸を続けています。\nこれらの活動には、すべてエネルギーが必要です。\nでは、そのエネルギーは、どこからやってくるのでしょうか？",
+    "en": "When you walk, laugh or think, and even while you sleep, your heart keeps beating and your body keeps breathing.\nAll of this takes energy.\nSo where does that energy come from?"
+   }
+  },
+  "6-4": {
+   "label": {
+    "ja": "なぜでしょう？",
+    "en": "Why is that?"
+   },
+   "text": {
+    "ja": "緊張すると、手に汗をかくことがあります。「汗をかこう」と思っていないのに、なぜでしょうか。",
+    "en": "When you are nervous your palms may sweat, though you never decided to. Why?"
+   }
+  },
+  "6-7": {
+   "label": {
+    "ja": "あなたの場合はどうですか？",
+    "en": "How about you?"
+   },
+   "text": {
+    "ja": "ほっとしたとき、「ふう」と長く息を吐いていることはありませんか。",
+    "en": "When you feel relieved, do you ever let out a long breath?"
+   }
+  },
+  "6-13": {
+   "label": {
+    "ja": "どう思いますか？",
+    "en": "What do you think?"
+   },
+   "text": {
+    "ja": "「ボックス」は、箱のことです。箱と呼吸に、どんなつながりがあるのでしょうか。思い浮かべてから、読み進めてみましょう。",
+    "en": "A box and a breath: what could connect them? Picture it before you read on."
+   }
+  },
+  "7-1": {
+   "label": {
+    "ja": "なぜでしょう？",
+    "en": "Why is that?"
+   },
+   "text": {
+    "ja": "歌うときは、息つぎの場所を自分で選べます。ところが、ふだんは、息をしていることさえ忘れています。頭の中では、何が起きているのでしょうか。",
+    "en": "When you sing, you choose where to breathe. Most of the time you forget you are breathing at all. What is going on in your head?"
+   }
+  },
+  "7-14": {
+   "label": {
+    "ja": "あなたの場合はどうですか？",
+    "en": "How about you?"
+   },
+   "text": {
+    "ja": "本を読んでいて、いつのまにか別のことを考えていた。そんなことはありませんか。",
+    "en": "Have you ever been reading and found you were thinking of something else?"
+   }
+  },
+  "8-2": {
+   "label": {
+    "ja": "どう思いますか？",
+    "en": "What do you think?"
+   },
+   "text": {
+    "ja": "ぐっすり眠っているとき、脳は休んでいるのでしょうか。それとも、働いているのでしょうか。",
+    "en": "When you are fast asleep, is your brain resting or working?"
+   }
+  },
+  "8-15": {
+   "label": {
+    "ja": "あなたの場合はどうですか？",
+    "en": "How about you?"
+   },
+   "text": {
+    "ja": "休みの日も、いつもと同じころに寝て、起きていますか。",
+    "en": "Do you go to bed and get up at about the same time on days off?"
+   }
+  },
+  "9-2": {
+   "label": {
+    "ja": "なぜでしょう？",
+    "en": "Why is that?"
+   },
+   "text": {
+    "ja": "「疲れるのは、呼吸が浅いせい」。そう聞いたことはありませんか。本当に、それだけで決められるのでしょうか。",
+    "en": "\"You are tired because you breathe shallowly.\" Can it really be decided by that alone?"
+   }
+  },
+  "12-5": {
+   "label": {
+    "ja": "なぜでしょう？",
+    "en": "Why is that?"
+   },
+   "text": {
+    "ja": "軽く走ると、息が弾みます。そのとき、体の中では何が起きているのでしょうか。",
+    "en": "A light jog makes you breathe harder. What is going on inside?"
+   }
+  },
+  "13-2": {
+   "label": {
+    "ja": "ちょっと試してみましょう",
+    "en": "Try this for a moment"
+   },
+   "text": {
+    "ja": "のどに指を軽く当てて、小さく「あー」と言ってみましょう。ふるえを感じますか。のどが痛む日や、声がかすれている日は行いません。",
+    "en": "Rest a finger lightly on your throat and softly say \"ah\". Do you feel it tremble? Skip this if your throat hurts or you are hoarse."
+   }
+  },
+  "14-3": {
+   "label": {
+    "ja": "あなたの場合はどうですか？",
+    "en": "How about you?"
+   },
+   "text": {
+    "ja": "大切な本番の前、体にはどんな変化が出ますか。手が冷たくなる人も、口が乾く人もいます。",
+    "en": "What happens in your body before a big moment? Some people get cold hands, some a dry mouth."
+   }
+  },
+  "15-5": {
+   "label": {
+    "ja": "あなたの場合はどうですか？",
+    "en": "How about you?"
+   },
+   "text": {
+    "ja": "「体が硬いから、ヨガは向いていない」と思ったことはありませんか。",
+    "en": "Have you ever thought, \"I am too stiff for yoga\"?"
+   }
+  },
+  "16-2": {
+   "label": {
+    "ja": "知っていましたか？",
+    "en": "Did you know?"
+   },
+   "text": {
+    "ja": "ヨガのポーズ（アーサナ）は、八つある要素の一つです。残りの七つは、何でしょうか。",
+    "en": "Yoga poses (asana) are one of eight elements. What are the other seven?"
+   }
+  },
+  "17-1": {
+   "label": {
+    "ja": "知っていましたか？",
+    "en": "Did you know?"
+   },
+   "text": {
+    "ja": "古いヨガの文献には、呼吸の実践に進む前に整えておくことが書かれています。それは、何でしょうか。",
+    "en": "An old yoga text says what to settle before moving on to breath practice. What is it?"
+   }
+  },
+  "17-2": {
+   "label": {
+    "ja": "あなたの場合はどうですか？",
+    "en": "How about you?"
+   },
+   "text": {
+    "ja": "いま、息を吸っていますか、吐いていますか。気づいたときには、もう観察が始まっています。",
+    "en": "Are you breathing in or out right now? The moment you notice, observing has begun."
+   }
+  },
+  "17-3": {
+   "label": {
+    "ja": "知っていましたか？",
+    "en": "Did you know?"
+   },
+   "text": {
+    "ja": "ヨガには、蜂の羽音のような小さな響きをのせて吐く呼吸法があります。どんな音か、想像できますか。",
+    "en": "One yoga practice adds a small hum, like a bee, to the out-breath. Can you imagine the sound?"
+   }
+  }
+ },
+ "inserts": [
+  {
+   "page": "4-1",
+   "after": "route",
+   "blocks": [
+    {
+     "id": "atp",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "ATPS",
+      "ALB"
+     ],
+     "tone": "find",
+     "heading": {
+      "ja": "ATPって、なに？",
+      "en": "What is ATP?"
+     },
+     "text": {
+      "ja": "ATP（エーティーピー）は、アデノシン三リン酸という物質の略です。細胞が、エネルギーを受け渡すために使います。どうやってつくられるのかは、第5章で見てみましょう。",
+      "en": "ATP stands for adenosine triphosphate. Cells use it to pass energy on. Chapter 5 looks at how it is made."
+     },
+     "to": "5-7",
+     "label": {
+      "ja": "知っていましたか？",
+      "en": "Did you know?"
+     }
+    }
+   ]
+  },
+  {
+   "page": "5-7",
+   "before": "cell",
+   "blocks": [
+    {
+     "id": "meet",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "ALB",
+      "S4"
+     ],
+     "tone": "find",
+     "heading": {
+      "ja": "朝ごはんと、いまの空気が出会う場所",
+      "en": "Where breakfast meets the air you breathe"
+     },
+     "text": {
+      "ja": "朝食で食べたご飯と、今あなたが吸っている空気。\n一見、まったく関係のないように思えるこの二つが、あなたの体の中で出会い、あなたが生きるための活動を支えています。\n食べることと、呼吸することは、細胞の中でつながっているのです。",
+      "en": "The rice you had for breakfast and the air you are breathing now.\nThey seem unrelated, yet they meet inside your body and support the work of living.\nEating and breathing are connected inside your cells."
+     },
+     "label": {
+      "ja": "知っていましたか？",
+      "en": "Did you know?"
+     }
+    },
+    {
+     "id": "atp",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "ATPS",
+      "ALB"
+     ],
+     "tone": "science",
+     "heading": {
+      "ja": "ATPって、なに？",
+      "en": "What is ATP?"
+     },
+     "text": {
+      "ja": "ATP（エーティーピー）は、アデノシン三リン酸という物質の略です。エネルギーそのものの名前ではなく、細胞が使うエネルギーを受け渡す物質です。細胞は、ATPが分解される反応を利用して、筋肉を縮める、物質を運ぶ、体に必要な物質をつくる、といった、さまざまな活動を行います。",
+      "en": "ATP stands for adenosine triphosphate. It is not another word for energy. It is a substance that passes on the energy cells use. By breaking ATP down, cells contract muscles, move substances and build what the body needs."
+     }
+    },
+    {
+     "id": "coin",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "ATPS",
+      "ALB"
+     ],
+     "tone": "find",
+     "heading": {
+      "ja": "なぜ「エネルギー通貨」と呼ばれるの？",
+      "en": "Why is it called an energy currency?"
+     },
+     "text": {
+      "ja": "お金は、いろいろな買い物に使えます。ATPも、細胞のいろいろな活動に共通して使われるため、「エネルギー通貨」と呼ばれます。\n充電式の電池にも、少し似ています。使われたATPは、食べ物から取り出したエネルギーで、またつくり直されるからです。どちらも、分かりやすくするためのたとえです。",
+      "en": "Money can pay for many things. ATP is used across many cell activities, so it is called an energy currency.\nIt is also a little like a rechargeable battery: once used, it is made again with energy taken from food. Both are only comparisons."
+     },
+     "label": {
+      "ja": "知っていましたか？",
+      "en": "Did you know?"
+     }
+    },
+    {
+     "id": "how",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "ALB",
+      "ATPS",
+      "S5"
+     ],
+     "tone": "science",
+     "heading": {
+      "ja": "ミトコンドリアで、何が起きているの？",
+      "en": "What happens in the mitochondria?"
+     },
+     "text": {
+      "ja": "ご飯のでんぷんは、消化されてブドウ糖になり、体の細胞に取り込まれます。細胞は、ブドウ糖などを少しずつ分解して、エネルギーを取り出します。その仕上げの場所が、ミトコンドリアです。ここで酸素が使われ、ATPの多くがつくられます。\n酸素は、エネルギー源そのものではありません。栄養からエネルギーを取り出す反応に使われる、大切な相手役です。酸素を直接使わずに、少しのATPをつくる道もあります。",
+      "en": "Starch in rice is digested into glucose, which cells take in. Cells break glucose and other nutrients down step by step to release energy. The final steps take place in the mitochondria, where oxygen is used and most ATP is made.\nOxygen is not itself the energy source. It is a partner in the reactions that release energy from nutrients. There is also a path that makes a little ATP without using oxygen directly."
+     }
+    }
+   ]
+  },
+  {
+   "page": "5-7",
+   "after": "cell",
+   "blocks": [
+    {
+     "id": "again",
+     "type": "note",
+     "levels": [
+      1,
+      2
+     ],
+     "sources": [
+      "ALB",
+      "ATPS"
+     ],
+     "tone": "science",
+     "heading": {
+      "ja": "使って、つくり直す",
+      "en": "Used, then made again"
+     },
+     "text": {
+      "ja": "ATPが使われると、多くの場合、ADP（アデノシン二リン酸）とリン酸に分かれます。細胞は、食べ物から取り出したエネルギーで、この二つを、またATPに戻します。ATPは、ためこんでおくものというより、絶えず使われ、つくり直されている物質です。",
+      "en": "When ATP is used, it often splits into ADP (adenosine diphosphate) and phosphate. With energy taken from food, cells turn the two back into ATP. ATP is less a store than a substance that is constantly used and remade."
+     },
+     "label": {
+      "ja": "もう少し深く知りたい人へ",
+      "en": "Want to go a little deeper?"
+     }
+    }
+   ]
+  }
+ ]
+}
