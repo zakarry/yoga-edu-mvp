@@ -34,12 +34,12 @@ export const SECTION_VALUES: ReadonlySet<string> = new Set([
 /** どこから来たか。 */
 export const UTM_SOURCES: ReadonlySet<string> = new Set([
   'google', 'instagram', 'facebook', 'x', 'youtube', 'line',
-  'yoga-org', 'teacher', 'event', 'event-qr',
+  'yoga-org', 'teacher', 'event', 'event-qr', 'mailmag',
 ]);
 
 /** どんな手段で来たか。 */
 export const UTM_MEDIUMS: ReadonlySet<string> = new Set([
-  'cpc', 'paid_social', 'social', 'video', 'messaging', 'referral', 'offline',
+  'cpc', 'paid_social', 'social', 'video', 'messaging', 'referral', 'offline', 'email',
 ]);
 
 /** 施策の管理コード。始める前にここへ足す。 */
