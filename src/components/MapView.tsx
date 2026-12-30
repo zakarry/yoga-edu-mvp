@@ -60,6 +60,10 @@ function isValidCoord(lat: unknown, lng: unknown): boolean {
   return typeof lat === 'number' && typeof lng === 'number' && Number.isFinite(lat) && Number.isFinite(lng);
 }
 
+const MAPS_API_KEY = (import.meta as any).env?.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
+/** 地図を出せるか。案内の文章も、これに合わせる。 */
+export const MAP_AVAILABLE = Boolean(MAPS_API_KEY);
+
 export function MapView({ items, selectedType = 'all', onSelectItem, title, subtitle }: MapViewProps) {
   const includeDemo = useDirectoryDemo();
   const allowedItems = useMemo(() => visibleDirectoryItems(items, includeDemo), [items, includeDemo]);
@@ -69,7 +73,7 @@ export function MapView({ items, selectedType = 'all', onSelectItem, title, subt
   const infoWindowRef = useRef<any>(null);
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState(false);
-  const apiKey = (import.meta as any).env?.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
+  const apiKey = MAPS_API_KEY;
 
   const visibleItems = useMemo(
     () => (selectedType === 'all' ? allowedItems : allowedItems.filter((item) => item.type === selectedType)),
@@ -192,31 +196,8 @@ export function MapView({ items, selectedType = 'all', onSelectItem, title, subt
     };
   }, []);
 
-  if (!apiKey) {
-    return (
-      <section className="panel map-panel">
-        <div className="section-inline-header tight">
-          <h3>{title ?? '地図から探す'}</h3>
-          <span>APIキー未設定</span>
-        </div>
-        <div className="dummy-map">
-          <div className="dummy-map-grid" />
-          <div className="dummy-map-overlay">
-            <div>
-              <strong>地図表示エリア</strong>
-              <p>VITE_GOOGLE_MAPS_API_KEY を設定すると、ここに実際のGoogleマップと色分けピンが表示されます。</p>
-              <div className="legend-row">
-                <span><i style={{ background: pinColors.school }} />スクール</span>
-                <span><i style={{ background: pinColors.teacher }} />先生</span>
-                <span><i style={{ background: pinColors.event }} />イベント</span>
-                <span><i style={{ background: pinColors.club }} />クラブ</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    );
-  }
+  // 鍵が無い間は、地図の欄ごと出さない。設定のしかたは利用者に見せるものではない。
+  if (!apiKey) return null;
 
   if (mapError) {
     return (

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useAuth, OAUTH_PROVIDERS, takeExpiredLink } from '../lib/auth';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { recordConsent } from '../lib/consentService';
+import { isInAppBrowser } from '../lib/inAppBrowser';
 
 interface AuthPanelProps {
   onOpenMyPage: () => void;
@@ -253,7 +254,8 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
     }
   };
 
-  const enabledProviders = OAUTH_ORDER.filter((id) => OAUTH_PROVIDERS[id].enabled);
+  const inApp = typeof navigator !== 'undefined' && isInAppBrowser(navigator.userAgent);
+  const enabledProviders = OAUTH_ORDER.filter((id) => OAUTH_PROVIDERS[id].enabled && !(inApp && id === 'google'));
   const disabledProviders = OAUTH_ORDER.filter((id) => !OAUTH_PROVIDERS[id].enabled);
 
   const portalContent = open ? createPortal(
@@ -290,6 +292,7 @@ export function AuthPanel({ onOpenMyPage, openSignal = 0, onNavigateTerms, onNav
                 {OAUTH_PROVIDERS[id].label}
               </button>
             ))}
+            {inApp && <p className="auth-notice">アプリの中の画面では、Googleログインを使えません。LINEかメールで進むか、SafariやChromeで開いてください。</p>}
           </div>
         )}
         {!resetting && disabledProviders.length > 0 && (
